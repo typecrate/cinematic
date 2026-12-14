@@ -379,7 +379,8 @@ describe('catalog selectors and matching', () => {
                 vertices: 7,
                 triangles: 3,
                 parts: 2,
-                position: null
+                position: null,
+                controllable: true
             },
             {
                 id: 'unrelated',
@@ -389,7 +390,8 @@ describe('catalog selectors and matching', () => {
                 vertices: 1,
                 triangles: 1,
                 parts: 1,
-                position: null
+                position: null,
+                controllable: true
             }
         ];
         expect(matchEntityToModel(car, entities)?.id).toBe('car-root');

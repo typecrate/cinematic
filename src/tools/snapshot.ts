@@ -43,6 +43,13 @@ export interface EngineEntity {
     triangles: number;
     parts: number;
     position: Vector3 | null;
+    /**
+     * Root possession flag from the authored model. Rust's EntitySummary already
+     * emits `controllable`; legacy snapshots that omit it default to true so an
+     * older wasm build keeps the previous dashboard behavior. The UI must only
+     * disable Take control when this is explicitly false.
+     */
+    controllable: boolean;
 }
 
 // Cutscene statuses agreed with the Rust owner (see the frozen seam in
@@ -431,7 +438,11 @@ function normalizeEntity(value: unknown, index: number): EngineEntity {
         vertices: vertices ?? 0,
         triangles: triangles ?? 0,
         parts: parts ?? 0,
-        position
+        position,
+        // Default true preserves possession on snapshots from before the
+        // EntitySummary gained the flag; only an explicit false is inspect-only.
+        controllable:
+            readBoolean(readAny(record, ['controllable', 'canControl', 'can_control'])) ?? true
     };
 }
 

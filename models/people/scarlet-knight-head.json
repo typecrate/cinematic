@@ -1,0 +1,596 @@
+{
+  "schema": "cinematic.model/v1",
+  "id": "people.scarlet-knight-head",
+  "name": "Scarlet Knight Head",
+  "group": "people",
+  "description": "Standalone head component of the Scarlet Knight modular character: neck, pale face with dark eyes, bangs and very long burgundy hair. Shares the exact person-local coordinates and root placement of the combined model; inspect alone or overlay with the body/armour sources.",
+  "root": {
+    "transform": {
+      "translation": [20, 0, 2],
+      "rotation_deg": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "controllable": false,
+    "parts": [
+      {
+        "name": "head",
+        "parts": [
+          {
+            "name": "neck",
+            "geometry": {
+              "kind": "cylinder",
+              "radius": 0.047,
+              "height": 0.13,
+              "segments": 12
+            },
+            "transform": {
+              "translation": [0, 1.62, 0],
+              "rotation_deg": [0, 0, 0],
+              "scale": [1, 1, 1]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "skull",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 20,
+              "rings": 14
+            },
+            "transform": {
+              "translation": [0, 1.72, 0],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.105, 0.113, 0.108]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "jaw",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 14,
+              "rings": 10
+            },
+            "transform": {
+              "translation": [0, 1.657, 0.012],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.082, 0.068, 0.083]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "ear-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0.103, 1.715, 0.002],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.012, 0.026, 0.016]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "ear-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [-0.103, 1.715, 0.002],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.012, 0.026, 0.016]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "nose",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0, 1.704, 0.107],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.012, 0.017, 0.013]
+            },
+            "material": {
+              "base_color": [1, 0.871367, 0.791298, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "eye-white-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0.038, 1.722, 0.1005],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.018, 0.011, 0.009]
+            },
+            "material": {
+              "base_color": [1, 0.955973, 0.904661, 1],
+              "roughness": 0.35,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "eye-white-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [-0.038, 1.722, 0.1005],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.018, 0.011, 0.009]
+            },
+            "material": {
+              "base_color": [1, 0.955973, 0.904661, 1],
+              "roughness": 0.35,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "iris-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0.038, 1.721, 0.108],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.0075, 0.009, 0.004]
+            },
+            "material": {
+              "base_color": [0.01096, 0.004777, 0.003677, 1],
+              "roughness": 0.3,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "iris-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [-0.038, 1.721, 0.108],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.0075, 0.009, 0.004]
+            },
+            "material": {
+              "base_color": [0.01096, 0.004777, 0.003677, 1],
+              "roughness": 0.3,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "brow-left",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [0.045, 0.009, 0.008]
+            },
+            "transform": {
+              "translation": [0.043, 1.749, 0.1005],
+              "rotation_deg": [0, 0, 6],
+              "scale": [1, 1, 1]
+            },
+            "material": {
+              "base_color": [0.088656, 0.009134, 0.017642, 1],
+              "roughness": 0.6,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "brow-right",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [0.045, 0.009, 0.008]
+            },
+            "transform": {
+              "translation": [-0.043, 1.749, 0.1005],
+              "rotation_deg": [0, 0, -6],
+              "scale": [1, 1, 1]
+            },
+            "material": {
+              "base_color": [0.088656, 0.009134, 0.017642, 1],
+              "roughness": 0.6,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lips",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [0.038, 0.01, 0.01]
+            },
+            "transform": {
+              "translation": [0, 1.672, 0.1005],
+              "rotation_deg": [0, 0, 0],
+              "scale": [1, 1, 1]
+            },
+            "material": {
+              "base_color": [0.527115, 0.144128, 0.174647, 1],
+              "roughness": 0.55,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "hair-crown",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 18,
+              "rings": 12
+            },
+            "transform": {
+              "translation": [0, 1.744, -0.018],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.12, 0.105, 0.118]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "hair-back",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 16,
+              "rings": 12
+            },
+            "transform": {
+              "translation": [0, 1.57, -0.13],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.13, 0.22, 0.075]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "hair-lower",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 14,
+              "rings": 10
+            },
+            "transform": {
+              "translation": [0, 1.28, -0.14],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.105, 0.2, 0.065]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "hair-waist",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 12,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0, 1.11, -0.13],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.08, 0.14, 0.055]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-back-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0.075, 1.2, -0.145],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.045, 0.26, 0.045]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-back-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [-0.075, 1.2, -0.145],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.045, 0.26, 0.045]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-side-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0.105, 1.43, 0.02],
+              "rotation_deg": [0, 0, 3],
+              "scale": [0.025, 0.18, 0.03]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-side-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [-0.105, 1.43, 0.02],
+              "rotation_deg": [0, 0, -3],
+              "scale": [0.025, 0.18, 0.03]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-front-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0.125, 1.32, 0.1],
+              "rotation_deg": [0, 0, 4],
+              "scale": [0.02, 0.16, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "lock-front-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [-0.125, 1.32, 0.1],
+              "rotation_deg": [0, 0, -4],
+              "scale": [0.02, 0.16, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "bangs-center",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 12,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0, 1.8, 0.082],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.1, 0.032, 0.03]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "bangs-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [0.072, 1.778, 0.073],
+              "rotation_deg": [0, 0, 14],
+              "scale": [0.044, 0.052, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "bangs-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 10,
+              "rings": 8
+            },
+            "transform": {
+              "translation": [-0.072, 1.778, 0.073],
+              "rotation_deg": [0, 0, -14],
+              "scale": [0.044, 0.052, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "fringe-left",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0.106, 1.727, 0.045],
+              "rotation_deg": [0, 0, 6],
+              "scale": [0.02, 0.075, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "fringe-right",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [-0.106, 1.727, 0.045],
+              "rotation_deg": [0, 0, -6],
+              "scale": [0.02, 0.075, 0.028]
+            },
+            "material": {
+              "base_color": [0.234551, 0.017642, 0.046665, 1],
+              "roughness": 0.48,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          },
+          {
+            "name": "hair-highlight",
+            "geometry": {
+              "kind": "uv_sphere",
+              "radius": 1,
+              "segments": 8,
+              "rings": 6
+            },
+            "transform": {
+              "translation": [0.03, 1.833, 0.03],
+              "rotation_deg": [0, 0, 0],
+              "scale": [0.055, 0.014, 0.02]
+            },
+            "material": {
+              "base_color": [0.366253, 0.042311, 0.084376, 1],
+              "roughness": 0.42,
+              "metallic": 0,
+              "emissive": [0, 0, 0]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

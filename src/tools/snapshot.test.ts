@@ -60,7 +60,8 @@ describe('normalizeSnapshot', () => {
                     vertices: 120,
                     triangles: 40,
                     parts: 3,
-                    position: { x: 1, y: 2.5, z: -3 }
+                    position: { x: 1, y: 2.5, z: -3 },
+                    controllable: true
                 }
             ],
             models: [
@@ -111,7 +112,8 @@ describe('normalizeSnapshot', () => {
                     vertices: 90,
                     triangles: 30,
                     parts: 0,
-                    position: null
+                    position: null,
+                    controllable: true
                 }
             ],
             models: [
@@ -137,6 +139,23 @@ describe('normalizeSnapshot', () => {
     it('returns safe defaults for an empty/malformed object', () => {
         expect(normalizeSnapshot({})).toEqual(createEmptySnapshot());
         expect(normalizeSnapshot(null)).toEqual(createEmptySnapshot());
+    });
+
+    it('threads the entity controllable flag and defaults legacy snapshots to true', () => {
+        const snapshot = normalizeSnapshot({
+            entities: [
+                { id: 'people.scarlet-knight-head', controllable: false },
+                { id: 'people.scarlet-knight', controllable: true },
+                { id: 'legacy.entity' },
+                { id: 'alias.entity', can_control: 'false' }
+            ]
+        });
+        expect(snapshot.entities.map((entity) => [entity.id, entity.controllable])).toEqual([
+            ['people.scarlet-knight-head', false],
+            ['people.scarlet-knight', true],
+            ['legacy.entity', true],
+            ['alias.entity', false]
+        ]);
     });
 
     it('joins error arrays and derives controlled position from entities', () => {
@@ -165,7 +184,8 @@ describe('normalizeSnapshot', () => {
                 vertices: 8,
                 triangles: 12,
                 parts: 2,
-                position: { x: 4, y: 0, z: -2 }
+                position: { x: 4, y: 0, z: -2 },
+                controllable: true
             }
         ]);
         expect(snapshot.cameraView).toBe('pov');

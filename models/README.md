@@ -269,8 +269,14 @@ catalog**; `unload_model(sourceId)` removes the definition and stops it if activ
 - JSON is parsed into the core with `serde`; oversized resolution is rejected
   before mesh generation, not clamped silently.
 
-The five authored models total 16,525 vertices: the original four are 7,357 and
-`landscapes/tidebreak-cove.json` is 9,168. All files stay far below the caps.
+The five authored scene models total 16,525 vertices / 28,592 triangles: the
+original four are 7,357 vertices / 11,708 triangles, and
+`landscapes/tidebreak-cove.json` is 9,168 / 16,884. The four modular character
+sources add 18,830 vertices / 23,712 triangles when all are loaded, of which the
+combined character alone is 9,415 / 11,856. The dashboard catalog therefore
+reports nine JSON sources / 35,355 vertices / 52,304 triangles with everything
+loaded (character meshes are counted once per loaded document by design). All
+files stay far below the caps.
 
 ## Placement of the authored scene
 
@@ -283,11 +289,65 @@ These files are authored as one coherent scene (all in terms of the shared origi
 | `architecture/relay-spire.json` | `architecture.relay-spire` | `(-13, 0, -9)`, yaw 15° |
 | `landscapes/crystal-grove.json` | `landscape.crystal-grove` | `(9, 0, 12)`, yaw −20° |
 | `landscapes/tidebreak-cove.json` | `landscape.tidebreak-cove` | `(-46, -0.4, 4)`, sunset cove with animated ocean + cutscene |
+| `people/scarlet-knight.json` | `people.scarlet-knight` | `(20, 0, 2)`, yaw 0°; combined character, controllable |
+| `people/scarlet-knight-head.json` | `people.scarlet-knight-head` | same root `(20, 0, 2)`, yaw 0°; inspect-only component |
+| `people/scarlet-knight-body.json` | `people.scarlet-knight-body` | same root `(20, 0, 2)`, yaw 0°; inspect-only component |
+| `people/scarlet-knight-armour.json` | `people.scarlet-knight-armour` | same root `(20, 0, 2)`, yaw 0°; inspect-only component |
 
-The engine auto-frames the union of these bounds on initial load. All five roots are
-selectable and possessable. Tidebreak Cove carries the only wave-animated part (the
-`water` heightfield, 5,785 animated vertices) and the only authored cutscene
+The engine auto-frames the union of these bounds on initial load. All five scene
+roots are selectable and possessable. The four character sources deliberately
+share one root transform and therefore overlap in scene space; that is an
+assembly/inspection contract, not a four-actor scene (see the modular character
+section below). Tidebreak Cove carries the only wave-animated part (the `water`
+heightfield, 5,785 animated vertices) and the only authored cutscene
 (`tidebreak-arrival`, 22 s, five world-space camera keys).
+
+## Modular character set (`people/`)
+
+`models/people/` is an authored modular character produced by
+`tools/generate-people.ts`. Its pure builders live in `tools/people-model.ts`;
+the same three builders (`buildHead`, `buildBody`, `buildArmour`) emit both the
+standalone components and the combined model, so the four documents share one
+person-local coordinate frame:
+
+| File | Entity id | Content | Parts | Vertices | Triangles | Root |
+|---|---|---|---:|---:|---:|---|
+| `people/scarlet-knight-head.json` | `people.scarlet-knight-head` | neck, face, dark eyes and very long burgundy hair with bangs | 29 | 2,857 | 4,056 | `controllable:false` |
+| `people/scarlet-knight-body.json` | `people.scarlet-knight-body` | ivory blouse, skin hands, brown belt, navy pleated skirt, tights and dark boots | 44 | 2,440 | 2,640 | `controllable:false` |
+| `people/scarlet-knight-armour.json` | `people.scarlet-knight-armour` | steel cuirass/gorget, layered pauldrons, arm/leg plate, faulds, tassets and optional sword | 56 | 4,118 | 5,160 | `controllable:false` |
+| `people/scarlet-knight.json` | `people.scarlet-knight` | exact `[head, body, armour]` assembly | 129 | 9,415 | 11,856 | `controllable:true` |
+
+Assembly contract:
+
+- All four roots use translation `(20, 0, 2)`, rotation `(0, 0, 0)` and scale
+  `(1, 1, 1)`. Every node uses absolute person-local coordinates: feet at local
+  `y = 0`, face toward `+Z`, adult height ≈ 1.85 units. There are no per-file
+  offsets or hidden pivots.
+- The three standalone documents wrap one builder each; the combined document
+  wraps all three in the same order. Component meshes, materials and paths are
+  identical to the corresponding combined subtrees, and the union of the three
+  component bounds equals the combined bounds. `crates/core/tests/characters.rs`
+  pins this equivalence and the placement clearance.
+- The three component roots are `controllable:false`, so they are selectable and
+  viewable but `take_control` is rejected. This is intentional: separate model
+  roots do not share possession/movement, so moving one component would tear the
+  character apart. Load the components only for inspection/overlay (they align
+  exactly), or load the combined `people.scarlet-knight` root for interaction.
+  The dashboard exposes the snapshot's `controllable` flag and disables its
+  `Take control` action for these three roots. Do not load all four as a single
+  actor; they are four coincident copies.
+- The armour builder accepts `includeSword`; the raw builder defaults to no
+  weapon, while the checked-in files opt in because the reference silhouette has
+  a downward-pointing longsword. The sword is a named `armour/sword` accessory
+  group and is not a fourth component category.
+
+Regenerate / verify (from the package directory; never run automatically by build
+or test commands):
+
+```sh
+yarn vite-node tools/generate-people.ts          # writes the four JSON files
+yarn vite-node tools/generate-people.ts --check  # fails if checked-in files drift
+```
 
 ## Third-party generators
 

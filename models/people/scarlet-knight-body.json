@@ -1,0 +1,909 @@
+{
+  "schema": "cinematic.model/v1",
+  "id": "people.scarlet-knight-body",
+  "name": "Scarlet Knight Body",
+  "group": "people",
+  "description": "Standalone body component of the Scarlet Knight modular character: ivory high-neck blouse with sleeves, skin hands, brown waist belt, dark navy pleated skirt, tights and dark knee-high boots. No plate armour; shares the combined model frame exactly.",
+  "root": {
+    "transform": {
+      "translation": [20, 0, 2],
+      "rotation_deg": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "controllable": false,
+    "parts": [
+      {
+        "name": "body",
+        "parts": [
+          {
+            "name": "torso",
+            "parts": [
+              {
+                "name": "chest",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 16,
+                  "rings": 12
+                },
+                "transform": {
+                  "translation": [0, 1.38, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.18, 0.155, 0.105]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "waist",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.107,
+                  "height": 0.16,
+                  "segments": 16
+                },
+                "transform": {
+                  "translation": [0, 1.18, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 0.82]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "hips",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 16,
+                  "rings": 10
+                },
+                "transform": {
+                  "translation": [0, 1.01, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.155, 0.105, 0.115]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "collar",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.074,
+                  "height": 0.135,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0, 1.585, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "placket",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.014, 0.19, 0.008]
+                },
+                "transform": {
+                  "translation": [0, 1.36, 0.103],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.799103, 0.73791, 0.64448, 1],
+                  "roughness": 0.75,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "arm-left",
+            "parts": [
+              {
+                "name": "shoulder-left",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 10,
+                  "rings": 8
+                },
+                "transform": {
+                  "translation": [0.205, 1.49, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.062, 0.072, 0.062]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "upper-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.047,
+                  "height": 0.25,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.222, 1.366, 0],
+                  "rotation_deg": [0, 0, 8],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "elbow-left",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 8,
+                  "rings": 6
+                },
+                "transform": {
+                  "translation": [0.24, 1.243, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.05, 0.05, 0.05]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "forearm-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.044,
+                  "height": 0.25,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.257, 1.129, 0],
+                  "rotation_deg": [0, 0, 8],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "cuff-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.052,
+                  "height": 0.035,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.275, 1.014, 0],
+                  "rotation_deg": [0, 0, 8],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.799103, 0.73791, 0.64448, 1],
+                  "roughness": 0.75,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "hand-left",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 10,
+                  "rings": 8
+                },
+                "transform": {
+                  "translation": [0.283, 0.958, 0.008],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.042, 0.055, 0.036]
+                },
+                "material": {
+                  "base_color": [1, 0.871367, 0.791298, 1],
+                  "roughness": 0.55,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "arm-right",
+            "parts": [
+              {
+                "name": "shoulder-right",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 10,
+                  "rings": 8
+                },
+                "transform": {
+                  "translation": [-0.205, 1.49, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.062, 0.072, 0.062]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "upper-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.047,
+                  "height": 0.25,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.205, 1.371, 0.039],
+                  "rotation_deg": [-18, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "elbow-right",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 8,
+                  "rings": 6
+                },
+                "transform": {
+                  "translation": [-0.205, 1.252, 0.077],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.05, 0.05, 0.05]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "forearm-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.044,
+                  "height": 0.25,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.205, 1.133, 0.116],
+                  "rotation_deg": [-18, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.938686, 0.904661, 0.838799, 1],
+                  "roughness": 0.72,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "cuff-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.052,
+                  "height": 0.035,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.205, 1.014, 0.155],
+                  "rotation_deg": [-18, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.799103, 0.73791, 0.64448, 1],
+                  "roughness": 0.75,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "hand-right",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 10,
+                  "rings": 8
+                },
+                "transform": {
+                  "translation": [-0.205, 0.962, 0.17],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.042, 0.055, 0.036]
+                },
+                "material": {
+                  "base_color": [1, 0.871367, 0.791298, 1],
+                  "roughness": 0.55,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "belt",
+            "parts": [
+              {
+                "name": "band",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.157,
+                  "height": 0.075,
+                  "segments": 16
+                },
+                "transform": {
+                  "translation": [0, 1.115, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 0.88]
+                },
+                "material": {
+                  "base_color": [0.194618, 0.082283, 0.031896, 1],
+                  "roughness": 0.65,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "buckle",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.055, 0.05, 0.02]
+                },
+                "transform": {
+                  "translation": [0, 1.115, 0.144],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.768151, 0.527115, 0.187821, 1],
+                  "roughness": 0.3,
+                  "metallic": 0.9,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "skirt",
+            "parts": [
+              {
+                "name": "core",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.2,
+                  "height": 0.44,
+                  "segments": 20
+                },
+                "transform": {
+                  "translation": [0, 0.88, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 0.82]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-01",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [0, 0.875, 0.222],
+                  "rotation_deg": [-10, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-02",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [0.1445951720639484, 0.875, 0.19901818061623708],
+                  "rotation_deg": [-10, 36, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.127438, 0.181164, 0.341914, 1],
+                  "roughness": 0.82,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-03",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [0.2111345466175241, 0.875, 0.06860177275123834],
+                  "rotation_deg": [-10, 72, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-04",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [0.2339599030086078, 0.875, -0.07601818061623704],
+                  "rotation_deg": [-10, 108, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.127438, 0.181164, 0.341914, 1],
+                  "roughness": 0.82,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-05",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [0.13048832600892907, 0.875, -0.17960177275123831],
+                  "rotation_deg": [-10, 144, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-06",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [
+                    3.012631125902489e-17,
+                    0.875,
+                    -0.246
+                  ],
+                  "rotation_deg": [-10, 180, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.127438, 0.181164, 0.341914, 1],
+                  "roughness": 0.82,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-07",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [-0.130488326008929, 0.875, -0.17960177275123834],
+                  "rotation_deg": [-10, 216, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-08",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [-0.23395990300860778, 0.875, -0.0760181806162371],
+                  "rotation_deg": [-10, 252, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.127438, 0.181164, 0.341914, 1],
+                  "roughness": 0.82,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-09",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [-0.21113454661752412, 0.875, 0.06860177275123829],
+                  "rotation_deg": [-10, 288, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.029557, 0.045186, 0.107023, 1],
+                  "roughness": 0.86,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "pleat-10",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.16, 0.48, 0.022]
+                },
+                "transform": {
+                  "translation": [-0.14459517206394845, 0.875, 0.19901818061623705],
+                  "rotation_deg": [-10, 324, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.127438, 0.181164, 0.341914, 1],
+                  "roughness": 0.82,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "leg-left",
+            "parts": [
+              {
+                "name": "thigh-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.075,
+                  "height": 0.36,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.125, 0.8, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "knee-left",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 8,
+                  "rings": 6
+                },
+                "transform": {
+                  "translation": [0.125, 0.6, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.062, 0.058, 0.062]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "calf-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.058,
+                  "height": 0.32,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.125, 0.42, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "boot-shaft-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.067,
+                  "height": 0.5,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.125, 0.31, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "boot-cuff-left",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.078,
+                  "height": 0.045,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [0.125, 0.555, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "foot-left",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.1, 0.055, 0.19]
+                },
+                "transform": {
+                  "translation": [0.125, 0.0475, 0.045],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "sole-left",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.112, 0.025, 0.21]
+                },
+                "transform": {
+                  "translation": [0.125, 0.0125, 0.045],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.017642, 0.01033, 0.006995, 1],
+                  "roughness": 0.8,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          },
+          {
+            "name": "leg-right",
+            "parts": [
+              {
+                "name": "thigh-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.075,
+                  "height": 0.36,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.125, 0.8, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "knee-right",
+                "geometry": {
+                  "kind": "uv_sphere",
+                  "radius": 1,
+                  "segments": 8,
+                  "rings": 6
+                },
+                "transform": {
+                  "translation": [-0.125, 0.6, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [0.062, 0.058, 0.062]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "calf-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.058,
+                  "height": 0.32,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.125, 0.42, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.039546, 0.029557, 0.05448, 1],
+                  "roughness": 0.85,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "boot-shaft-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.067,
+                  "height": 0.5,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.125, 0.31, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "boot-cuff-right",
+                "geometry": {
+                  "kind": "cylinder",
+                  "radius": 0.078,
+                  "height": 0.045,
+                  "segments": 12
+                },
+                "transform": {
+                  "translation": [-0.125, 0.555, 0],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "foot-right",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.1, 0.055, 0.19]
+                },
+                "transform": {
+                  "translation": [-0.125, 0.0475, 0.045],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.07036, 0.033105, 0.015996, 1],
+                  "roughness": 0.6,
+                  "metallic": 0.05,
+                  "emissive": [0, 0, 0]
+                }
+              },
+              {
+                "name": "sole-right",
+                "geometry": {
+                  "kind": "cuboid",
+                  "size": [0.112, 0.025, 0.21]
+                },
+                "transform": {
+                  "translation": [-0.125, 0.0125, 0.045],
+                  "rotation_deg": [0, 0, 0],
+                  "scale": [1, 1, 1]
+                },
+                "material": {
+                  "base_color": [0.017642, 0.01033, 0.006995, 1],
+                  "roughness": 0.8,
+                  "metallic": 0,
+                  "emissive": [0, 0, 0]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

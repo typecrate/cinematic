@@ -1254,9 +1254,12 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         selectionMeta.textContent = metaParts.join(' · ');
         // Engine actions need a live root. An unloaded source may still be
         // inspected (raw JSON, source metrics), but focus/select/take control stay
-        // disabled and no folder path is ever sent to the engine.
+        // disabled and no folder path is ever sent to the engine. The authored
+        // root flag `controllable:false` is surfaced by the snapshot; it disables
+        // only possession (selection/inspection remain valid).
+        const controllable = entity?.controllable !== false;
         selectButton.disabled = !live || target === null;
-        takeControlButton.disabled = !live || target === null;
+        takeControlButton.disabled = !live || target === null || !controllable;
         releaseButton.disabled = !live || (snapshot.controlledId === null && requestedControlId === null);
         selectButton.title = !live
             ? 'Requires the live wasm runtime'
@@ -1267,9 +1270,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             ? 'Requires the live wasm runtime'
             : target === null
               ? 'Load this asset before taking control'
-              : '';
+              : !controllable
+                ? 'Inspect-only · this entity is authored controllable:false'
+                : '';
         releaseButton.title = live ? '' : 'Requires the live wasm runtime';
-        if (target) {
+        if (target && controllable) {
             // Taking control pauses an active cutscene in Rust; surface that before
             // the click instead of letting playback disappear unexplained.
             takeControlButton.title = live

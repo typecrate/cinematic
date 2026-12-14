@@ -217,6 +217,8 @@ interface FakeModel {
     vertices: number;
     triangles: number;
     parts: number;
+    /** Authored root flag; omitted fixtures stay legitimately controllable. */
+    controllable?: boolean;
     cutscene?: FakeCutscene;
 }
 
@@ -253,7 +255,9 @@ const FAKE_MODELS: Record<string, FakeModel> = {
         group: 'vehicles',
         vertices: 0,
         triangles: 0,
-        parts: 0
+        parts: 0,
+        // Inspect-only probe root, mirroring the modular character components.
+        controllable: false
     },
     'Tidebreak Beach': {
         name: 'Tidebreak Beach',
@@ -331,7 +335,8 @@ function liveEngine() {
             vertices: model.vertices,
             triangles: model.triangles,
             parts: model.parts,
-            position: [0, 0, 0]
+            position: [0, 0, 0],
+            controllable: model.controllable ?? true
         }));
         state.models = models.map((model) => ({
             id: model.entityId,
@@ -400,7 +405,11 @@ function liveEngine() {
         },
         take_control(id) {
             calls.push(`control:${id}`);
-            if (!loadedModels.has(id)) throw new Error(`cinematic: unknown entity "${id}"`);
+            const model = loadedModels.get(id);
+            if (!model) throw new Error(`cinematic: unknown entity "${id}"`);
+            if (model.controllable === false) {
+                throw new Error(`cinematic: entity "${id}" is authored controllable=false`);
+            }
             state.selected_id = id;
             state.controlled_id = id;
             state.camera_view = 'follow';
@@ -1295,6 +1304,49 @@ describe('live fake engine', () => {
         expect(requireElement(container, '[data-role="header-models"]').textContent).toBe('1 / 3');
         expect(toggleFor(container, 'landscapes/castle').checked).toBe(true);
         expect(cardState(container, 'landscapes/castle')).toBe('loaded');
+    });
+
+    it('disables Take control for an authored inspect-only root but keeps inspection and selection', async () => {
+        const { calls, loaded } = liveEngine();
+        const { container, handle } = mount({
+            sources,
+            pollIntervalMs: 0,
+            loadEngine: async () => loaded
+        });
+        await handle.ready;
+
+        // The default root is controllable and keeps the enabled action.
+        inspectFor(container, 'landscapes/castle').click();
+        const takeControl = requireElement<HTMLButtonElement>(
+            container,
+            '[data-action="take-control"]'
+        );
+        expect(takeControl.disabled).toBe(false);
+
+        // The inspect-only fixture is selectable/viewable, but possession is
+        // disabled with the authored flag surfaced in the title.
+        toggleFor(container, 'vehicles/unsafe').click();
+        inspectFor(container, 'vehicles/unsafe').click();
+        expect(requireElement(container, '[data-role="selection-title"]').textContent).toBe(
+            'Zeta <script>alert(1)</script>'
+        );
+        expect(
+            requireElement<HTMLButtonElement>(container, '[data-action="select"]').disabled
+        ).toBe(false);
+        expect(takeControl.disabled).toBe(true);
+        expect(takeControl.title).toBe(
+            'Inspect-only · this entity is authored controllable:false'
+        );
+        expect(calls).not.toContain('control:probe.zeta');
+
+        // The flag is per-root: loading/selecting a controllable source restores
+        // the enabled action instead of latching the UI into inspect-only mode.
+        toggleFor(container, 'vehicles/car').click();
+        inspectFor(container, 'vehicles/car').click();
+        expect(takeControl.disabled).toBe(false);
+        expect(takeControl.title).toBe(
+            'Take control of engine entity vehicle.coupe · taking control pauses any cutscene'
+        );
     });
 
     it('keeps a failed load as an error row and allows retrying another/itself', async () => {
