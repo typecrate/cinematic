@@ -1,0 +1,29 @@
+# Node/TS tooling output. The library publishes source (.ts) only.
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Standalone cargo target (inside a monorepo the root .cargo/config.toml moves
+# this to <repo>/.rust/target instead; tools/build-wasm.ts asks cargo metadata
+# rather than assuming either location).
+target/
+.rust/
+
+# Agent/build scratch. Never a deliverable.
+Temp/
+
+# Generated wasm-bindgen glue. `yarn build:wasm` writes it from the Rust crate;
+# it is served by Vite but never imported by TypeScript source and never
+# committed. `--no-typescript` means no generated .d.ts exists either.
+public/pkg/*
+!public/pkg/.gitkeep
+
+# Caches and local logs.
+.eslintcache
+v8-compile-cache-*/
+*.log
+.DS_Store
+Thumbs.db

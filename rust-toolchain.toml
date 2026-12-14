@@ -1,0 +1,7 @@
+# Pinned Rust toolchain for standalone checkouts/CI. In the monorepo the root
+# rust-toolchain.toml pins the identical channel; this copy keeps the embedded
+# repository buildable on its own (rustup walks up from the invoked directory).
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

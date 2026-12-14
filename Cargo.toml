@@ -1,0 +1,104 @@
+# =============================================================================
+# cinematic — standalone Cargo workspace for the Cinematic Engine.
+#
+# WHY A NESTED WORKSPACE: this package is its own Git repo
+# (`typecrate/cinematic`) that lives inside the noobscript monorepo. Declaring
+# `[workspace]` here stops cargo walking up into the root `rust/` workspace (a
+# package cannot belong to two workspaces). The root repo `.cargo/config.toml`
+# still governs the local target dir (`.rust/target`) and Temp redirection; a
+# standalone CI checkout uses this package's own target dir, so nothing below
+# hardcodes an artifact path.
+#
+# LAYOUT — three crates exist solely to keep the renderer swappable:
+#   crates/core  cinematic-core  portable JSON schema, mesh generation, state,
+#                                control requests, snapshots. No Bevy, no DOM.
+#   crates/bevy  cinematic-bevy  the one crate that links Bevy. Owns entities,
+#                                meshes, materials, lights, camera, input.
+#   crates/wasm  cinematic-wasm  wasm-bindgen facade (cdylib+rlib). JS sees a
+#                                string/JSON API only, never a Bevy type.
+#
+# Pinned versions: workspace Rust 1.99.1 (edition 2024), Bevy =0.20.1 (MSRV
+# 1.97.1), wasm-bindgen =0.2.130. Resolver 3 matches the edition-2024 default.
+# =============================================================================
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/bevy", "crates/wasm"]
+
+[workspace.package]
+version = "1.0.2"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+repository = "https://github.com/typecrate/cinematic"
+publish = false
+
+[workspace.dependencies]
+cinematic-core = { path = "crates/core" }
+cinematic-bevy = { path = "crates/bevy" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+# Only cinematic-bevy may depend on Bevy. The version is an exact pin because
+# this crate is the renderer-swap seam: a Bevy upgrade must be a deliberate
+# change in exactly one manifest. The feature list is `3d` MINUS everything the
+# CI host cannot link or cannot use:
+#   * no bevy_gltf / gltf_animation (assets are generated from JSON, never glTF),
+#   * no bevy_gilrs (libudev-sys is not installed on this Linux image),
+#   * no wayland / gilrs / clipboard / sysinfo / default_font / picking (unused
+#     surface area); X11 is kept ONLY because winit does not compile on Linux
+#     without at least one windowing backend. winit's X11 path uses dlopen'd
+#     x11-dl/xkbcommon-dl, so it needs no system headers on the checked-in CI
+#     image and never runs in tests.
+# `webgl2` is part of the default required feature set; an optional `webgpu`
+# feature is forwarded by cinematic-bevy for deployers that opt in.
+bevy = { version = "=0.20.1", default-features = false, features = [
+    "default_app",
+    "std",
+    "multi_threaded",
+    "bevy_winit",
+    "x11",
+    "webgl2",
+    # Minimal 3D render stack (the parts of `3d_bevy_render`/`3d_api` we use).
+    "bevy_render",
+    "bevy_core_pipeline",
+    "bevy_anti_alias",
+    "bevy_pbr",
+    "bevy_post_process",
+    "bevy_light",
+    "bevy_camera",
+    "bevy_color",
+    "bevy_image",
+    "bevy_material",
+    "bevy_mesh",
+    "bevy_shader",
+    "bevy_mikktspace",
+    "hdr",
+    "ktx2",
+    "png",
+    "smaa_luts",
+    "tonemapping_luts",
+    "zstd_rust",
+] }
+
+# The JS boundary is compiled only for wasm32-unknown-unknown. Exact pin: the
+# generated JS glue is a build artifact consumers load, so a floating patch
+# version is not acceptable.
+wasm-bindgen = "=0.2.130"
+
+[workspace.lints.rust]
+# Same hard floor as the repo root: no unsafe anywhere, including the facade.
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# Release profile mirrors the sibling typecrate packages: wasm is abort-only,
+# and the browser artifact should be small and LTO-inlined.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

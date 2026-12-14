@@ -1,0 +1,564 @@
+/**
+ * Model catalog discovery/metadata for the cinematic dashboard.
+ *
+ * The Vite entry point loads every universal model JSON as a raw string with
+ * `import.meta.glob('../../models/** /*.json', { eager: true, query: '?raw',
+ * import: 'default' })`; this module deliberately does NOT know about Vite.
+ * It accepts the resulting `{ globKey: rawSource }` record so the same catalog
+ * logic can be reused from a Node script, a test fixture, or a future docs
+ * viewer. `schema.json` is excluded from the engine catalog (the UI may still
+ * display it as documentation).
+ *
+ * Universal model shape is still in flux, so metadata extraction is tolerant:
+ * names/descriptions/types are looked up at the root and common nested
+ * containers, while metrics are only derived from clear geometric fields. The
+ * snapshot is authoritative once the Rust engine reports counts.
+ */
+
+import type { EngineEntity, EngineModelMetrics } from './snapshot';
+
+// Static counts available before the wasm engine parses a model. The dashboard
+// labels these as source estimates and replaces them with snapshot metrics.
+export interface ModelMetrics {
+    vertices: number;
+    triangles: number;
+    parts: number;
+}
+
+// One catalog entry, independent of engine load state (which the dashboard owns).
+export interface CatalogModel {
+    /** Stable catalog ID: folder-relative path without `.json` (e.g. "vehicles/car"). */
+    id: string;
+    /** Original glob key, kept verbatim for debugging and source references. */
+    path: string;
+    /** Path relative to the models root (e.g. "vehicles/car.json"). */
+    relativePath: string;
+    /** Folder relative to models root; "uncategorized" for files at the root. */
+    group: string;
+    /** Display heading for the folder ("VEHICLES", "LANDSCAPES / VALLEY"). */
+    groupLabel: string;
+    /** Source name when present, otherwise a humanized filename. */
+    title: string;
+    /** Source type/kind/category; "model" when absent. */
+    type: string;
+    /** Concise source description; empty when source has none. */
+    description: string;
+    /** Filename stem used to match engine entities back to catalog entries. */
+    basename: string;
+    /** Raw JSON text; the engine consumes exactly this string. */
+    raw: string;
+    /** Source-only geometry counts; null when the JSON exposes no clear geometry. */
+    metrics: ModelMetrics | null;
+    /** JSON parse error, if the file is invalid; the entry remains visible. */
+    parseError: string | null;
+    /** Original `name`/`title` from the JSON, used for engine reconciliation. */
+    sourceName: string | null;
+    /** Original `id` from the JSON (often dotted, e.g. "vehicle.sun-skiff"). */
+    sourceId: string | null;
+}
+
+export interface CatalogGroup {
+    key: string;
+    label: string;
+    models: CatalogModel[];
+}
+
+export interface ParsedModelMetadata {
+    title: string;
+    type: string;
+    description: string;
+    sourceName: string | null;
+    sourceId: string | null;
+    metrics: ModelMetrics | null;
+    parseError: string | null;
+}
+
+export interface ModelCatalogOptions {
+    /** Additional entries to exclude, receives the normalized relative path. */
+    exclude?: (relativePath: string) => boolean;
+}
+
+type UnknownRecord = Record<string, unknown>;
+
+const SCHEMA_FILENAME = 'schema.json';
+
+function asRecord(value: unknown): UnknownRecord | null {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as UnknownRecord)
+        : null;
+}
+
+function readString(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+}
+
+function readCount(value: unknown): number | null {
+    const numeric =
+        typeof value === 'number'
+            ? value
+            : typeof value === 'string' && value.trim().length > 0
+              ? Number(value)
+              : Number.NaN;
+    if (!Number.isFinite(numeric)) return null;
+    return Math.max(0, Math.floor(numeric));
+}
+
+// First non-empty string at any of the supplied field names.
+function pickString(records: readonly (UnknownRecord | null)[], keys: readonly string[]): string | null {
+    for (const record of records) {
+        if (!record) continue;
+        for (const key of keys) {
+            const value = readString(record[key]);
+            if (value) return value;
+        }
+    }
+    return null;
+}
+
+// First numeric count at any of the supplied field names.
+function pickCount(records: readonly (UnknownRecord | null)[], keys: readonly string[]): number | null {
+    for (const record of records) {
+        if (!record) continue;
+        for (const key of keys) {
+            const value = readCount(record[key]);
+            if (value !== null) return value;
+        }
+    }
+    return null;
+}
+
+// Strip leading `../` segments and normalize separators for stable IDs on every
+// platform. Glob keys from demo/src look like "../../models/vehicles/car.json";
+// absolute Vitest fixture paths also work because we anchor on the last
+// `/models/` segment.
+export function normalizeModelPath(path: string): string {
+    const posix = path.replace(/\\/g, '/');
+    const lastModels = posix.lastIndexOf('/models/');
+    const relative = posix.startsWith('models/')
+        ? posix.slice('models/'.length)
+        : lastModels >= 0
+          ? posix.slice(lastModels + '/models/'.length)
+          : posix.replace(/^(?:\.\.?\/)+/, '').replace(/^\//, '');
+    return relative;
+}
+
+export function isSchemaSourcePath(path: string): boolean {
+    const relative = normalizeModelPath(path);
+    return relative.toLowerCase().split('/').pop() === SCHEMA_FILENAME;
+}
+
+// Split raw glob sources into engine models and documentation sources. Keeping
+// schema.json separate is required by the engine contract: it is docs, not a
+// loadable model.
+export function splitSchemaSources(sources: Record<string, string>): {
+    models: Record<string, string>;
+    schema: Record<string, string>;
+} {
+    const models: Record<string, string> = {};
+    const schema: Record<string, string> = {};
+    for (const [path, raw] of Object.entries(sources)) {
+        if (typeof raw !== 'string') continue;
+        if (isSchemaSourcePath(path)) schema[path] = raw;
+        else models[path] = raw;
+    }
+    return { models, schema };
+}
+
+// Humanize a file stem for sources that do not carry a display name.
+export function humanizeModelTitle(basename: string): string {
+    return basename
+        .replace(/\.[^.]+$/, '')
+        .replace(/[-_.]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+// Folder label used by the sidebar. Full nested folders are preserved
+// ("landscapes / valley"); the UI styles them as uppercase section headings.
+export function catalogGroupLabel(group: string): string {
+    return (group === 'uncategorized' ? 'UNCATEGORIZED' : group.replace(/\//g, ' / ')).toUpperCase();
+}
+
+// Count vertices from a coordinate array. Flat number arrays are XYZ triples;
+// arrays of tuples/objects count one vertex per entry.
+function countVertexArray(value: unknown): number | null {
+    if (!Array.isArray(value)) return null;
+    if (value.length === 0) return 0;
+    if (value.every((entry) => typeof entry === 'number')) return Math.floor(value.length / 3);
+    return value.length;
+}
+
+// Count indices/faces into triangles. An index array is grouped in triples.
+function countTriangleArray(value: unknown): number | null {
+    if (!Array.isArray(value)) return null;
+    if (value.length === 0) return 0;
+    if (value.every((entry) => typeof entry === 'number')) return Math.floor(value.length / 3);
+    return value.length;
+}
+
+// Look inside `geometry`/`mesh` containers because universal models may keep
+// arrays there rather than at the object root.
+function geometryRecord(record: UnknownRecord | null): UnknownRecord | null {
+    if (!record) return null;
+    return asRecord(record.geometry) ?? asRecord(record.mesh) ?? null;
+}
+
+function nodeVertices(record: UnknownRecord): number | null {
+    const geometry = geometryRecord(record);
+    const direct =
+        pickCount([record, asRecord(record.metrics), asRecord(record.stats)], [
+            'vertices',
+            'vertex_count',
+            'vertexCount'
+        ]) ??
+        countVertexArray(record.vertices) ??
+        countVertexArray(record.positions) ??
+        countVertexArray(record.points);
+    if (direct !== null) return direct;
+    if (!geometry) return null;
+    return (
+        pickCount([geometry], ['vertices', 'vertex_count', 'vertexCount']) ??
+        countVertexArray(geometry.vertices) ??
+        countVertexArray(geometry.positions) ??
+        countVertexArray(geometry.points)
+    );
+}
+
+function nodeTriangles(record: UnknownRecord): number | null {
+    const geometry = geometryRecord(record);
+    const direct =
+        pickCount([record, asRecord(record.metrics), asRecord(record.stats)], [
+            'triangles',
+            'triangle_count',
+            'triangleCount',
+            'faces',
+            'face_count',
+            'faceCount'
+        ]) ??
+        countTriangleArray(record.indices) ??
+        countTriangleArray(record.faces) ??
+        countTriangleArray(record.triangles);
+    if (direct !== null) return direct;
+    if (!geometry) return null;
+    return (
+        pickCount([geometry], ['triangles', 'triangle_count', 'triangleCount', 'faces']) ??
+        countTriangleArray(geometry.indices) ??
+        countTriangleArray(geometry.faces) ??
+        countTriangleArray(geometry.triangles)
+    );
+}
+
+function nodeParts(record: UnknownRecord): number | null {
+    for (const key of ['parts', 'objects', 'nodes', 'meshes']) {
+        if (Array.isArray(record[key])) return (record[key] as unknown[]).length;
+    }
+    return pickCount([record], ['parts', 'part_count', 'partCount']);
+}
+
+// Direct child object arrays. Only these recognized keys are traversed so a
+// generic `children` array (which may contain non-geometry entities) is not
+// counted as parts accidentally.
+function childNodes(record: UnknownRecord): UnknownRecord[] {
+    for (const key of ['parts', 'objects', 'nodes', 'meshes']) {
+        const value = record[key];
+        if (Array.isArray(value)) {
+            return value.map(asRecord).filter((entry): entry is UnknownRecord => entry !== null);
+        }
+    }
+    return [];
+}
+
+// A node that carries its own generated geometry in addition to child parts is
+// itself one generated part (the Rust generator emits the root mesh plus each
+// child). `geometry` includes procedural kinds such as heightfield, which expose
+// no explicit vertex arrays but still produce a root mesh; direct array fields
+// cover flat authoring styles. Aggregate count fields (vertex_count, parts) do
+// NOT imply root geometry and must not add a phantom part.
+function hasOwnGeometry(record: UnknownRecord): boolean {
+    if (geometryRecord(record) !== null) return true;
+    return ['vertices', 'positions', 'points', 'indices', 'faces', 'triangles'].some((key) =>
+        Array.isArray(record[key])
+    );
+}
+
+// Aggregate a small, explicit stat record. The heuristic: if the root states
+// aggregate counts, trust them; otherwise sum direct child objects (one level)
+// and fall back to root geometry. A root with BOTH its own geometry and a parts
+// array counts itself as one part in addition to its children (tideglass-isle:
+// heightfield root + five parts = six generated parts). This avoids
+// double-counting nested catalogs while still producing useful numbers for
+// simple universal JSON files.
+function deriveMetrics(root: UnknownRecord): ModelMetrics | null {
+    const rootVertices = nodeVertices(root);
+    const rootTriangles = nodeTriangles(root);
+    const rootParts = nodeParts(root);
+    const children = childNodes(root);
+
+    let vertices = rootVertices ?? 0;
+    let triangles = rootTriangles ?? 0;
+    if (children.length > 0) {
+        if (rootVertices === null) {
+            vertices = children.reduce((sum, child) => sum + (nodeVertices(child) ?? 0), 0);
+        }
+        if (rootTriangles === null) {
+            triangles = children.reduce((sum, child) => sum + (nodeTriangles(child) ?? 0), 0);
+        }
+    }
+    // `parts`/`objects` arrays list children only. Add the root itself when it
+    // also owns geometry, matching the Rust generator's part count.
+    const childPartCount = rootParts ?? children.length;
+    const rootPart = children.length > 0 && hasOwnGeometry(root) ? 1 : 0;
+    const parts = childPartCount + rootPart;
+    const hasEvidence =
+        vertices > 0 ||
+        triangles > 0 ||
+        parts > 0 ||
+        rootVertices !== null ||
+        rootTriangles !== null ||
+        rootParts !== null;
+    if (hasEvidence) return { vertices, triangles, parts };
+
+    // Universal cinematic models wrap their actual scene in `root` (or `model`).
+    // Procedural geometry exposes no vertex/index arrays, but the nested parts
+    // array still gives a useful source estimate; vertex/triangle counts become
+    // authoritative once the Rust snapshot arrives.
+    const nested = asRecord(root.root) ?? asRecord(root.model);
+    if (nested) return deriveMetrics(nested);
+    return null;
+}
+
+// Parse one raw model source. Invalid JSON never disappears from the catalog:
+// it returns a `parseError` plus a humanized filename title, so the producer can
+// see which asset is broken and still inspect its raw source.
+export function parseModelMetadata(raw: string, fallbackTitle: string): ParsedModelMetadata {
+    const fallback = humanizeModelTitle(fallbackTitle);
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        return {
+            title: fallback,
+            type: 'invalid json',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            metrics: null,
+            parseError: message
+        };
+    }
+    const root = asRecord(parsed);
+    if (!root) {
+        return {
+            title: fallback,
+            type: 'unknown',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            metrics: null,
+            parseError: 'Model source must be a JSON object'
+        };
+    }
+    // Common metadata containers. Root values win over nested `model`/`metadata`
+    // values by being listed first.
+    const containers: (UnknownRecord | null)[] = [
+        root,
+        asRecord(root.model),
+        asRecord(root.metadata),
+        asRecord(root.meta),
+        asRecord(root.definition)
+    ];
+    const title =
+        pickString(containers, ['title', 'name', 'label', 'display_name', 'displayName']) ?? fallback;
+    const sourceName = pickString(containers, ['name', 'title', 'label', 'display_name', 'displayName']);
+    const sourceId = pickString(containers, ['id', 'model_id', 'modelId', 'slug']);
+    const type =
+        pickString(containers, ['type', 'kind', 'category', 'class', 'model_type', 'modelType']) ??
+        pickString(containers, ['group']) ??
+        'model';
+    const description =
+        pickString(containers, ['description', 'summary', 'notes', 'comment', 'about']) ?? '';
+    return {
+        title,
+        type,
+        description,
+        sourceName,
+        sourceId,
+        metrics: deriveMetrics(root),
+        parseError: null
+    };
+}
+
+// Build the catalog from raw glob sources. Every model remains present even when
+// its JSON is malformed; the caller decides whether to feed it to the engine.
+export function createModelCatalog(
+    sources: Record<string, string>,
+    options: ModelCatalogOptions = {}
+): CatalogModel[] {
+    const models: CatalogModel[] = [];
+    for (const [path, raw] of Object.entries(sources)) {
+        if (typeof raw !== 'string' || isSchemaSourcePath(path)) continue;
+        const relativePath = normalizeModelPath(path);
+        if (options.exclude?.(relativePath)) continue;
+        const slash = relativePath.lastIndexOf('/');
+        const group = slash > 0 ? relativePath.slice(0, slash) : 'uncategorized';
+        const filename = relativePath.slice(slash + 1);
+        const basename = filename.replace(/\.json$/i, '');
+        const metadata = parseModelMetadata(raw, basename);
+        const id = `${group === 'uncategorized' ? '' : `${group}/`}${basename}`;
+        models.push({
+            id,
+            path,
+            relativePath,
+            group,
+            groupLabel: catalogGroupLabel(group),
+            title: metadata.title,
+            type: metadata.type,
+            description: metadata.description,
+            basename,
+            raw,
+            metrics: metadata.metrics,
+            parseError: metadata.parseError,
+            sourceName: metadata.sourceName,
+            sourceId: metadata.sourceId
+        });
+    }
+    return models.sort(
+        (left, right) =>
+            left.groupLabel.localeCompare(right.groupLabel) ||
+            left.title.localeCompare(right.title) ||
+            left.id.localeCompare(right.id)
+    );
+}
+
+// Group sorted catalog entries for the sidebar. Group order is deterministic:
+// alphabetical by display label, models retain the catalog sort.
+export function groupCatalogModels(models: readonly CatalogModel[]): CatalogGroup[] {
+    const groups = new Map<string, CatalogModel[]>();
+    for (const model of models) {
+        const entries = groups.get(model.group) ?? [];
+        entries.push(model);
+        groups.set(model.group, entries);
+    }
+    return [...groups.entries()]
+        .map(([key, entries]) => ({ key, label: catalogGroupLabel(key), models: entries }))
+        .sort(
+            (left, right) =>
+                left.label.localeCompare(right.label) || left.key.localeCompare(right.key)
+        );
+}
+
+// Search across the fields a producer would use: title, source path/id, type,
+// folder, and description. Empty query returns all entries unchanged.
+export function filterCatalogModels(models: readonly CatalogModel[], query: string): CatalogModel[] {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return [...models];
+    return models.filter((model) =>
+        [model.title, model.id, model.relativePath, model.type, model.groupLabel, model.description]
+            .join('\n')
+            .toLowerCase()
+            .includes(needle)
+    );
+}
+
+// Look up by stable ID, original path, relative path, or (as a last resort) the
+// filename stem. The stem fallback is intentionally last: nested folders can
+// legitimately contain the same filename.
+export function findCatalogModel(
+    models: readonly CatalogModel[],
+    idOrPath: string
+): CatalogModel | undefined {
+    const needle = idOrPath.trim();
+    if (!needle) return undefined;
+    const exact = models.find(
+        (model) =>
+            model.id === needle ||
+            model.path === needle ||
+            model.relativePath === needle ||
+            model.id === normalizeModelPath(needle)
+    );
+    if (exact) return exact;
+    return models.find((model) => model.basename === needle);
+}
+
+// Sum source-only estimates. The header uses this only before engine counts are
+// available; snapshot metrics replace it once models are loaded.
+export function sumSourceMetrics(models: readonly CatalogModel[]): ModelMetrics {
+    return models.reduce<ModelMetrics>(
+        (total, model) => ({
+            vertices: total.vertices + (model.metrics?.vertices ?? 0),
+            triangles: total.triangles + (model.metrics?.triangles ?? 0),
+            parts: total.parts + (model.metrics?.parts ?? 0)
+        }),
+        { vertices: 0, triangles: 0, parts: 0 }
+    );
+}
+
+// Normalize an identifier for matching engine IDs against catalog IDs. This is
+// deliberately conservative: punctuation becomes separators, case is folded,
+// and a trailing `.json` / leading folder path is stripped for basename use.
+function matchToken(value: string): string {
+    return value
+        .trim()
+        .toLowerCase()
+        .replace(/\.json$/i, '')
+        .replace(/[\\/]+/g, '/')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '');
+}
+
+function matchCandidates(model: CatalogModel): string[] {
+    const idTail = model.id.split('/').pop() ?? model.id;
+    return [
+        ...new Set(
+            [
+                model.id,
+                idTail,
+                model.basename,
+                model.title,
+                model.sourceName ?? '',
+                model.sourceId ?? ''
+            ].map(matchToken)
+        )
+    ].filter((token) => token.length > 0);
+}
+
+function entityCandidates(entity: EngineEntity): string[] {
+    const idTail = entity.id.split(/[\\/]/).pop() ?? entity.id;
+    return [...new Set([entity.id, idTail, entity.name].map(matchToken))].filter(
+        (token) => token.length > 0
+    );
+}
+
+// Reconcile a catalog entry with the engine's selectable entity list. Returns
+// null rather than guessing when names do not overlap; the UI then falls back to
+// the catalog ID for display but does not pretend the entity is live.
+export function matchEntityToModel(
+    model: CatalogModel,
+    entities: readonly EngineEntity[]
+): EngineEntity | null {
+    const catalogTokens = matchCandidates(model);
+    for (const entity of entities) {
+        const tokens = entityCandidates(entity);
+        if (tokens.some((token) => catalogTokens.includes(token))) return entity;
+    }
+    return null;
+}
+
+// Same reconciliation for per-model metrics. `EngineModelMetrics` is kept
+// separate from entities in the normalized snapshot, so lookup accepts either.
+export function matchMetricsToModel(
+    model: CatalogModel,
+    metrics: readonly EngineModelMetrics[]
+): EngineModelMetrics | null {
+    const catalogTokens = matchCandidates(model);
+    for (const entry of metrics) {
+        const idTail = entry.id.split(/[\\/]/).pop() ?? entry.id;
+        const tokens = [...new Set([entry.id, idTail, entry.name].map(matchToken))];
+        if (tokens.some((token) => catalogTokens.includes(token))) return entry;
+    }
+    return null;
+}

@@ -1,0 +1,23 @@
+{
+    // Standalone package config: this Git repo may be checked out and built
+    // without the monorepo root tsconfig. Strict + bundler resolution matches the
+    // root TypeScript 6 policy while keeping the package self-contained.
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "DOM", "DOM.Iterable"],
+        "types": ["vite/client"],
+        "strict": true,
+        "noEmit": true,
+        "isolatedModules": true,
+        "skipLibCheck": true,
+        "forceConsistentCasingInFileNames": true,
+        "noUnusedLocals": true,
+        "noFallthroughCasesInSwitch": true,
+        "useDefineForClassFields": true,
+        "resolveJsonModule": true
+    },
+    "include": ["src/**/*.ts", "demo/src/**/*.ts", "vite.config.ts", "vitest.config.ts"],
+    "exclude": ["node_modules", "dist", "Temp"]
+}

@@ -1,0 +1,12 @@
+{
+    // Tooling typecheck only. The app tsconfig stays DOM/Vite-focused and never
+    // pulls Node globals into src; this project adds node types for the build
+    // helper and the Playwright smoke script, and reuses src for imports.
+    "extends": "../tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"],
+        "noEmit": true
+    },
+    "include": ["**/*.ts", "../src/tools/**/*.ts"],
+    "exclude": ["../node_modules", "../dist", "../Temp"]
+}

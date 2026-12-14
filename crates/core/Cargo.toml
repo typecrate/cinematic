@@ -1,0 +1,25 @@
+# cinematic-core — the portable engine spine.
+#
+# HARD RULE: no Bevy, no browser/DOM, no filesystem, no clock, no threads. This
+# crate is the renderer-neutral contract: universal JSON model schema, deterministic
+# mesh generation, model validation, catalog/entity summaries, camera + possession
+# logic, control request queue, and public snapshots. cinematic-bevy consumes it;
+# cinematic-wasm exposes it. Keeping Bevy out is what makes the renderer swappable
+# and lets every geometry rule be unit-tested with plain `cargo test` (no GPU).
+[package]
+name = "cinematic-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Renderer-neutral JSON model schema, procedural mesh generation, and control state for the Cinematic Engine."
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

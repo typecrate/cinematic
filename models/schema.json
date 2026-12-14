@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cinematic Engine Model v1",
+  "description": "Universal, renderer-neutral JSON asset for the Cinematic Engine. Every mesh is generated from these primitives by cinematic-core; there are no textures, glTF files, fonts, HDRIs, or binary assets. Colors are LINEAR RGBA/RGB in [0,1]. Axes are right-handed with +Y up and +Z forward at heading 0. Units are arbitrary metres. See README.md for semantics, limits, and third-party generator guidance.",
+  "type": "object",
+  "required": ["schema", "id", "name", "root"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cinematic.model/v1",
+      "description": "Format discriminator. Required and exact; there is no implicit version inference."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "Unique entity id across the whole catalog. ASCII alphanumerics plus dot, underscore, and hyphen; must start alphanumeric. Used verbatim in snapshot JSON and select/take_control ids."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Human-readable display name. Must not be blank after trimming."
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "Optional source group shown in entity summaries. Defaults to the id prefix before the first '.'."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional authoring note; not rendered."
+    },
+    "root": {
+      "$ref": "#/$defs/node",
+      "description": "Root node of the model. Its transform places the whole model in the shared scene; its material is inherited by descendants that omit one; its controllable flag (default true) controls possession."
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "partName": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "Part/groups path segment. Unique within its authored group; duplicate resulting part paths are rejected."
+    },
+    "positiveExtent": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 10000,
+      "description": "Positive finite dimension/radius/height, capped at 10000 authored units."
+    },
+    "boundedNumber": {
+      "type": "number",
+      "minimum": -100000,
+      "maximum": 100000,
+      "description": "Finite translation/Euler component, capped to keep f32 snapshots bounded."
+    },
+    "positiveVec2": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/positiveExtent" },
+        { "$ref": "#/$defs/positiveExtent" }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "positiveVec3": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/positiveExtent" },
+        { "$ref": "#/$defs/positiveExtent" },
+        { "$ref": "#/$defs/positiveExtent" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "boundedVec3": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/boundedNumber" },
+        { "$ref": "#/$defs/boundedNumber" },
+        { "$ref": "#/$defs/boundedNumber" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "unit": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "baseColor": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/unit" }
+      ],
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Linear RGBA. Alpha is accepted by the format but the reference Bevy adapter renders opaque materials."
+    },
+    "emissiveColor": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/unit" },
+        { "$ref": "#/$defs/unit" }
+      ],
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "Linear RGB emission added to the lit surface; values are capped at 1 by the schema."
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional TRS; omitted fields use identity defaults. Rotation is Euler degrees applied as Ry(yaw) * Rx(pitch) * Rz(roll). Scale must be strictly positive (mirroring is rejected to preserve CCW winding). Transforms compose parent -> child.",
+      "properties": {
+        "translation": {
+          "$ref": "#/$defs/boundedVec3",
+          "default": [0, 0, 0]
+        },
+        "rotation_deg": {
+          "$ref": "#/$defs/boundedVec3",
+          "default": [0, 0, 0],
+          "description": "[pitch_x, yaw_y, roll_z] in degrees."
+        },
+        "scale": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1]
+        }
+      }
+    },
+    "material": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional flat PBR material; omitted fields use the documented defaults. Colors are linear, not sRGB. No textures exist in this format.",
+      "properties": {
+        "base_color": {
+          "$ref": "#/$defs/baseColor",
+          "default": [0.8, 0.8, 0.82, 1]
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0.6
+        },
+        "metallic": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "default": 0
+        },
+        "emissive": {
+          "$ref": "#/$defs/emissiveColor",
+          "default": [0, 0, 0]
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Recursive scene node. A node must have geometry, parts/children, or both. A node with only parts is a group. A composite geometry is a group that emits no mesh of its own. Maximum depth is 16 below the root (root depth 0), maximum 512 flattened parts and 500000 generated vertices per model.",
+      "not": {
+        "required": ["parts", "children"],
+        "description": "parts and children are aliases for the same array; specify only one."
+      },
+      "anyOf": [
+        { "required": ["geometry"] },
+        { "required": ["parts"] },
+        { "required": ["children"] }
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/partName",
+          "description": "Optional stable node/leaf name used in part paths and summaries. Unnamed leaves get deterministic part_N names."
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "transform": {
+          "$ref": "#/$defs/transform"
+        },
+        "material": {
+          "$ref": "#/$defs/material",
+          "description": "Overrides the inherited material for this node and its subtree."
+        },
+        "parts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/node" },
+          "description": "Canonical child-node array."
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/node" },
+          "description": "Alias for parts; do not specify both."
+        },
+        "controllable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Honored only on the model root: false keeps the model selectable/viewable but rejects take_control. Nested values are accepted for uniformity and ignored."
+        }
+      }
+    },
+    "geometry": {
+      "description": "Procedural primitives. Every triangle is generated CCW viewed from outside; all primitives are centered at their node origin.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "size"],
+          "properties": {
+            "kind": { "const": "cuboid" },
+            "size": {
+              "$ref": "#/$defs/positiveVec3",
+              "description": "Full [x,y,z] dimensions (not half extents)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "radius", "height", "segments"],
+          "properties": {
+            "kind": { "const": "cylinder" },
+            "radius": { "$ref": "#/$defs/positiveExtent" },
+            "height": { "$ref": "#/$defs/positiveExtent" },
+            "segments": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 256,
+              "description": "Radial divisions; smooth side normals, flat +/-Y caps."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "radius", "segments", "rings"],
+          "properties": {
+            "kind": { "const": "uv_sphere" },
+            "radius": { "$ref": "#/$defs/positiveExtent" },
+            "segments": {
+              "type": "integer",
+              "minimum": 3,
+              "maximum": 256,
+              "description": "Longitude divisions."
+            },
+            "rings": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 256,
+              "description": "Latitude divisions from +Y to -Y."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "size", "segments", "height", "seed"],
+          "properties": {
+            "kind": { "const": "heightfield" },
+            "size": {
+              "$ref": "#/$defs/positiveVec2",
+              "description": "[width_x, depth_z] of the centered rectangle."
+            },
+            "segments": {
+              "type": "array",
+              "prefixItems": [
+                { "type": "integer", "minimum": 1, "maximum": 256 },
+                { "type": "integer", "minimum": 1, "maximum": 256 }
+              ],
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "[x divisions, z divisions]."
+            },
+            "height": {
+              "$ref": "#/$defs/positiveExtent",
+              "description": "Wave amplitude."
+            },
+            "seed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Deterministic wave phase seed (no RNG; same seed and inputs always produce the same mesh)."
+            },
+            "falloff": {
+              "enum": ["none", "radial"],
+              "default": "none",
+              "description": "none: waves across the whole rectangle. radial: smoothstep to exactly zero at the rectangle edge (island/plateau shape)."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "parts"],
+          "properties": {
+            "kind": { "const": "composite" },
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/node" },
+              "description": "Nested nodes flattened into parts; a composite emits no mesh itself and inherits its node's transform/material."
+            }
+          }
+        }
+      ]
+    }
+  }
+}

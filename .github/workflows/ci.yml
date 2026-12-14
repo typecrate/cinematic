@@ -1,0 +1,139 @@
+name: Cinematic Engine CI
+
+# Builds and validates the standalone package repository. In an independent
+# checkout this workflow lives at the repository root; all relative paths below
+# are therefore package-relative.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pages deploys must never race each other. Pull-request builds join the same
+# queue but cannot reach the deploy job.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  CI: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    # Release Bevy + wasm-bindgen-cli install + Playwright are all cold on a new
+    # cache. 50 minutes is a deliberate ceiling for a real WebGL browser run.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: yarn
+
+      - name: Use Yarn 1.22.22
+        run: |
+          npm install --global yarn@1.22.22
+          yarn --version
+
+      - name: Install JavaScript dependencies
+        run: |
+          # Prefer the checked-in lock. A standalone fork without a lock still
+          # installs explicitly instead of failing opaquely.
+          if [ -f yarn.lock ]; then
+            yarn install --frozen-lockfile --non-interactive
+          else
+            echo "::warning::yarn.lock is absent; installing with floating ranges"
+            yarn install --non-interactive
+          fi
+
+      - name: Install Rust 1.99.1 + wasm target
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal \
+            --component rustfmt,clippy \
+            --target wasm32-unknown-unknown
+          rustup default 1.99.1
+          rustup show active-toolchain
+          rustc --version
+
+      - name: Cache Rust registry/target
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Standalone checkout: cargo's default target dir. tools/build-wasm.ts
+          # still reads cargo metadata so a monorepo-style target dir also works.
+          workspaces: "."
+          cache-on-failure: true
+
+      - name: Install wasm-bindgen CLI 0.2.130
+        run: cargo install --locked wasm-bindgen-cli --version 0.2.130
+
+      - name: Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Rust tests (locked)
+        run: cargo test --workspace --locked
+
+      - name: Rust clippy (warnings are errors)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: TypeScript typecheck
+        run: yarn typecheck
+
+      - name: TypeScript tests
+        run: yarn test:ts
+
+      - name: ESLint strict
+        run: yarn lint:strict
+
+      - name: Install Playwright Chromium
+        run: yarn playwright install --with-deps chromium
+
+      - name: Build release wasm + dashboard
+        run: yarn build
+
+      - name: Real browser smoke (WebGL2 + wasm)
+        run: yarn smoke:browser
+
+      # PR builds from forks have a read-only token and Pages may not be enabled;
+      # the full build/smoke still runs, while the deployable artifact is produced
+      # only for main pushes and manual runs.
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    # Only pushes to main deploy; PRs and manual runs on other refs stop after
+    # the build job. No local run can fake a deployment.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

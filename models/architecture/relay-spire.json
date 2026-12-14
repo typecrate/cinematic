@@ -1,0 +1,269 @@
+{
+  "schema": "cinematic.model/v1",
+  "id": "architecture.relay-spire",
+  "name": "Relay Spire",
+  "group": "architecture",
+  "description": "A modular relay tower: cuboid plinth and arms, cylinder column/masts, emissive ring cylinders, and a sphere hub/beacon.",
+  "root": {
+    "transform": {
+      "translation": [-13.0, 0.0, -9.0],
+      "rotation_deg": [0.0, 15.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "material": {
+      "base_color": [0.3, 0.34, 0.38, 1.0],
+      "roughness": 0.45,
+      "metallic": 0.65,
+      "emissive": [0.0, 0.0, 0.0]
+    },
+    "controllable": true,
+    "parts": [
+      {
+        "name": "plinth",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [9.0, 1.0, 9.0]
+        },
+        "transform": {
+          "translation": [0.0, 0.5, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.09, 0.1, 0.12, 1.0],
+          "roughness": 0.8,
+          "metallic": 0.2,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "base-ring",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 3.4,
+          "height": 0.5,
+          "segments": 32
+        },
+        "transform": {
+          "translation": [0.0, 1.25, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.42, 0.3, 0.12, 1.0],
+          "roughness": 0.3,
+          "metallic": 0.85,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "column",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 0.8,
+          "height": 8.0,
+          "segments": 24
+        },
+        "transform": {
+          "translation": [0.0, 5.0, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "leg-north-east",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.25, 7.5, 0.25]
+        },
+        "transform": {
+          "translation": [2.3, 4.6, 2.3],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "leg-north-west",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.25, 7.5, 0.25]
+        },
+        "transform": {
+          "translation": [-2.3, 4.6, 2.3],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "leg-south-east",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.25, 7.5, 0.25]
+        },
+        "transform": {
+          "translation": [2.3, 4.6, -2.3],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "leg-south-west",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.25, 7.5, 0.25]
+        },
+        "transform": {
+          "translation": [-2.3, 4.6, -2.3],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "relay-ring-low",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 3.0,
+          "height": 0.22,
+          "segments": 32
+        },
+        "transform": {
+          "translation": [0.0, 3.2, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.15, 0.55, 0.6, 1.0],
+          "roughness": 0.2,
+          "metallic": 0.5,
+          "emissive": [0.04, 0.5, 0.55]
+        }
+      },
+      {
+        "name": "relay-ring-mid",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 2.4,
+          "height": 0.22,
+          "segments": 32
+        },
+        "transform": {
+          "translation": [0.0, 5.8, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.15, 0.55, 0.6, 1.0],
+          "roughness": 0.2,
+          "metallic": 0.5,
+          "emissive": [0.04, 0.5, 0.55]
+        }
+      },
+      {
+        "name": "relay-ring-high",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 1.8,
+          "height": 0.22,
+          "segments": 32
+        },
+        "transform": {
+          "translation": [0.0, 8.4, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.15, 0.55, 0.6, 1.0],
+          "roughness": 0.2,
+          "metallic": 0.5,
+          "emissive": [0.04, 0.5, 0.55]
+        }
+      },
+      {
+        "name": "hub",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 1.2,
+          "segments": 24,
+          "rings": 16
+        },
+        "transform": {
+          "translation": [0.0, 9.8, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.12, 0.42, 0.48, 1.0],
+          "roughness": 0.18,
+          "metallic": 0.75,
+          "emissive": [0.05, 0.34, 0.4]
+        }
+      },
+      {
+        "name": "dish-arm",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [1.6, 0.15, 0.15]
+        },
+        "transform": {
+          "translation": [1.7, 10.4, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "dish",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 1.5,
+          "segments": 16,
+          "rings": 10
+        },
+        "transform": {
+          "translation": [2.9, 10.4, 0.0],
+          "rotation_deg": [0.0, 0.0, 12.0],
+          "scale": [1.35, 0.18, 1.35]
+        },
+        "material": {
+          "base_color": [0.7, 0.76, 0.8, 1.0],
+          "roughness": 0.25,
+          "metallic": 0.6,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "antenna",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 0.06,
+          "height": 3.0,
+          "segments": 8
+        },
+        "transform": {
+          "translation": [0.0, 11.5, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        }
+      },
+      {
+        "name": "beacon",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 0.3,
+          "segments": 12,
+          "rings": 8
+        },
+        "transform": {
+          "translation": [0.0, 13.15, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.95, 0.9, 0.82, 1.0],
+          "roughness": 0.12,
+          "metallic": 0.0,
+          "emissive": [0.95, 0.8, 0.62]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+# cinematic-wasm — the JS facade.
+#
+# cdylib for the browser artifact and rlib so a future native host (or an
+# integration test crate) can link the same facade. wasm-bindgen is target-gated:
+# a host build of this crate is intentionally an empty library, which keeps
+# `cargo test --workspace` free of a wasm toolchain. The exported surface uses
+# only strings/numbers and JSON results — no Bevy type is visible to JS.
+[package]
+name = "cinematic-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "wasm-bindgen facade for the Cinematic Engine."
+
+[lib]
+# The cdylib/wasm-bindgen artifact name is part of the browser contract:
+# the dashboard loads pkg/cinematic_engine.js + cinematic_engine_bg.wasm, so the
+# emitted wasm file must be cinematic_engine.wasm (wasm-bindgen derives the JS glue
+# name from it when --out-name is not overridden). The package stays cinematic-wasm.
+name = "cinematic_engine"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+cinematic-core.workspace = true
+cinematic-bevy.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+wasm-bindgen.workspace = true
+
+[features]
+default = []
+# Forwards to the renderer adapter; requires a browser with WebGPU enabled.
+webgpu = ["cinematic-bevy/webgpu"]
+
+[lints]
+workspace = true

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            name="description"
+            content="Typecrate Cinematic Engine — inspect universal JSON assets generated into a Rust/WebAssembly scene."
+        />
+        <meta name="color-scheme" content="dark" />
+        <!-- Inline empty favicon prevents a benign /favicon.ico 404 in real-browser CI smoke. -->
+        <link rel="icon" href="data:," />
+        <title>Cinematic Engine · Typecrate</title>
+    </head>
+    <body>
+        <div id="app"></div>
+        <noscript>
+            <div class="noscript-message">
+                <h1>Cinematic Engine</h1>
+                <p>
+                    This dashboard needs JavaScript to load the universal JSON catalog and inspect
+                    model sources. The Rust/WebAssembly viewport also requires JavaScript and WebGL2.
+                </p>
+            </div>
+        </noscript>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
+</html>

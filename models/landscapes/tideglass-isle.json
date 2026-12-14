@@ -1,0 +1,126 @@
+{
+  "schema": "cinematic.model/v1",
+  "id": "landscape.tideglass-isle",
+  "name": "Tideglass Isle",
+  "group": "landscapes",
+  "description": "A radial heightfield island crowned by a beacon and floating tideglass shards. Entirely generated from this JSON.",
+  "root": {
+    "name": "terrain",
+    "geometry": {
+      "kind": "heightfield",
+      "size": [30.0, 24.0],
+      "segments": [64, 52],
+      "height": 3.6,
+      "seed": 1337,
+      "falloff": "radial"
+    },
+    "transform": {
+      "translation": [0.0, -0.6, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "material": {
+      "base_color": [0.04, 0.16, 0.19, 1.0],
+      "roughness": 0.82,
+      "metallic": 0.08,
+      "emissive": [0.0, 0.02, 0.035]
+    },
+    "controllable": true,
+    "parts": [
+      {
+        "name": "beacon",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 0.28,
+          "height": 4.6,
+          "segments": 12
+        },
+        "transform": {
+          "translation": [0.0, 1.4, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.32, 0.24, 0.12, 1.0],
+          "roughness": 0.35,
+          "metallic": 0.85,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "beacon-crown",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 0.55,
+          "segments": 12,
+          "rings": 8
+        },
+        "transform": {
+          "translation": [0.0, 3.95, 0.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.95, 0.62, 0.18, 1.0],
+          "roughness": 0.2,
+          "metallic": 0.1,
+          "emissive": [0.95, 0.52, 0.12]
+        }
+      },
+      {
+        "name": "glass-shard-a",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.95, 3.4, 0.7]
+        },
+        "transform": {
+          "translation": [-3.2, 2.9, 2.1],
+          "rotation_deg": [6.0, 30.0, 18.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.16, 0.52, 0.5, 1.0],
+          "roughness": 0.18,
+          "metallic": 0.25,
+          "emissive": [0.04, 0.42, 0.4]
+        }
+      },
+      {
+        "name": "glass-shard-b",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.65, 2.3, 0.55]
+        },
+        "transform": {
+          "translation": [3.4, 2.0, -2.8],
+          "rotation_deg": [-10.0, 65.0, 12.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.18, 0.44, 0.56, 1.0],
+          "roughness": 0.22,
+          "metallic": 0.2,
+          "emissive": [0.04, 0.3, 0.48]
+        }
+      },
+      {
+        "name": "glass-shard-c",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [0.55, 1.8, 0.45]
+        },
+        "transform": {
+          "translation": [0.7, 1.6, 3.9],
+          "rotation_deg": [22.0, 140.0, -8.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.24, 0.58, 0.48, 1.0],
+          "roughness": 0.24,
+          "metallic": 0.18,
+          "emissive": [0.08, 0.36, 0.26]
+        }
+      }
+    ]
+  }
+}

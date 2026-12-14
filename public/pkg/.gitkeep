@@ -1,0 +1,3 @@
+# Placeholder so the wasm output directory exists in a fresh checkout.
+# `yarn build:wasm` must emit cinematic_engine.js and cinematic_engine_bg.wasm
+# beside this file at public/pkg/; generated wasm artifacts are never committed.

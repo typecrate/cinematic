@@ -1,0 +1,16 @@
+# Standalone-CI cargo config for the Cinematic Engine package.
+#
+# No `[env]` Temp override here on purpose. A relative TMP would require a
+# package-local Temp/ directory to exist before `cargo test` (rustdoc creates its
+# doctest scratch dir inside TMP and fails when the parent is absent), and an empty
+# directory cannot be committed. In the monorepo the root `.cargo/config.toml`
+# supplies TMP/TEMP/TMPDIR = Temp/rust; a standalone build uses the platform temp
+# dir. Agent-authored scratch files still go under the repo/package Temp per policy.
+#
+# wasm SIMD support floor: Chrome 91+, Firefox 90+, Safari 16+, Node 16+. We do
+# not add `--cfg getrandom_backend="wasm_js"`: Bevy 0.20 pulls getrandom 0.4,
+# which selects its wasm backend through the `wasm_js` feature (enabled by Bevy's
+# dependency graph), not through a build-time cfg. Adding the cfg here would be
+# a no-op and would mask a future getrandom downgrade.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

@@ -1,0 +1,33 @@
+# cinematic-bevy — the only crate allowed to know Bevy exists.
+#
+# Everything here is glue: it turns cinematic-core MeshData into Bevy
+# Mesh/StandardMaterial assets, spawns model entities + lights + one 3D camera,
+# polls the shared portable state every frame, and feeds keyboard movement back
+# into it. No Bevy type appears in the wasm-facing API; swapping renderers means
+# replacing this crate and the plugin/mount functions, not the model format or
+# controller state.
+#
+# Native tests: this crate has no GPU-dependent test. `cargo test --workspace`
+# only needs it to compile/link, and core tests own all geometry/state assertions.
+[package]
+name = "cinematic-bevy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Bevy 0.20 renderer adapter for the Cinematic Engine."
+
+[dependencies]
+cinematic-core.workspace = true
+bevy.workspace = true
+
+[features]
+default = []
+# Opt-in WebGPU backend. The default build is WebGL2 so CI and the dashboard do
+# not require WebGPU-capable hardware. Forwarding only: no source changes.
+webgpu = ["bevy/webgpu"]
+
+[lints]
+workspace = true
