@@ -22,12 +22,16 @@
 use std::collections::{HashMap, hash_map::Entry};
 
 use bevy::{
-    asset::RenderAssetUsages, color::LinearRgba, mesh::Indices, prelude::*,
+    asset::RenderAssetUsages,
+    camera::visibility::NoFrustumCulling,
+    color::LinearRgba,
+    mesh::{Indices, VertexAttributeValues},
+    prelude::*,
     render::render_resource::PrimitiveTopology,
 };
 use cinematic_core::{
     CAMERA_FAR, CAMERA_NEAR, CameraSnapshot, EngineState, Material, MeshData, MovementInput,
-    RenderPose, SharedEngine,
+    RenderPose, SharedEngine, WaveTerm, wave_height_and_gradient, wave_normal_with_base,
 };
 
 /// Resource wrapper so the adapter never confuses the shared engine with another
@@ -40,6 +44,22 @@ struct MainCamera;
 
 #[derive(Resource, Debug)]
 struct CameraRig(Entity);
+
+/// Animated water (or any wave-bearing heightfield) part. This component keeps the
+/// mesh handle plus immutable base positions and base normals and normalized
+/// descriptors; the per-frame system rewrites vertex positions/normals in place,
+/// never allocating a mesh/material/entity or touching any Transform. Base data is
+/// baked authored coordinates (model root runtime pose is applied by the
+/// hierarchy). The cached normals encode each vertex's static heightfield slope, so
+/// animated shading keeps the authored base relief instead of pretending the base
+/// plane is flat.
+#[derive(Component, Debug, Clone)]
+struct WaveMeshVisual {
+    handle: Handle<Mesh>,
+    base_positions: Vec<[f32; 3]>,
+    base_normals: Vec<[f32; 3]>,
+    terms: Vec<WaveTerm>,
+}
 
 /// Component keyed by the cinematic entity id (model root only). Part entities use
 /// baked geometry coordinates and inherit the root transform through ChildOf.
@@ -75,15 +95,17 @@ impl Plugin for BevyCinematicPlugin {
         app.insert_resource(CinematicBridge(self.shared.clone()))
             .init_resource::<SceneVisuals>()
             .add_systems(Startup, setup_camera_and_lights)
-            // Chain guarantees: model sync -> one state tick -> visual/camera write.
-            // Commands spawned in sync_scene become visible next frame; the roots are
-            // spawned at identity, which is already the correct initial render pose
-            // (authored geometry is baked and offset/heading start at zero).
+            // Chain guarantees: model sync -> one state tick -> ambient mesh
+            // animation -> visual/camera write. Bevy `Res<Time>` is virtual time
+            // (host-scalable/pausable), not a wall-clock guarantee; the cutscene
+            // timeline is nevertheless independently parameterized and does not stop
+            // this ambient sampler when the timeline is paused.
             .add_systems(
                 Update,
                 (
                     sync_models,
                     tick_engine,
+                    animate_waves,
                     apply_root_transforms,
                     apply_camera_transform,
                 )
@@ -313,7 +335,8 @@ fn sync_models(
         visuals.roots.push(root);
 
         for part in &model.parts {
-            let mesh_handle = meshes.add(mesh_from_core(&part.mesh));
+            let animated = part.motion.as_ref();
+            let mesh_handle = meshes.add(mesh_from_core(&part.mesh, animated.is_some()));
             visuals.meshes.push(mesh_handle.clone());
             let key = MaterialKey::from(&part.material);
             // Track each newly created material once; shared materials stay shared
@@ -326,15 +349,30 @@ fn sync_models(
                     entry.insert(handle).clone()
                 }
             };
-            commands.spawn((
+            let mut entity = commands.spawn((
                 Name::new(part.name.clone()),
-                Mesh3d(mesh_handle),
+                Mesh3d(mesh_handle.clone()),
                 MeshMaterial3d(material_handle),
                 // Part geometry is baked in authored scene coordinates; the root
                 // owns the runtime offset/heading.
                 Transform::default(),
                 ChildOf(root),
             ));
+            if let Some(terms) = animated {
+                // MAIN_WORLD retention lets animate_waves mutate the same Mesh every
+                // frame; static parts stay RENDER_WORLD-only. NoFrustumCulling avoids
+                // a per-frame AABB recompute (the authored mesh AABB is flat, while
+                // wave displacement moves Y only; XZ extent is unchanged).
+                entity.insert((
+                    WaveMeshVisual {
+                        handle: mesh_handle,
+                        base_positions: part.mesh.positions.clone(),
+                        base_normals: part.mesh.normals.clone(),
+                        terms: terms.clone(),
+                    },
+                    NoFrustumCulling,
+                ));
+            }
         }
     }
     visuals.catalog_revision = Some(revision);
@@ -377,6 +415,57 @@ fn axis(positive: bool, negative: bool) -> f32 {
     }
 }
 
+/// Ambient wave animation. Uses `Res<Time>::elapsed_secs()` — Bevy virtual time, so
+/// a host may scale or pause it; it is not claimed to be wall time. It is independent
+/// of the cutscene timeline parameter: pausing the cinematic clock does not by itself
+/// stop this sampler. `Assets<Mesh>::get_mut` is safe here because animated meshes
+/// are created with MAIN_WORLD | RENDER_WORLD (see `mesh_from_core`).
+fn animate_waves(time: Res<Time>, mut meshes: ResMut<Assets<Mesh>>, waves: Query<&WaveMeshVisual>) {
+    let now = time.elapsed_secs() as f64;
+    for wave in &waves {
+        let Some(mut mesh) = meshes.get_mut(&wave.handle) else {
+            continue;
+        };
+        write_wave_vertices(&mut mesh, wave, now);
+    }
+}
+
+/// Rewrite one animated mesh in place: positions = base + wave displacement along
+/// +Y, normals = combined static base gradient + wave gradient, normalized. Two
+/// passes keep the borrow of each Bevy vertex attribute scoped; trig is still modest
+/// for the authored ~6k-vertex ocean grid. Attribute containers are resized/allocated
+/// during sync only. Base positions/normals come from the component cache, so the
+/// normal pass never borrows two mesh attributes at once or reads a per-frame AABB.
+fn write_wave_vertices(mesh: &mut Mesh, visual: &WaveMeshVisual, time: f64) {
+    {
+        let Ok(attribute) = mesh.try_attribute_mut(Mesh::ATTRIBUTE_POSITION) else {
+            return;
+        };
+        let VertexAttributeValues::Float32x3(positions) = attribute else {
+            return;
+        };
+        for (position, base) in positions.iter_mut().zip(visual.base_positions.iter()) {
+            let (height, _, _) = wave_height_and_gradient(&visual.terms, base[0], base[2], time);
+            *position = [base[0], base[1] + height, base[2]];
+        }
+    }
+    {
+        let Ok(attribute) = mesh.try_attribute_mut(Mesh::ATTRIBUTE_NORMAL) else {
+            return;
+        };
+        let VertexAttributeValues::Float32x3(normals) = attribute else {
+            return;
+        };
+        for ((normal, base), base_normal) in normals
+            .iter_mut()
+            .zip(visual.base_positions.iter())
+            .zip(visual.base_normals.iter())
+        {
+            *normal = wave_normal_with_base(&visual.terms, *base_normal, base[0], base[2], time);
+        }
+    }
+}
+
 /// Write core's exact root transform for each model. Core computes translation as
 /// center + offset - Ry(heading)*center so heading pivots at the visual center.
 fn apply_root_transforms(
@@ -415,17 +504,19 @@ fn apply_camera_transform(
 
 /// Core MeshData -> Bevy Mesh. Normals/UVs are supplied explicitly; Bevy must not
 /// recompute them (core's winding + inverse-transpose rules are the contract).
-fn mesh_from_core(data: &MeshData) -> Mesh {
-    Mesh::new(
-        PrimitiveTopology::TriangleList,
-        // RENDER_WORLD keeps the GPU copy and drops the CPU copy after upload; the
-        // authored/generated data remains in core snapshots for inspection.
-        RenderAssetUsages::RENDER_WORLD,
-    )
-    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, data.positions.clone())
-    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, data.normals.clone())
-    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, data.uvs.clone())
-    .with_inserted_indices(Indices::U32(data.indices.clone()))
+fn mesh_from_core(data: &MeshData, animated: bool) -> Mesh {
+    // Animated parts keep the CPU copy so in-place vertex updates are possible every
+    // frame; static parts stay RENDER_WORLD-only and drop their CPU copy after upload.
+    let usages = if animated {
+        RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD
+    } else {
+        RenderAssetUsages::RENDER_WORLD
+    };
+    Mesh::new(PrimitiveTopology::TriangleList, usages)
+        .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, data.positions.clone())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, data.normals.clone())
+        .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, data.uvs.clone())
+        .with_inserted_indices(Indices::U32(data.indices.clone()))
 }
 
 /// Core Material -> StandardMaterial. `base_color`/`emissive` are linear in the
@@ -536,5 +627,73 @@ mod tests {
         assert!(materials.get(material.id()).is_none());
         assert!(visuals.meshes.is_empty());
         assert!(visuals.materials.is_empty());
+    }
+
+    // GPU-free proof that the per-frame wave path updates the same Bevy Mesh in
+    // place: attributes/indices survive, positions change with time, and normals
+    // remain finite unit vectors. No App/GPU/Assets is required.
+    #[test]
+    fn wave_mesh_visual_rewrites_positions_and_normals_without_replacing_attributes() {
+        let base_positions = vec![[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]];
+        let data = MeshData {
+            positions: base_positions.clone(),
+            normals: vec![[0.0, 1.0, 0.0]; 3],
+            uvs: vec![[0.0, 0.0]; 3],
+            indices: vec![0, 1, 2],
+        };
+        let mut mesh = mesh_from_core(&data, true);
+        let visual = WaveMeshVisual {
+            handle: Handle::default(),
+            base_positions: base_positions.clone(),
+            base_normals: data.normals.clone(),
+            terms: vec![WaveTerm {
+                amplitude: 0.5,
+                wavelength: 4.0,
+                speed: 1.0,
+                phase: 0.0,
+                direction: [1.0, 0.0],
+            }],
+        };
+
+        write_wave_vertices(&mut mesh, &visual, 0.0);
+        let at_zero = wave_positions(&mut mesh);
+        // At t=0 the first vertex sits at phase 0 (height 0); x=1 is a quarter
+        // wavelength in, where sin = 1 and the 0.5 amplitude is fully raised.
+        assert_eq!(at_zero[0], [0.0, 0.0, 0.0]);
+        assert_eq!(at_zero[1][1], 0.5);
+        write_wave_vertices(&mut mesh, &visual, 0.5);
+        let at_half = wave_positions(&mut mesh);
+        assert_ne!(at_half, at_zero);
+        assert!((at_half[0][1] - (-0.353_553_4)).abs() < 1.0e-5);
+        assert_eq!(at_half[0][0], 0.0);
+        assert_eq!(at_half[0][2], 0.0);
+
+        let VertexAttributeValues::Float32x3(normals) =
+            mesh.try_attribute_mut(Mesh::ATTRIBUTE_NORMAL).unwrap()
+        else {
+            panic!("normals attribute must stay Float32x3");
+        };
+        for normal in normals.iter() {
+            let length =
+                (normal[0] * normal[0] + normal[1] * normal[1] + normal[2] * normal[2]).sqrt();
+            assert!((length - 1.0).abs() < 1.0e-5);
+        }
+        let VertexAttributeValues::Float32x2(uvs) =
+            mesh.try_attribute_mut(Mesh::ATTRIBUTE_UV_0).unwrap()
+        else {
+            panic!("uv attribute must survive wave updates");
+        };
+        assert_eq!(uvs.len(), 3);
+        let indices = mesh.indices().expect("indices must survive wave updates");
+        assert_eq!(indices.len(), 3);
+    }
+
+    fn wave_positions(mesh: &mut Mesh) -> Vec<[f32; 3]> {
+        let VertexAttributeValues::Float32x3(positions) =
+            mesh.try_attribute_mut(Mesh::ATTRIBUTE_POSITION).unwrap()
+        else {
+            panic!("positions attribute must stay Float32x3");
+        };
+        positions.clone()
     }
 }

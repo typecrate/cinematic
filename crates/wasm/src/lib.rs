@@ -98,6 +98,18 @@ mod web {
                 .map_err(|error| js_error(format!("failed to serialize entity summary: {error}")))
         }
 
+        /// Remove a loaded model root by id. Synchronous: on success the next
+        /// snapshot has no entity/model row for it and catalogRevision advanced
+        /// exactly once; the Bevy adapter despawns/releases the old scene on its
+        /// next catalog rebuild. Unknown ids throw the same typed error shape as
+        /// select/take_control and leave the scene unchanged (lastError is set).
+        pub fn unload_model(&self, id: &str) -> Result<(), JsValue> {
+            let mut engine = self.lock()?;
+            engine
+                .unload_model(id)
+                .map_err(|error| js_error(error.to_string()))
+        }
+
         /// Select a model root by entity id (also focuses/reframes the orbit camera).
         pub fn select(&self, id: &str) -> Result<(), JsValue> {
             self.apply(ControlRequest::Select { id: id.to_owned() })
@@ -149,10 +161,42 @@ mod web {
             })
         }
 
+        /// Start a registered cutscene by `cutscene.id` (not the source model id).
+        /// Throws a descriptive error for unknown ids or while an entity is
+        /// controlled, leaving the scene/camera untouched in both cases.
+        pub fn play_cutscene(&self, id: &str) -> Result<(), JsValue> {
+            self.apply(ControlRequest::PlayCutscene { id: id.to_owned() })
+        }
+
+        /// Freeze the timeline clock and release cinematic camera ownership. Throws
+        /// when no cutscene is playing or paused (paused is an Ok no-op).
+        pub fn pause_cutscene(&self) -> Result<(), JsValue> {
+            self.apply(ControlRequest::PauseCutscene)
+        }
+
+        /// Resume a paused timeline. Throws while an entity is controlled or when no
+        /// timeline is paused; release_control never auto-resumes.
+        pub fn resume_cutscene(&self) -> Result<(), JsValue> {
+            self.apply(ControlRequest::ResumeCutscene)
+        }
+
+        /// Scrub the active timeline, clamped to [0, duration]. Non-finite values
+        /// throw. Paused scrubbing updates the visible camera frame.
+        pub fn seek_cutscene(&self, time: f64) -> Result<(), JsValue> {
+            self.apply(ControlRequest::SeekCutscene { time })
+        }
+
+        /// Restore the pre-cutscene camera/view and return to Idle. Safe no-op when
+        /// no cutscene is active; never changes selection/possession.
+        pub fn stop_cutscene(&self) -> Result<(), JsValue> {
+            self.apply(ControlRequest::StopCutscene)
+        }
+
         /// Aggregate command entry point, in addition to the individual methods.
         /// Accepts {"action":"select|clear_selection|take_control|release_control|
-        /// set_view|orbit|zoom|reset_camera|set_movement", ...}. Model loading is
-        /// intentionally separate (load_model_json carries the authored document).
+        /// set_view|orbit|zoom|reset_camera|set_movement|play_cutscene|
+        /// pause_cutscene|resume_cutscene|seek_cutscene|stop_cutscene", ...}. Model
+        /// loading is intentionally separate (load_model_json carries the document).
         pub fn command_json(&self, command_json: &str) -> Result<(), JsValue> {
             let mut engine = self.lock()?;
             engine
@@ -220,6 +264,14 @@ mod web {
                 "yawDeg": 35.0,
                 "pitchDeg": 22.0,
                 "distance": 26.0
+            },
+            "cutscene": {
+                "id": null,
+                "status": "idle",
+                "time": 0.0,
+                "duration": 0.0,
+                "cameraActive": false,
+                "unresolvedTargets": []
             },
             "entities": [],
             // Keep the same stable model-list field as EngineSnapshot so the TS

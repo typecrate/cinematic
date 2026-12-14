@@ -17,10 +17,12 @@ use crate::math::{
     transform_normal, transform_point,
 };
 use crate::mesh::{Bounds, GeneratedModel, GeneratedPart, MeshData};
+use crate::motion::normalized_wave_terms;
 use crate::schema::{
-    Geometry, HeightFalloff, MAX_DEPTH, MAX_PARTS, MAX_VERTICES_PER_MODEL, MAX_VERTICES_PER_PART,
-    Material, ModelFile, ModelNode, is_valid_part_name, validate_file_header, validate_geometry,
-    validate_material, validate_transform,
+    Geometry, HeightFalloff, MAX_ANIMATED_VERTICES_PER_MODEL, MAX_DEPTH, MAX_PARTS,
+    MAX_VERTICES_PER_MODEL, MAX_VERTICES_PER_PART, Material, ModelFile, ModelNode,
+    is_valid_part_name, validate_file_header, validate_geometry, validate_material,
+    validate_motion, validate_transform,
 };
 use std::f32::consts::PI;
 
@@ -37,6 +39,7 @@ pub fn generate_model(file: &ModelFile) -> Result<GeneratedModel, ModelError> {
         used_paths: HashSet::new(),
         vertex_count: 0,
         triangle_count: 0,
+        animated_vertex_count: 0,
         bounds: None,
         anonymous_parts: 0,
     };
@@ -69,6 +72,7 @@ pub fn generate_model(file: &ModelFile) -> Result<GeneratedModel, ModelError> {
         bounds,
         vertex_count: flattener.vertex_count,
         triangle_count: flattener.triangle_count,
+        cutscene: file.cutscene.clone(),
     })
 }
 
@@ -78,6 +82,10 @@ struct Flattener {
     used_paths: HashSet<String>,
     vertex_count: usize,
     triangle_count: usize,
+    /// Sum of vertex counts on parts carrying wave motion; capped separately from
+    /// the total model budget so a static giant cannot starve animations and an
+    /// animated giant cannot exceed the per-frame wasm safety cap.
+    animated_vertex_count: usize,
     bounds: Option<Bounds>,
     anonymous_parts: usize,
 }
@@ -135,6 +143,48 @@ impl Flattener {
         let matrix = multiply(parent_matrix, local);
         let effective_material = node.material.as_ref().unwrap_or(parent_material);
 
+        // Motion is accepted only where the renderer can animate meaningfully:
+        // a heightfield leaf whose baked surface is still XZ-aligned. The composed
+        // matrix check (not just this node's authored rotation) catches a rotated
+        // ancestor; displacement is authored along world +Y after baking.
+        if !node.motion.is_empty() {
+            match &node.geometry {
+                Some(Geometry::Heightfield { falloff, .. }) => {
+                    // The animated sampler adds wave displacement across the whole
+                    // authored rectangle; it has no per-vertex radial taper mask. A
+                    // radial heightfield's static zero-edge shape would therefore be
+                    // lost during animation. Reject the combination instead of
+                    // rendering a quietly wrong asset; falloff:none is supported.
+                    if *falloff != HeightFalloff::None {
+                        return Err(ModelError::InvalidValue {
+                            path: node_path,
+                            field: "motion",
+                            reason: "wave motion requires falloff: \"none\"; radial heightfields bake a static zero-edge taper that the wave sampler cannot preserve (no per-vertex mask is stored)"
+                                .to_owned(),
+                        });
+                    }
+                }
+                _ => {
+                    return Err(ModelError::InvalidValue {
+                        path: node_path,
+                        field: "motion",
+                        reason: "wave motion is supported only on heightfield leaf geometry; cuboid, cylinder, uv_sphere, composite, and group nodes cannot carry motion"
+                            .to_owned(),
+                    });
+                }
+            }
+            validate_motion(&node.motion, &node_path)?;
+            let up = normalize([matrix[0][1], matrix[1][1], matrix[2][1]]);
+            if up[1] < 0.999_9 {
+                return Err(ModelError::InvalidValue {
+                    path: node_path,
+                    field: "motion",
+                    reason: "wave heightfields must be XZ-aligned (no authored rotation on the leaf or its ancestors) so +Y displacement and analytic normals stay exact"
+                        .to_owned(),
+                });
+            }
+        }
+
         // A node can contain a geometry, children (parts), or both. Composite
         // geometry is a grouping primitive and emits no mesh itself.
         if let Some(geometry) = &node.geometry {
@@ -167,7 +217,7 @@ impl Flattener {
                     }
                 };
                 self.push_part(
-                    geometry,
+                    node,
                     &part_name,
                     segments,
                     &node_path,
@@ -231,13 +281,21 @@ impl Flattener {
     /// name/path uniqueness checks pass.
     fn push_part(
         &mut self,
-        geometry: &Geometry,
+        node: &ModelNode,
         part_name: &str,
         segments: &[String],
         node_path: &str,
         matrix: Mat4,
         material: &Material,
     ) -> Result<(), ModelError> {
+        // This arm only runs for non-composite geometry (the caller matched it);
+        // pull geometry/motion from the node to keep the argument list bounded.
+        let Some(geometry) = node.geometry.as_ref() else {
+            return Err(ModelError::internal_mesh(
+                node_path,
+                "leaf part reached without geometry",
+            ));
+        };
         if self.parts.len() >= MAX_PARTS {
             return Err(ModelError::TooManyParts {
                 count: self.parts.len() + 1,
@@ -257,6 +315,20 @@ impl Flattener {
             return Err(ModelError::ModelVertexBudgetExceeded {
                 count: next_total,
                 max: MAX_VERTICES_PER_MODEL,
+            });
+        }
+        // Per-frame animation cost is separate from one-time generation cost:
+        // cap the vertices the renderer will rewrite every tick.
+        let wave_terms = if node.motion.is_empty() {
+            None
+        } else {
+            Some(normalized_wave_terms(&node.motion))
+        };
+        let next_animated = self.animated_vertex_count + mesh.vertex_count();
+        if wave_terms.is_some() && next_animated > MAX_ANIMATED_VERTICES_PER_MODEL {
+            return Err(ModelError::AnimatedVertexBudgetExceeded {
+                count: next_animated,
+                max: MAX_ANIMATED_VERTICES_PER_MODEL,
             });
         }
 
@@ -292,6 +364,9 @@ impl Flattener {
 
         self.vertex_count = next_total;
         self.triangle_count += mesh.triangle_count();
+        if wave_terms.is_some() {
+            self.animated_vertex_count = next_animated;
+        }
         self.bounds = Some(match self.bounds {
             Some(bounds) => bounds.union(mesh_bounds),
             None => mesh_bounds,
@@ -301,6 +376,7 @@ impl Flattener {
             path: full_path,
             material: material.clone(),
             mesh,
+            motion: wave_terms,
         });
         Ok(())
     }

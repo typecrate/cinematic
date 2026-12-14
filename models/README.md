@@ -6,7 +6,13 @@ geometry/normals/UVs, and hands plain `MeshData` to the renderer adapter. There 
 **no textures, glTF/scene files, fonts, HDRIs, binary blobs, or network fetches**.
 A third-party procedural generator only has to emit this format.
 
-- JSON Schema: [`schema.json`](./schema.json) (Draft 2020-12)
+- JSON Schema: [`schema.json`](./schema.json) (Draft 2020-12). It is the
+  **structural** contract (property types, enums, array bounds, numeric ranges,
+  required fields). `cinematic-core` additionally enforces semantic rules that the
+  schema cannot express cleanly — XZ-aligned heightfields for motion, `falloff:
+  "none"` for motion, normal-range f32 wavelength/speed, non-degenerate camera
+  position/target, and catalog-wide unique ids. Both layers are authoritative; a
+  document must pass both.
 - Rust source: `crates/core/src/schema.rs` (types/defaults), `generate.rs`
   (primitives + flattening), `mesh.rs` (output contract)
 - Subfolders are source groups, but the canonical group name is the model's
@@ -43,6 +49,8 @@ A third-party procedural generator only has to emit this format.
 ```
 
 - `schema`, `id`, `name`, `root` are required. Unknown fields are rejected.
+- `motion` and `cutscene` are **optional additive** fields: a document without
+  them is parsed and generated exactly as in earlier versions of this format.
 - `id` must match `[A-Za-z0-9][A-Za-z0-9._-]{0,127}` and be unique across the
   catalog. It is the entity id used by `select`/`take_control` and snapshots.
 - `group` is optional (`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`); it defaults to the id
@@ -117,7 +125,9 @@ Heightfield details:
 - `falloff: "none"` (default) keeps waves across the whole rectangle.
   `falloff: "radial"` smoothly tapers to exactly `y=0` at the rectangle edge
   (island/plateau). Normals use the analytic gradient, so edge normals are exactly
-  +Y for radial falloff.
+  +Y for radial falloff. Radial heightfields are **static only**: adding `motion`
+  is rejected because the wave sampler has no per-vertex taper mask and would
+  silently discard the authored zero-edge shape.
 - `seed` is a deterministic phase seed; there is no RNG. Same seed + inputs always
   produce byte-identical mesh data.
 - The surface is one-sided (top only). Do not rely on seeing it from below; combine
@@ -126,6 +136,124 @@ Heightfield details:
 Heightfield normals/positions are deterministic across runs; trig results may differ
 by tiny ULPs across platforms, so generators should not hardcode last-bit floats.
 
+## Procedural motion (`motion`)
+
+An optional node-level `motion` array describes **declarative procedural motion**.
+It is data, not code: the portable algorithms live in Rust (`crates/core/src/motion.rs`),
+JSON cannot contain expressions/callbacks, and future algorithms are schema
+extensions. Only `kind: "wave"` exists in this version.
+
+```json
+"motion": [
+  { "kind": "wave", "amplitude": 0.16, "wavelength": 8.5, "speed": 1.45,
+    "phase": 0.1, "direction": [1.0, 0.25] },
+  { "kind": "wave", "amplitude": 0.045, "wavelength": 2.6, "speed": 0.9,
+    "phase": 1.1, "direction": [0.2, 1.0] }
+]
+```
+
+- The descriptor is supported **only on a heightfield leaf** with `falloff: "none"`
+  whose baked surface is XZ-aligned (no authored rotation on that node or any
+  ancestor). Putting `motion` on a cuboid/cylinder/uv_sphere/composite/group node, on
+  a rotated heightfield, or on a radial heightfield is rejected with a descriptive
+  error — it is never silently ignored. (`falloff` is a static geometry feature; the
+  motion sampler has no per-vertex radial mask.) Unknown `kind` values are JSON parse
+  errors.
+- Formula: `displacement(x,z,t) = A * sin(k*(dirX*x + dirZ*z) - k*speed*t + phase)`
+  with `k = 2*pi/wavelength`. `direction` is a non-zero finite XZ vector normalized
+  at load time; `phase` defaults to `0`, `direction` to `[1,0]`.
+- `x/z` are the **baked authored model coordinates** stored in each part's mesh
+  (ancestor authored transforms applied, before the model root's runtime
+  offset/heading). Displacement is along authored **+Y**. The runtime root pose is a
+  rigid transform, so controls move the whole cove/ocean together.
+- Normals combine the animated wave gradient with the authored base heightfield
+  slope: `gx = -n.x/n.y + dw/dx`, `gz = -n.z/n.y + dw/dz`, then
+  `(-gx, 1, -gz)` normalized. A flat base uses `n = +Y`, reducing to
+  `(-dh/dx, 1, -dh/dz)`. This assumes the base water surface is XZ-aligned; that is
+  why rotated wave heightfields are rejected.
+- Limits: at most **4 wave terms per leaf**, amplitude `0..=4`, wavelength
+  `>0..=10000`, speed `>0..=1000`, and at most **30,000 animated vertices per
+  model** (separate from the total 500,000 vertex generation cap). Wavelength and
+  speed must still be normal and `>0` after conversion to the f32 renderer
+  descriptor (sub-f32 values such as `1e-40` are rejected, not silently frozen or
+  ill-conditioned). Generated parts retain the validated normalized descriptors in
+  `GeneratedPart.motion`.
+- Multiple terms sum linearly. Waves are deterministic pure math (no RNG/clock in
+  core). The Bevy adapter samples them with Bevy's virtual `Res<Time>` elapsed
+  seconds, which a host may scale/pause independently of the cutscene timeline; a
+  paused cutscene does not by itself stop the water.
+
+## Cutscenes (`cutscene`)
+
+An optional root-level `cutscene` gives the model a registered camera timeline while
+the source model is loaded. Without this field nothing changes. `cutscene.id` is
+required, must match the identifier rule, and must be unique across the **loaded
+catalog**; `unload_model(sourceId)` removes the definition and stops it if active.
+
+```json
+"cutscene": {
+  "id": "tidebreak-arrival",
+  "name": "Tidebreak Arrival",
+  "duration": 22.0,
+  "loop": false,
+  "camera": [
+    { "time": 0.0, "position": [-23.0, 10.5, 32.0], "target": [-46.0, 1.4, 3.0] },
+    { "time": 5.5, "position": [-34.0, 3.2, 25.0], "target": [-46.5, 1.0, 7.0] }
+  ],
+  "tracks": [
+    {
+      "target": "landscape.crystal-grove",
+      "keys": [
+        { "time": 0.0, "offset": [0.0, 0.0, 0.0], "heading_deg": 0.0 },
+        { "time": 10.0, "offset": [4.0, 0.0, 0.0], "heading_deg": 90.0 }
+      ]
+    }
+  ]
+}
+```
+
+- `duration` is finite, `>0`, and at most **3600 s**. `loop` defaults to false.
+- `camera` needs **2..=256 keys**, each `{time, position, target, easing?}`.
+  Times must be finite, in `[0, duration]`, and strictly increasing. Each key's
+  `position` and `target` must differ by more than `1e-4` in Euclidean distance; a
+  zero-length view direction is rejected because yaw/pitch would be undefined.
+  Positions and targets are **shared world-space** coordinates (they already include
+  the authored model placement). Times before the first / after the last key hold
+  that key. The sampler interpolates position and target independently, so avoid a
+  segment whose two vectors cross (interpolated direction reaching zero); there is no
+  extra multi-turn camera mode.
+  Non-loop playback clamps at duration and leaves the final camera frame until stop
+  or a user camera action; loop wraps time modulo duration. `seek_cutscene(time)`
+  clamps to `[0, duration]` and updates the visible camera frame even while paused;
+  if an entity is controlled it updates only the clock, never the owner's camera.
+- `easing` is `"smoothstep"` (default, `t*t*(3-2t)`) or `"linear"` and applies to the
+  segment starting at that key. Camera and track interpolation use the same rule.
+- `tracks` is optional, at most **32** tracks with **1..=256 keys** each
+  (`time`, optional `offset`, optional `heading_deg`, optional `easing`; target ids
+  unique). A track supplies a **presentation override** for a loaded model root:
+  `offset` replaces the runtime offset and `heading_deg` is the absolute presentation
+  heading, both interpolated. Heading uses the **shortest signed angular delta**:
+  350° → 10° crosses 0° (halfway 360° ≡ 0°), not backwards through 350°; the final
+  or held key returns its authored value exactly. `RuntimePose` is never mutated, so
+  releasing a cutscene restores user movement. Track targets that are not loaded are listed in snapshot
+  `cutscene.unresolvedTargets` (never autoloaded, never a load error).
+- A **controlled root always wins**: take_control pauses the timeline immediately and
+  the controlled root ignores any matching track. `play_cutscene` is rejected while
+  an entity is controlled. Orbit/zoom/select/set_view/reset_camera pause a live
+  timeline so the user's camera action is not overwritten. `release_control` does not
+  auto-resume; call `resume_cutscene` explicitly. Resume is also rejected while
+  controlled.
+- **Stop/unload while controlled preserves possession.** `stop_cutscene` (and
+  unloading the active source) discards the timeline and the saved pre-play camera
+  reservation without restoring either; the controlled entity keeps its camera, view,
+  selection and pose. Releasing control afterwards stays idle — the old pre-play
+  camera cannot reappear later. With no controlled entity, a normal Stop restores the
+  camera/view reserved before play, and the empty-scene fallback keeps the restored
+  frame finite if the source removed the last model.
+- Snapshot field `cutscene` is compact `{id, status, time, duration, cameraActive,
+  unresolvedTargets}` with `status` one of `idle|playing|paused|completed`.
+  `cameraActive` is true only while the timeline is actively driving the camera.
+
 ## Limits (wasm-safe caps)
 
 - 512 flattened parts and 500,000 vertices per model.
@@ -133,10 +261,16 @@ by tiny ULPs across platforms, so generators should not hardcode last-bit floats
 - Node depth ≤ 16 below the root (root depth 0).
 - `segments`/`rings` each ≤ 256.
 - dimensions/radius/height/width/depth ≤ 10,000; scale ≤ 1,000.
+- Wave motion: ≤ 4 terms per leaf, amplitude ≤ 4, wavelength/speed bounded as
+  above (and finite/>0 after f32 conversion), ≤ 30,000 animated vertices per model;
+  `falloff` must be `"none"`.
+- Cutscene: duration ≤ 3,600 s, camera keys 2..=256 (position/target separation
+  > 1e-4), tracks ≤ 32, track keys 1..=256.
 - JSON is parsed into the core with `serde`; oversized resolution is rejected
   before mesh generation, not clamped silently.
 
-The four authored models total 7,357 vertices, comfortably below these caps.
+The five authored models total 16,525 vertices: the original four are 7,357 and
+`landscapes/tidebreak-cove.json` is 9,168. All files stay far below the caps.
 
 ## Placement of the authored scene
 
@@ -148,9 +282,12 @@ These files are authored as one coherent scene (all in terms of the shared origi
 | `vehicles/sun-skiff.json` | `vehicle.sun-skiff` | `(12, 4.5, -7)`, yaw −25° |
 | `architecture/relay-spire.json` | `architecture.relay-spire` | `(-13, 0, -9)`, yaw 15° |
 | `landscapes/crystal-grove.json` | `landscape.crystal-grove` | `(9, 0, 12)`, yaw −20° |
+| `landscapes/tidebreak-cove.json` | `landscape.tidebreak-cove` | `(-46, -0.4, 4)`, sunset cove with animated ocean + cutscene |
 
-The engine auto-frames the union of these bounds on initial load. All four roots are
-selectable and possessable.
+The engine auto-frames the union of these bounds on initial load. All five roots are
+selectable and possessable. Tidebreak Cove carries the only wave-animated part (the
+`water` heightfield, 5,785 animated vertices) and the only authored cutscene
+(`tidebreak-arrival`, 22 s, five world-space camera keys).
 
 ## Third-party generators
 
@@ -162,10 +299,15 @@ selectable and possessable.
 3. Colors must be linear `[0,1]`; no texture references exist. Use emissive values
    for glowing elements.
 4. Give every leaf a unique name within its group and every model a unique id.
-5. Load the JSON through the engine: `load_model_json(&str)` (Rust/wasm). The
+   Cutscene ids share a catalog-wide registry; duplicate ids are rejected on load.
+5. Motion is declarative (`kind: "wave"`) and only valid on XZ-aligned heightfield
+   leaves with `falloff: "none"`. Cutscene camera keys are world-space, strictly
+   increasing in time, and position must not equal target; track headings interpolate
+   along the shortest signed arc.
+6. Load the JSON through the engine: `load_model_json(&str)` (Rust/wasm). The
    renderer generates meshes on the next frame; the returned entity summary reports
    metrics and world bounds.
-6. Do not reference files, URLs, or external assets. The Rust engine never opens a
+7. Do not reference files, URLs, or external assets. The Rust engine never opens a
    model file itself; the host supplies the JSON text.
 
 Runtime control (documented here because it shapes placement choices):
@@ -178,5 +320,12 @@ Runtime control (documented here because it shapes placement choices):
   required to view POV, but `take_control` enables movement.
 - W/S forward/reverse, A/D strafe, arrows or Q/E turn. The wrapper may also send
   persistent analog axes via `set_movement`/`command_json`.
+- Cutscene JS/Rust API: `play_cutscene(id)`, `pause_cutscene()`,
+  `resume_cutscene()`, `seek_cutscene(time)`, `stop_cutscene()` (also available as
+  `command_json` actions). `play_cutscene` takes the registered `cutscene.id`, not
+  the source model id. With no controlled entity, `stop` restores the camera/view
+  reserved before play; while controlling, `stop` keeps the possession camera/view
+  and merely discards the timeline (see the cutscene section above).
 - Snapshot schema is `cinematic.snapshot/v1` with camelCase fields (`entityCount`,
-  `entities[]`, `models[]`, `metrics.vertices`, `camera.position`, etc.).
+  `entities[]`, `models[]`, `metrics.vertices`, `camera.position`,
+  `cutscene.cameraActive`, etc.).

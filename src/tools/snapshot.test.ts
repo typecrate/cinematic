@@ -6,7 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import {
     createEmptySnapshot,
+    createIdleCutscene,
     normalizeCameraView,
+    normalizeCutscene,
+    normalizeCutsceneStatus,
     normalizeSnapshot,
     parseLoadSummary,
     parseSnapshotJson
@@ -75,7 +78,8 @@ describe('normalizeSnapshot', () => {
             controlledId: 'vehicles/car',
             cameraView: 'follow',
             position: { x: 1, y: 2.5, z: -3 },
-            state: '{"mode":"drive","speed":2}'
+            state: '{"mode":"drive","speed":2}',
+            cutscene: createIdleCutscene()
         });
     });
 
@@ -125,7 +129,8 @@ describe('normalizeSnapshot', () => {
             controlledId: null,
             cameraView: 'orbit',
             position: null,
-            state: null
+            state: null,
+            cutscene: createIdleCutscene()
         });
     });
 
@@ -165,6 +170,92 @@ describe('normalizeSnapshot', () => {
         ]);
         expect(snapshot.cameraView).toBe('pov');
         expect(snapshot.position).toEqual({ x: 4, y: 0, z: -2 });
+    });
+});
+
+describe('cutscene snapshot', () => {
+    it('normalizes the frozen camelCase cutscene object exactly', () => {
+        expect(
+            normalizeSnapshot({
+                ready: true,
+                cutscene: {
+                    id: 'tidebreak-arrival',
+                    status: 'playing',
+                    time: 3.25,
+                    duration: 24.5,
+                    cameraActive: true,
+                    unresolvedTargets: ['beach/boat', { id: 'dock/figure' }]
+                }
+            }).cutscene
+        ).toEqual({
+            id: 'tidebreak-arrival',
+            status: 'playing',
+            time: 3.25,
+            duration: 24.5,
+            cameraActive: true,
+            unresolvedTargets: ['beach/boat', 'dock/figure']
+        });
+    });
+
+    it('accepts snake_case fields and a cutscene_state container', () => {
+        expect(
+            normalizeSnapshot({
+                cutscene_state: {
+                    id: 'tidebreak-arrival',
+                    status: 'PAUSED',
+                    current_time: '7.5',
+                    duration_seconds: '20',
+                    camera_active: 'true',
+                    unresolved_targets: [{ name: 'beach/boat' }]
+                }
+            }).cutscene
+        ).toEqual({
+            id: 'tidebreak-arrival',
+            status: 'paused',
+            time: 7.5,
+            duration: 20,
+            cameraActive: true,
+            unresolvedTargets: ['beach/boat']
+        });
+    });
+
+    it('defaults a legacy snapshot without a cutscene object to idle', () => {
+        expect(normalizeSnapshot({ ready: true, status: 'ready' }).cutscene).toEqual(
+            createIdleCutscene()
+        );
+    });
+
+    it('maps unknown statuses to idle and clamps invalid timings to zero', () => {
+        expect(
+            normalizeCutscene({
+                id: 'clip',
+                status: 'buffering',
+                time: -4,
+                duration: 'not-a-number',
+                unresolvedTargets: []
+            })
+        ).toEqual({
+            id: 'clip',
+            status: 'idle',
+            time: 0,
+            duration: 0,
+            cameraActive: false,
+            unresolvedTargets: []
+        });
+    });
+
+    it.each([
+        ['playing', 'playing'],
+        ['Play', 'playing'],
+        ['paused', 'paused'],
+        ['Paused ', 'paused'],
+        ['completed', 'completed'],
+        ['finished', 'completed'],
+        ['idle', 'idle'],
+        ['whatever', 'idle']
+    ] as const)('maps cutscene status %s to %s', (input, expected) => {
+        expect(normalizeCutsceneStatus(input)).toBe(expected);
+        expect(normalizeCutsceneStatus({ state: input })).toBe(expected);
     });
 });
 

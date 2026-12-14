@@ -5,6 +5,7 @@
  * wasm-bindgen preserves them):
  *   new CinematicEngine('#cinematic-canvas')
  *   load_model_json(raw): string
+ *   unload_model(id) // synchronous removal; unknown id throws
  *   select(id), take_control(id), release_control()
  *   set_view('orbit'|'follow'|'pov')
  *   orbit(dx, dy), zoom(amount), reset_camera()
@@ -12,6 +13,14 @@
  * Optional feed/focus helpers: movement(x,z) compatibility alias,
  * key(code,pressed), set_movement(forward,strafe,turn) (the real wasm export),
  * focus(id).
+ *
+ * Cutscene transport seam (frozen with the Rust owner; all synchronous):
+ *   play_cutscene(id), pause_cutscene(), resume_cutscene(),
+ *   seek_cutscene(seconds), stop_cutscene()
+ * `play_cutscene` takes the authored `root.cutscene.id` from the source JSON.
+ * These methods are OPTIONAL in this interface so a stale generated wasm build
+ * still loads and the dashboard can show an explicit rebuild message instead of
+ * silently offering dead controls.
  *
  * The generated package is NOT imported statically: `pkg/cinematic_engine.js`
  * and `pkg/cinematic_engine_bg.wasm` are build artifacts produced separately
@@ -28,6 +37,14 @@ import type { CameraView } from './snapshot';
 export interface CinematicEngineApi {
     /** Parse a universal model JSON string, generate it in Rust, return a summary JSON string. */
     load_model_json(rawJsonText: string): string;
+    /**
+     * Remove a previously loaded model root by its exact runtime entity id — the
+     * `id` returned by that model's `load_model_json` summary (e.g.
+     * "architecture.relay-spire"), never the catalog folder path. Synchronous:
+     * after the call the root is absent from snapshot entities/models. Unknown ids
+     * throw a descriptive error.
+     */
+    unload_model(id: string): void;
     /** Select an entity by stable ID. Idempotent; unknown IDs should be a no-op/throw. */
     select(id: string): void;
     /** Take control of a selected root entity and switch to the chase camera. */
@@ -57,6 +74,20 @@ export interface CinematicEngineApi {
     key?(code: string, pressed: boolean): void;
     /** Optional extra focus helper; dashboard falls back to select(). */
     focus?(id: string): void;
+    /**
+     * Start the authored cutscene `id` (`root.cutscene.id`). Throws a descriptive
+     * JS error for unknown ids or while an entity is controlled. Synchronous:
+     * snapshot_json() on the next poll reflects the new timeline.
+     */
+    play_cutscene?(id: string): void;
+    /** Pause the active timeline; safe only when Rust reports a cutscene. */
+    pause_cutscene?(): void;
+    /** Resume a paused timeline; controlled playback is rejected by Rust. */
+    resume_cutscene?(): void;
+    /** Seek the active timeline to `seconds` in [0, duration]; nonfinite throws. */
+    seek_cutscene?(seconds: number): void;
+    /** Stop the active timeline and restore the pre-cutscene camera in Rust. */
+    stop_cutscene?(): void;
 }
 
 // Shape of the generated wasm-bindgen module after `--target web`. Only the
@@ -138,6 +169,7 @@ export function defaultWasmModuleUrl(): string {
 
 const REQUIRED_METHODS: readonly (keyof CinematicEngineApi)[] = [
     'load_model_json',
+    'unload_model',
     'select',
     'take_control',
     'release_control',
@@ -148,8 +180,43 @@ const REQUIRED_METHODS: readonly (keyof CinematicEngineApi)[] = [
     'snapshot_json'
 ];
 
+// Frozen cutscene transport methods. They are deliberately NOT part of
+// REQUIRED_METHODS: an older generated wasm package must still load so the
+// dashboard can show its explicit rebuild message instead of failing at link.
+export const CUTSCENE_CONTROL_METHODS = [
+    'play_cutscene',
+    'pause_cutscene',
+    'resume_cutscene',
+    'seek_cutscene',
+    'stop_cutscene'
+] as const;
+export type CutsceneControlMethod = (typeof CUTSCENE_CONTROL_METHODS)[number];
+
+// Exact copy surfaced once in the stage overlay / inspector when a stale wasm
+// package lacks one or more transport methods. Keep this a stable string: the
+// browser acceptance script and operators rely on it to know a rebuild is due.
+export const CUTSCENE_REBUILD_MESSAGE = 'Rebuild the engine for cutscene controls';
+
+// Missing cutscene methods on an engine-like object, in declaration order.
+// Pure/never throws so the UI can render on every snapshot poll.
+export function missingCutsceneMethods(engine: unknown): CutsceneControlMethod[] {
+    const record =
+        engine && (typeof engine === 'object' || typeof engine === 'function')
+            ? (engine as Record<string, unknown>)
+            : null;
+    return CUTSCENE_CONTROL_METHODS.filter((method) => typeof record?.[method] !== 'function');
+}
+
+// True only when the full frozen transport exists. Partial implementations are
+// treated as stale so no half-functional control silently misbehaves.
+export function hasCutsceneTransport(engine: unknown): boolean {
+    return missingCutsceneMethods(engine).length === 0;
+}
+
+
 // Verify the generated class really exposes the agreed contract before the UI
-// starts polling. Optional feed/focus helpers are deliberately not required.
+// starts polling. Optional feed/focus helpers and cutscene transport methods are
+// deliberately not required (stale wasm builds must remain loadable).
 export function assertCinematicEngineApi(value: unknown): asserts value is CinematicEngineApi {
     const engine = value as Record<string, unknown> | null;
     if (!engine || (typeof engine !== 'object' && typeof engine !== 'function')) {

@@ -7,7 +7,7 @@
 // under non-uniform scale).
 use serde::Serialize;
 
-use crate::schema::Material;
+use crate::schema::{Cutscene, Material};
 
 /// One triangle-list mesh. All arrays are parallel except indices; indices are
 /// u32 so wasm and native share one type (no per-backend narrowing branch).
@@ -187,6 +187,25 @@ pub struct GeneratedPart {
     pub path: String,
     pub material: Material,
     pub mesh: MeshData,
+    /// Animated wave descriptors retained for the renderer. Positions/normals in
+    /// `mesh` are the static base; the renderer adds displacement at sample time.
+    /// `None` means static geometry and keeps the RENDER_WORLD-only asset path.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub motion: Option<Vec<WaveTerm>>,
+}
+
+/// Validated, normalized wave term kept on a generated part. Direction is unit
+/// length on XZ; coordinates are baked authored model coordinates (before the
+/// runtime root pose). This is data, not code: the portable algorithm lives in
+/// `motion.rs` and can be extended without accepting executable expressions.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WaveTerm {
+    pub amplitude: f32,
+    pub wavelength: f32,
+    pub speed: f32,
+    pub phase: f32,
+    pub direction: [f32; 2],
 }
 
 /// Fully generated model. `parts` are baked into shared scene coordinates; the
@@ -204,6 +223,10 @@ pub struct GeneratedModel {
     pub bounds: Bounds,
     pub vertex_count: usize,
     pub triangle_count: usize,
+    /// Optional authored cutscene registered under `cutscene.id` while this model
+    /// is loaded. `unload_model` removes both the model and this definition.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cutscene: Option<Cutscene>,
 }
 
 impl GeneratedModel {

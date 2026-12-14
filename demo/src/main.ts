@@ -18,6 +18,8 @@ import { mountCinematicDashboard } from './app';
 
 // Eager raw strings keep the catalog available even when the engine fails to
 // link. Vite rewrites this glob at build time; schema.json is filtered below.
+// Eager catalog is not eager engine loading: app.ts loads only its deterministic
+// default source at startup; every other raw string stays an unloaded source.
 const rawSources = import.meta.glob('../../models/**/*.json', {
     eager: true,
     query: '?raw',

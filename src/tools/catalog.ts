@@ -25,6 +25,24 @@ export interface ModelMetrics {
     parts: number;
 }
 
+// Source-only cutscene metadata (root `cutscene` object in a universal model).
+// `id` is the exact value passed to `play_cutscene`; `label` is display text
+// derived from the authored name or a humanized id tail. The dashboard uses the
+// raw catalog entry to decide whether a source is a film; timing shown before a
+// timeline exists comes from this authored `duration`, never a fake timer.
+export interface CatalogCutscene {
+    id: string | null;
+    name: string | null;
+    label: string;
+    /** Authored timeline length in seconds (0 when absent/malformed). */
+    duration: number;
+    loop: boolean;
+    /** Number of camera keyframes in the authored JSON (display only). */
+    cameraKeys: number;
+    /** Number of authored target tracks (display only; generic tracks). */
+    tracks: number;
+}
+
 // One catalog entry, independent of engine load state (which the dashboard owns).
 export interface CatalogModel {
     /** Stable catalog ID: folder-relative path without `.json` (e.g. "vehicles/car"). */
@@ -55,6 +73,8 @@ export interface CatalogModel {
     sourceName: string | null;
     /** Original `id` from the JSON (often dotted, e.g. "vehicle.sun-skiff"). */
     sourceId: string | null;
+    /** Authored cutscene metadata; null when the root has no `cutscene` object. */
+    cutscene: CatalogCutscene | null;
 }
 
 export interface CatalogGroup {
@@ -71,6 +91,7 @@ export interface ParsedModelMetadata {
     sourceId: string | null;
     metrics: ModelMetrics | null;
     parseError: string | null;
+    cutscene: CatalogCutscene | null;
 }
 
 export interface ModelCatalogOptions {
@@ -103,6 +124,82 @@ function readCount(value: unknown): number | null {
               : Number.NaN;
     if (!Number.isFinite(numeric)) return null;
     return Math.max(0, Math.floor(numeric));
+}
+
+// Seconds must keep decimals (24.5s is a real authored duration); `readCount`
+// intentionally floors counts and is not reused here.
+function readSeconds(value: unknown): number | null {
+    const numeric =
+        typeof value === 'number'
+            ? value
+            : typeof value === 'string' && value.trim().length > 0
+              ? Number(value)
+              : Number.NaN;
+    return Number.isFinite(numeric) ? Math.max(0, numeric) : null;
+}
+
+function readBoolean(value: unknown): boolean | null {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'string') {
+        const normalized = value.trim().toLowerCase();
+        if (normalized === 'true' || normalized === 'yes') return true;
+        if (normalized === 'false' || normalized === 'no') return false;
+    }
+    return null;
+}
+
+// Id-source label: authored cutscene name wins, then a humanized id tail, then
+// the source title. Stable across file/folder renames because the authored id
+// remains the handle passed to `play_cutscene`.
+function cutsceneLabel(name: string | null, id: string | null, fallback: string): string {
+    if (name) return name;
+    if (id) {
+        const tail = id.split(/[./\\]+/).filter(Boolean).pop() ?? id;
+        const humanized = humanizeModelTitle(tail);
+        if (humanized) return humanized;
+    }
+    return fallback;
+}
+
+/**
+ * Detect an authored cutscene from an already-parsed root value. Returns null
+ * when the root has no object `cutscene` field (the only shape the engine
+ * contract promises). Camera/track counts are display-only; their absence is 0.
+ */
+export function parseCutsceneMetadata(root: unknown, fallbackTitle: string): CatalogCutscene | null {
+    const rootRecord = asRecord(root);
+    const record = asRecord(rootRecord?.cutscene);
+    if (!record) return null;
+    const id = pickString([record], ['id', 'cutscene_id', 'cutsceneId', 'clip', 'clip_id', 'clipId']);
+    const name = pickString([
+        record,
+        asRecord(record.metadata),
+        asRecord(record.meta)
+    ], ['name', 'title', 'label', 'display_name', 'displayName']);
+    const cameraValue = record.camera;
+    const cameraKeys = Array.isArray(cameraValue)
+        ? cameraValue.length
+        : Array.isArray(asRecord(cameraValue)?.keys)
+          ? (asRecord(cameraValue)?.keys as unknown[]).length
+          : readCount(record.camera_keys ?? record.cameraKeys) ?? 0;
+    const tracks = Array.isArray(record.tracks)
+        ? record.tracks.length
+        : readCount(record.track_count ?? record.trackCount) ?? 0;
+    return {
+        id,
+        name,
+        label: cutsceneLabel(name, id, humanizeModelTitle(fallbackTitle)),
+        duration: readSeconds(record.duration ?? record.duration_seconds ?? record.durationSeconds) ?? 0,
+        loop: readBoolean(record.loop ?? record.repeat) ?? false,
+        cameraKeys,
+        tracks
+    };
+}
+
+// Predicate used by the dashboard/sidebar for a stable "film" badge. Only raw
+// source metadata decides this; load state and snapshots never relabel a model.
+export function isCutsceneModel(model: { cutscene: CatalogCutscene | null }): boolean {
+    return model.cutscene !== null;
 }
 
 // First non-empty string at any of the supplied field names.
@@ -347,7 +444,8 @@ export function parseModelMetadata(raw: string, fallbackTitle: string): ParsedMo
             sourceName: null,
             sourceId: null,
             metrics: null,
-            parseError: message
+            parseError: message,
+            cutscene: null
         };
     }
     const root = asRecord(parsed);
@@ -359,7 +457,8 @@ export function parseModelMetadata(raw: string, fallbackTitle: string): ParsedMo
             sourceName: null,
             sourceId: null,
             metrics: null,
-            parseError: 'Model source must be a JSON object'
+            parseError: 'Model source must be a JSON object',
+            cutscene: null
         };
     }
     // Common metadata containers. Root values win over nested `model`/`metadata`
@@ -388,7 +487,8 @@ export function parseModelMetadata(raw: string, fallbackTitle: string): ParsedMo
         sourceName,
         sourceId,
         metrics: deriveMetrics(root),
-        parseError: null
+        parseError: null,
+        cutscene: parseCutsceneMetadata(root, fallback)
     };
 }
 
@@ -423,7 +523,8 @@ export function createModelCatalog(
             metrics: metadata.metrics,
             parseError: metadata.parseError,
             sourceName: metadata.sourceName,
-            sourceId: metadata.sourceId
+            sourceId: metadata.sourceId,
+            cutscene: metadata.cutscene
         });
     }
     return models.sort(
@@ -457,7 +558,19 @@ export function filterCatalogModels(models: readonly CatalogModel[], query: stri
     const needle = query.trim().toLowerCase();
     if (!needle) return [...models];
     return models.filter((model) =>
-        [model.title, model.id, model.relativePath, model.type, model.groupLabel, model.description]
+        [
+            model.title,
+            model.id,
+            model.relativePath,
+            model.type,
+            model.groupLabel,
+            model.description,
+            // Film metadata is searchable by its authored name/id plus the words
+            // "cutscene"/"film", without changing unrelated model matching.
+            model.cutscene
+                ? `cutscene film ${model.cutscene.label} ${model.cutscene.name ?? ''} ${model.cutscene.id ?? ''}`
+                : ''
+        ]
             .join('\n')
             .toLowerCase()
             .includes(needle)

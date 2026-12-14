@@ -45,6 +45,42 @@ export interface EngineEntity {
     position: Vector3 | null;
 }
 
+// Cutscene statuses agreed with the Rust owner (see the frozen seam in
+// engine.ts). Rust serializes lowercase variants; the normalizer also accepts a
+// few benign aliases so a status rename cannot blank the transport.
+export const CUTSCENE_STATUSES = ['idle', 'playing', 'paused', 'completed'] as const;
+export type CutsceneStatus = (typeof CUTSCENE_STATUSES)[number];
+
+// Additive `cutscene` object in `cinematic.snapshot/v1`. The id is the authored
+// `root.cutscene.id` (never a catalog folder path). `time`/`duration` are in
+// seconds and drive the UI timeline; the TypeScript side never advances them. A
+// legacy Rust snapshot that omits the whole object normalizes to the idle
+// default below, so old builds keep the dashboard fully functional.
+export interface EngineCutscene {
+    id: string | null;
+    status: CutsceneStatus;
+    time: number;
+    duration: number;
+    /** Rust camera authority is a cutscene keyframe (stage shows CUTSCENE). */
+    cameraActive: boolean;
+    /** Authored entity/target references whose source files are not loaded. */
+    unresolvedTargets: string[];
+}
+
+// Canonical default shared by `createEmptySnapshot` and every malformed/absent
+// cutscene field. A fresh object is returned each call so callers can mutate it
+// without leaking state across snapshots.
+export function createIdleCutscene(): EngineCutscene {
+    return {
+        id: null,
+        status: 'idle',
+        time: 0,
+        duration: 0,
+        cameraActive: false,
+        unresolvedTargets: []
+    };
+}
+
 // Per-model metrics, separate from entities because the snapshot can report a
 // catalog even when a model failed to instantiate. `loaded: null` means the
 // engine did not say; the dashboard then falls back to its own load state.
@@ -71,6 +107,8 @@ export interface EngineSnapshot {
     cameraView: CameraView;
     position: Vector3 | null;
     state: string | null;
+    /** Additive transport state; idle defaults for legacy snapshots. */
+    cutscene: EngineCutscene;
 }
 
 // Summary returned by `load_model_json`. The engine contract says it returns a
@@ -255,6 +293,84 @@ function readError(source: unknown): string | null {
 function readStatus(source: unknown): string | null {
     const value = readFirst(source, ['status', 'status_message', 'statusMessage', 'message', 'phase']);
     return readString(value);
+}
+
+// Normalize the frozen Rust status variants (`idle|playing|paused|completed`).
+// A status object is accepted too because some snapshots wrap state objects.
+// Unknown/absent values become idle, never throw and never invent playback.
+export function normalizeCutsceneStatus(value: unknown): CutsceneStatus {
+    const raw =
+        typeof value === 'string'
+            ? value
+            : readString(readAny(asRecord(value), ['status', 'state', 'name']));
+    if (!raw) return 'idle';
+    const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (normalized === 'playing' || normalized === 'play' || normalized === 'running' || normalized === 'active') {
+        return 'playing';
+    }
+    if (normalized === 'paused' || normalized === 'pause' || normalized === 'hold' || normalized === 'held') {
+        return 'paused';
+    }
+    if (
+        normalized === 'completed' ||
+        normalized === 'complete' ||
+        normalized === 'finished' ||
+        normalized === 'ended' ||
+        normalized === 'done'
+    ) {
+        return 'completed';
+    }
+    return 'idle';
+}
+
+// Unresolved target references may be plain strings or objects carrying an
+// id/name/path. They are display-only warnings: the UI never auto-loads them.
+function readStringArray(value: unknown): string[] {
+    const entries = Array.isArray(value) ? value : value === undefined || value === null ? [] : [value];
+    const values: string[] = [];
+    for (const entry of entries) {
+        const text =
+            readString(entry) ??
+            readString(readAny(asRecord(entry), ['id', 'name', 'target', 'path', 'file', 'source']));
+        if (text) values.push(text);
+    }
+    return values;
+}
+
+// Normalize one `cutscene` object. Aliases cover camelCase/snake_case and a bare
+// string id; every numeric value is clamped to a finite, non-negative seconds
+// value so a malformed duration cannot poison the range input.
+export function normalizeCutscene(value: unknown): EngineCutscene {
+    const record = asRecord(value);
+    if (!record) {
+        // A bare string carries just an id; treating it as idle keeps the
+        // transport honest until Rust reports a real status object.
+        const bareId = readString(value);
+        return { ...createIdleCutscene(), id: bareId };
+    }
+    const id = readString(
+        readAny(record, ['id', 'cutscene_id', 'cutsceneId', 'clip', 'clip_id', 'clipId'])
+    );
+    const time = Math.max(
+        0,
+        readNumber(readAny(record, ['time', 'current_time', 'currentTime', 'elapsed', 'seconds', 'playhead'])) ?? 0
+    );
+    const duration = Math.max(
+        0,
+        readNumber(readAny(record, ['duration', 'duration_seconds', 'durationSeconds', 'length', 'total'])) ?? 0
+    );
+    return {
+        id,
+        status: normalizeCutsceneStatus(readAny(record, ['status', 'state', 'playback'])),
+        time,
+        duration,
+        cameraActive:
+            readBoolean(readAny(record, ['cameraActive', 'camera_active', 'cameraActiveState', 'activeCamera'])) ??
+            false,
+        unresolvedTargets: readStringArray(
+            readAny(record, ['unresolvedTargets', 'unresolved_targets', 'targetsUnresolved', 'unresolved'])
+        )
+    };
 }
 
 // Ready is explicit when available; otherwise infer from a conventional status.
@@ -462,7 +578,12 @@ export function normalizeSnapshot(value: unknown): EngineSnapshot {
         controlledId,
         cameraView: readCameraView(source),
         position,
-        state: source ? readState(source) : null
+        state: source ? readState(source) : null,
+        // The frozen additive object is `cutscene`; snake_case/state aliases are
+        // accepted for tolerance while the Rust owner lands the shape.
+        cutscene: normalizeCutscene(
+            readFirst(source, ['cutscene', 'cutscene_state', 'cutsceneState', 'playback.cutscene'])
+        )
     };
 }
 
@@ -495,7 +616,8 @@ export function createEmptySnapshot(): EngineSnapshot {
         controlledId: null,
         cameraView: 'orbit',
         position: null,
-        state: null
+        state: null,
+        cutscene: createIdleCutscene()
     };
 }
 

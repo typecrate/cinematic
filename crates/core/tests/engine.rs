@@ -628,3 +628,319 @@ fn pause_tick_without_input_keeps_revision_stable() {
     );
     assert_eq!(engine.revision(), revision);
 }
+
+#[test]
+fn unloading_a_non_target_model_keeps_control_view_movement_and_camera_unchanged() {
+    let mut engine = EngineState::new();
+    engine
+        .load_model_json(&model_json("prop.left", [10.0, 0.0, 0.0], true))
+        .unwrap();
+    engine
+        .load_model_json(&model_json("prop.right", [-10.0, 0.0, 0.0], true))
+        .unwrap();
+    engine.take_control("prop.right").unwrap();
+    engine.orbit(10.0, 5.0).unwrap();
+    engine.zoom(1.0).unwrap();
+    engine
+        .set_movement(MovementInput {
+            forward: 0.4,
+            strafe: 0.0,
+            turn: 0.0,
+        })
+        .unwrap();
+
+    let camera_before = engine.camera();
+    let revision_before = engine.revision();
+    assert_eq!(engine.catalog_revision(), 2);
+
+    // Removing a model that is neither selected nor controlled must not disturb the
+    // active target's camera, view, selection, control, or wrapper movement input.
+    engine.unload_model("prop.left").unwrap();
+
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 1);
+    assert_eq!(snapshot.catalog_revision, 3);
+    assert_eq!(snapshot.revision, revision_before + 1);
+    assert_eq!(snapshot.selected.as_deref(), Some("prop.right"));
+    assert_eq!(snapshot.controlled.as_deref(), Some("prop.right"));
+    assert_eq!(snapshot.view, "follow");
+    assert_eq!(
+        snapshot.movement,
+        MovementInput {
+            forward: 0.4,
+            strafe: 0.0,
+            turn: 0.0,
+        }
+    );
+    assert_eq!(snapshot.camera, camera_before);
+    assert_eq!(snapshot.last_error, None);
+
+    // Only the remaining model survives; counts are current, not the old totals.
+    assert_eq!(snapshot.entities.len(), 1);
+    assert_eq!(snapshot.entities[0].id, "prop.right");
+    assert_eq!(snapshot.entities[0].position, [-10.0, 0.0, 0.0]);
+    assert_eq!(snapshot.entities[0].parts.len(), 1);
+    assert_eq!(snapshot.entities[0].parts[0].path, "prop.right/body");
+    assert_eq!(snapshot.entities[0].metrics.vertices, 24);
+    assert_eq!(snapshot.entities[0].metrics.triangles, 12);
+    assert_eq!(snapshot.entities[0].metrics.parts, 1);
+    assert_eq!(snapshot.models.len(), 1);
+    assert_eq!(snapshot.models[0].id, "prop.right");
+    assert_eq!(snapshot.models[0].vertices, 24);
+    assert_eq!(snapshot.models[0].triangles, 12);
+    assert_eq!(snapshot.models[0].parts, 1);
+    assert!(snapshot.models[0].loaded);
+
+    // The removed root is gone from every lookup, not merely filtered from output.
+    assert!(!engine.catalog().contains("prop.left"));
+    assert!(engine.catalog().get("prop.left").is_none());
+    assert!(engine.entity_summary("prop.left").is_none());
+    assert!(engine.pose("prop.left").is_none());
+    assert!(engine.render_pose("prop.left").is_none());
+    assert_eq!(engine.models().len(), 1);
+    assert_eq!(engine.models()[0].id, "prop.right");
+}
+
+#[test]
+fn unloading_the_pov_controlled_root_clears_targets_resets_movement_and_frames_remaining_scene() {
+    let mut engine = EngineState::new();
+    engine
+        .load_model_json(&model_json("prop.left", [10.0, 0.0, 0.0], true))
+        .unwrap();
+    engine
+        .load_model_json(&model_json("prop.right", [-10.0, 0.0, 0.0], true))
+        .unwrap();
+    engine.take_control("prop.right").unwrap();
+    engine
+        .set_movement(MovementInput {
+            forward: 1.0,
+            strafe: 0.5,
+            turn: -1.0,
+        })
+        .unwrap();
+    engine.set_view("pov").unwrap();
+    // Deselect while possessed: POV remains valid through `controlled`; the unload
+    // below is then the final removal of both references to the same root.
+    engine.clear_selection().unwrap();
+    assert_eq!(engine.selected_id(), None);
+    assert_eq!(engine.controlled_id(), Some("prop.right"));
+    assert_eq!(engine.view(), ViewMode::Pov);
+    assert_eq!(engine.camera().distance, 0.0);
+
+    let revision_before = engine.revision();
+    engine.unload_model("prop.right").unwrap();
+
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 1);
+    assert_eq!(snapshot.catalog_revision, 3);
+    assert_eq!(snapshot.revision, revision_before + 1);
+    assert_eq!(snapshot.selected, None);
+    assert_eq!(snapshot.controlled, None);
+    assert_eq!(snapshot.view, "orbit");
+    assert_eq!(snapshot.movement, MovementInput::default());
+    assert_eq!(snapshot.last_error, None);
+    assert_eq!(snapshot.models[0].id, "prop.left");
+
+    // POV's stale target (10 units along the dead heading) and distance 0 must be
+    // replaced by the remaining scene's center and a finite positive frame distance.
+    let radius = 3.0_f32.sqrt();
+    let distance = 3.0 * radius + 2.0;
+    let camera = engine.camera();
+    assert_eq!(camera.target, [10.0, 0.0, 0.0]);
+    assert!(camera.distance.is_finite() && camera.distance > 0.0);
+    assert!((camera.distance - distance).abs() < 1.0e-5);
+    let yaw = camera.yaw_deg.to_radians();
+    let pitch = camera.pitch_deg.to_radians();
+    assert_close(
+        camera.position,
+        [
+            10.0 + distance * pitch.cos() * yaw.sin(),
+            distance * pitch.sin(),
+            distance * pitch.cos() * yaw.cos(),
+        ],
+        1.0e-4,
+    );
+    assert!(camera.position.iter().all(|axis| axis.is_finite()));
+
+    // The dead root cannot be re-targeted and the survivor is untouched.
+    assert!(engine.entity_summary("prop.right").is_none());
+    assert!(engine.render_pose("prop.right").is_none());
+    assert_eq!(
+        engine.entity_summary("prop.left").unwrap().position,
+        [10.0, 0.0, 0.0]
+    );
+}
+
+#[test]
+fn unloading_the_last_model_uses_the_finite_empty_scene_fallback_and_keeps_ready_status() {
+    let mut engine = loaded_engine();
+    engine.take_control("prop.test").unwrap();
+    engine.set_view("pov").unwrap();
+    engine.set_status(EngineStatus::Running);
+    engine.mark_frame_ready();
+    assert!(engine.snapshot().ready);
+    assert_eq!(engine.catalog_revision(), 1);
+
+    let revision_before = engine.revision();
+    engine.unload_model("prop.test").unwrap();
+
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 0);
+    assert!(snapshot.entities.is_empty());
+    assert!(snapshot.models.is_empty());
+    assert_eq!(snapshot.selected, None);
+    assert_eq!(snapshot.controlled, None);
+    assert_eq!(snapshot.view, "orbit");
+    assert_eq!(snapshot.movement, MovementInput::default());
+    assert_eq!(snapshot.catalog_revision, 2);
+    assert_eq!(snapshot.revision, revision_before + 1);
+    // Removing models must not regress renderer readiness or stop the engine.
+    assert_eq!(snapshot.status, "running");
+    assert!(snapshot.ready);
+    assert_eq!(snapshot.last_error, None);
+
+    let camera = snapshot.camera;
+    assert_eq!(camera.target, [0.0, 1.5, 0.0]);
+    assert_eq!(camera.distance, 32.0);
+    assert!(camera.distance.is_finite() && camera.distance > 0.0);
+    assert!(camera.position.iter().all(|axis| axis.is_finite()));
+
+    // The empty catalog must still accept the same authored source again.
+    let id = engine
+        .load_model_json(&model_json("prop.test", [10.0, 0.0, 0.0], true))
+        .unwrap();
+    assert_eq!(id, "prop.test");
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 1);
+    assert_eq!(snapshot.catalog_revision, 3);
+    assert_eq!(snapshot.models[0].id, "prop.test");
+    assert_eq!(snapshot.entities[0].position, [10.0, 0.0, 0.0]);
+}
+
+#[test]
+fn unknown_unload_errors_without_changing_catalog_revision_or_camera() {
+    let mut engine = loaded_engine();
+    engine.select("prop.test").unwrap();
+    let camera_before = engine.camera();
+    let revision_before = engine.revision();
+
+    let error = engine.unload_model("missing.entity").unwrap_err();
+    assert_eq!(
+        error,
+        EngineError::UnknownEntity {
+            id: "missing.entity".to_owned()
+        }
+    );
+
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 1);
+    assert_eq!(snapshot.catalog_revision, 1);
+    assert_eq!(snapshot.selected.as_deref(), Some("prop.test"));
+    assert_eq!(snapshot.controlled, None);
+    assert_eq!(snapshot.view, "orbit");
+    assert_eq!(snapshot.camera, camera_before);
+    assert_eq!(
+        snapshot.last_error.as_deref(),
+        Some("unknown entity \"missing.entity\"")
+    );
+    assert_eq!(snapshot.revision, revision_before + 1);
+    assert_eq!(snapshot.models[0].id, "prop.test");
+
+    // The next valid action clears the recorded error, as with other actions.
+    engine.select("prop.test").unwrap();
+    assert_eq!(engine.snapshot().last_error, None);
+}
+
+#[test]
+fn unloading_first_of_three_remaps_ids_and_allows_the_same_source_to_reload() {
+    let mut engine = EngineState::new();
+    for (id, translation) in [
+        ("prop.a", [10.0, 0.0, 0.0]),
+        ("prop.b", [20.0, 0.0, 0.0]),
+        ("prop.c", [30.0, 0.0, 0.0]),
+    ] {
+        engine
+            .load_model_json(&model_json(id, translation, true))
+            .unwrap();
+    }
+    assert_eq!(engine.catalog_revision(), 3);
+
+    // Removing the first Vec entry shifts every later id -> index mapping; the
+    // survivors must still resolve to their own models, positions, and part paths.
+    engine.unload_model("prop.a").unwrap();
+    assert_eq!(engine.catalog_revision(), 4);
+    let snapshot = engine.snapshot();
+    assert_eq!(
+        snapshot
+            .models
+            .iter()
+            .map(|model| model.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["prop.b", "prop.c"]
+    );
+    assert_eq!(
+        snapshot
+            .entities
+            .iter()
+            .map(|entity| entity.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["prop.b", "prop.c"]
+    );
+    assert_eq!(snapshot.entities[0].position, [20.0, 0.0, 0.0]);
+    assert_eq!(snapshot.entities[0].parts[0].path, "prop.b/body");
+    assert_eq!(snapshot.entities[1].position, [30.0, 0.0, 0.0]);
+    assert_eq!(snapshot.entities[1].parts[0].path, "prop.c/body");
+    assert!(engine.catalog().get("prop.a").is_none());
+
+    // No ghost duplicate id: the freed root loads exactly like a fresh model and
+    // appends at the end, preserving the scene order of the survivors.
+    let id = engine
+        .load_model_json(&model_json("prop.a", [10.0, 0.0, 0.0], true))
+        .unwrap();
+    assert_eq!(id, "prop.a");
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.entity_count, 3);
+    assert_eq!(snapshot.catalog_revision, 5);
+    assert_eq!(
+        snapshot
+            .models
+            .iter()
+            .map(|model| model.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["prop.b", "prop.c", "prop.a"]
+    );
+    assert_eq!(snapshot.entities[2].position, [10.0, 0.0, 0.0]);
+    assert_eq!(snapshot.entities[2].parts[0].path, "prop.a/body");
+}
+
+#[test]
+fn unloading_the_selected_only_pov_root_clears_selection_and_restores_orbit_framing() {
+    let mut engine = EngineState::new();
+    engine
+        .load_model_json(&model_json("prop.left", [10.0, 0.0, 0.0], true))
+        .unwrap();
+    engine
+        .load_model_json(&model_json("prop.right", [-10.0, 0.0, 0.0], true))
+        .unwrap();
+    // Selection without possession is a valid POV source (the wasm API allows
+    // viewing POV without movement); unload must still drop the dead target.
+    engine.select("prop.right").unwrap();
+    engine.set_view("pov").unwrap();
+    assert_eq!(engine.controlled_id(), None);
+    assert_eq!(engine.view(), ViewMode::Pov);
+    assert_eq!(engine.camera().distance, 0.0);
+
+    engine.unload_model("prop.right").unwrap();
+
+    let snapshot = engine.snapshot();
+    assert_eq!(snapshot.selected, None);
+    assert_eq!(snapshot.controlled, None);
+    assert_eq!(snapshot.view, "orbit");
+    assert_eq!(snapshot.entity_count, 1);
+    assert_eq!(snapshot.models[0].id, "prop.left");
+    assert_eq!(snapshot.catalog_revision, 3);
+    assert_eq!(snapshot.camera.target, [10.0, 0.0, 0.0]);
+    assert!(snapshot.camera.distance.is_finite() && snapshot.camera.distance > 0.0);
+    assert!((snapshot.camera.distance - (3.0 * 3.0_f32.sqrt() + 2.0)).abs() < 1.0e-5);
+    assert_eq!(snapshot.last_error, None);
+}

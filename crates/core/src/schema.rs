@@ -38,6 +38,30 @@ pub const MAX_SCALE: f64 = 1_000.0;
 pub const MAX_IDENTIFIER_LEN: usize = 128;
 /// Maximum length of a part name (path segment).
 pub const MAX_PART_NAME_LEN: usize = 64;
+/// Maximum wave terms attached to one animated heightfield leaf. A small cap keeps
+/// per-frame wasm work predictable; JSON cannot smuggle an unbounded sine sum.
+pub const MAX_WAVE_TERMS_PER_NODE: usize = 4;
+/// Maximum vertices that may be updated per frame across one model's animated
+/// parts. Static geometry is unaffected by this budget.
+pub const MAX_ANIMATED_VERTICES_PER_MODEL: usize = 30_000;
+/// Maximum wave amplitude in authored units. Bounded so a mistyped generator
+/// cannot send the surface hundreds of units out of the scene.
+pub const MAX_WAVE_AMPLITUDE: f64 = 4.0;
+/// Maximum wave travel speed in authored units per second (phase remains finite).
+pub const MAX_WAVE_SPEED: f64 = 1_000.0;
+/// Hard cutscene duration cap in seconds (one hour).
+pub const MAX_CUTSCENE_DURATION: f64 = 3_600.0;
+/// Maximum authored camera keys in one cutscene.
+pub const MAX_CUTSCENE_CAMERA_KEYS: usize = 256;
+/// Maximum entity presentation tracks in one cutscene.
+pub const MAX_CUTSCENE_TRACKS: usize = 32;
+/// Maximum keys in one entity presentation track.
+pub const MAX_CUTSCENE_TRACK_KEYS: usize = 256;
+/// Minimum Euclidean separation between an authored camera key's `position` and
+/// `target`. A zero-length view direction has no yaw/pitch; accepting it would keep
+/// stale orbit angles and could point the renderer at itself. Small enough that any
+/// deliberate shot passes, large enough to survive the f32 camera snapshot.
+pub const MIN_CAMERA_TARGET_DISTANCE: f64 = 1.0e-4;
 
 /// Parse a model file from JSON and validate the file header. Geometry validation
 /// happens in `generate_model` because it needs the full contextual path; parse
@@ -66,6 +90,11 @@ pub struct ModelFile {
     #[serde(default)]
     pub description: Option<String>,
     pub root: ModelNode,
+    /// Optional authored cutscene for this model root. Cutscene ids are unique
+    /// across the loaded catalog; unlinking the source model also unregisters it.
+    /// Additive field: files without `cutscene` behave exactly as before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cutscene: Option<Cutscene>,
 }
 
 /// Recursive authored node. `parts` and `children` are aliases for the same array;
@@ -92,6 +121,105 @@ pub struct ModelNode {
     /// uniformity but ignored. Defaults to true.
     #[serde(default)]
     pub controllable: Option<bool>,
+    /// Optional declarative procedural motion. Supported only on a heightfield
+    /// leaf whose baked surface is XZ-aligned; unknown kinds are a JSON parse
+    /// error, never silently ignored. Empty means static geometry.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub motion: Vec<Motion>,
+}
+
+/// Declarative, non-executable motion descriptor. The only supported kind is a
+/// traveling sine wave over a heightfield; adding future algorithms is a schema
+/// extension, not an embedded scripting language.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Motion {
+    /// displacement(x,z,t) = A*sin(k*(dirx*x + dirz*z) - k*speed*t + phase),
+    /// k = 2*pi/wavelength, dir normalized on XZ at load time.
+    Wave {
+        amplitude: f64,
+        wavelength: f64,
+        speed: f64,
+        #[serde(default)]
+        phase: f64,
+        #[serde(default = "default_wave_direction")]
+        direction: [f64; 2],
+    },
+}
+
+fn default_wave_direction() -> [f64; 2] {
+    [1.0, 0.0]
+}
+
+/// Root-level cutscene definition. Camera keys are shared world-space poses;
+/// tracks are optional presentation overrides for loaded model roots. All times
+/// are seconds and must be strictly increasing within each key list.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Cutscene {
+    pub id: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    pub duration: f64,
+    #[serde(default, rename = "loop")]
+    pub looping: bool,
+    /// At least two keys; clamped/hold behavior covers times before/after keys.
+    pub camera: Vec<CameraKey>,
+    #[serde(default)]
+    pub tracks: Vec<EntityTrack>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct CameraKey {
+    pub time: f64,
+    pub position: [f64; 3],
+    pub target: [f64; 3],
+    #[serde(default)]
+    pub easing: CameraEasing,
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CameraEasing {
+    Linear,
+    #[default]
+    Smoothstep,
+}
+
+impl CameraEasing {
+    /// Map normalized segment progress to eased progress. Smoothstep is the
+    /// default because cinematic camera moves read as mechanical when linear.
+    pub fn apply(self, t: f64) -> f64 {
+        let t = t.clamp(0.0, 1.0);
+        match self {
+            Self::Linear => t,
+            Self::Smoothstep => t * t * (3.0 - 2.0 * t),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EntityTrack {
+    /// Loaded model id whose presentation is overridden while the cutscene is
+    /// active. Missing targets are reported in snapshot unresolvedTargets.
+    pub target: String,
+    pub keys: Vec<EntityKey>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct EntityKey {
+    pub time: f64,
+    /// Presentation offset from the authored bounds center, in world units.
+    #[serde(default)]
+    pub offset: [f64; 3],
+    /// Absolute presentation heading around +Y. RuntimePose is never mutated.
+    #[serde(default)]
+    pub heading_deg: f64,
+    #[serde(default)]
+    pub easing: CameraEasing,
 }
 
 /// Geometry primitives supported by the procedural generator. All are flat-shaded
@@ -272,6 +400,301 @@ pub fn validate_file_header(file: &ModelFile) -> Result<(), ModelError> {
             field: "description",
             reason: "must be at most 1000 characters".to_owned(),
         });
+    }
+    if let Some(cutscene) = &file.cutscene {
+        validate_cutscene(cutscene, &file.id)?;
+    }
+    Ok(())
+}
+
+/// Validate one optional cutscene. Camera/track times are checked in f64 before
+/// any runtime storage so NaN/overflow cannot reach the interpolation code. Key
+/// times must be strictly increasing; equal times make the segment undefined.
+pub fn validate_cutscene(cutscene: &Cutscene, path: &str) -> Result<(), ModelError> {
+    if !is_valid_identifier(&cutscene.id) {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "cutscene.id",
+            reason: format!(
+                "\"{}\" must match [A-Za-z0-9][A-Za-z0-9._-] and be at most {MAX_IDENTIFIER_LEN} chars",
+                cutscene.id
+            ),
+        });
+    }
+    if let Some(name) = &cutscene.name
+        && (name.trim().is_empty() || name.chars().count() > 128)
+    {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "cutscene.name",
+            reason: "must be 1..=128 non-blank characters when present".to_owned(),
+        });
+    }
+    if !cutscene.duration.is_finite()
+        || cutscene.duration <= 0.0
+        || cutscene.duration > MAX_CUTSCENE_DURATION
+    {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "cutscene.duration",
+            reason: format!(
+                "must be finite, > 0 and <= {MAX_CUTSCENE_DURATION} (got {})",
+                cutscene.duration
+            ),
+        });
+    }
+    if cutscene.camera.len() < 2 || cutscene.camera.len() > MAX_CUTSCENE_CAMERA_KEYS {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "cutscene.camera",
+            reason: format!(
+                "must contain 2..={MAX_CUTSCENE_CAMERA_KEYS} keys (got {})",
+                cutscene.camera.len()
+            ),
+        });
+    }
+    let mut previous_time = f64::NEG_INFINITY;
+    for (index, key) in cutscene.camera.iter().enumerate() {
+        validate_cutscene_time(
+            path,
+            "cutscene.camera.time",
+            index,
+            key.time,
+            cutscene.duration,
+            previous_time,
+        )?;
+        previous_time = key.time;
+        for component in key.position {
+            validate_finite_in_range(
+                path,
+                "cutscene.camera.position",
+                component,
+                -MAX_AUTHORED_OFFSET,
+                MAX_AUTHORED_OFFSET,
+            )?;
+        }
+        for component in key.target {
+            validate_finite_in_range(
+                path,
+                "cutscene.camera.target",
+                component,
+                -MAX_AUTHORED_OFFSET,
+                MAX_AUTHORED_OFFSET,
+            )?;
+        }
+        // Degenerate keys (position == target) carry no view direction. The sampler
+        // interpolates position and target independently, so reject the authored
+        // endpoints here before stale orbit angles can survive a play/seek. This is
+        // checked in f64 with an isotropic length so it is independent of axis order
+        // and bounded like every other camera field above.
+        let dx = key.position[0] - key.target[0];
+        let dy = key.position[1] - key.target[1];
+        let dz = key.position[2] - key.target[2];
+        if (dx * dx + dy * dy + dz * dz).sqrt() <= MIN_CAMERA_TARGET_DISTANCE {
+            return Err(ModelError::InvalidValue {
+                path: path.to_owned(),
+                field: "cutscene.camera.position",
+                reason: format!(
+                    "camera key {index} position and target must differ by more than {MIN_CAMERA_TARGET_DISTANCE} (direction is undefined)"
+                ),
+            });
+        }
+    }
+    if cutscene.tracks.len() > MAX_CUTSCENE_TRACKS {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "cutscene.tracks",
+            reason: format!(
+                "at most {MAX_CUTSCENE_TRACKS} tracks are allowed (got {})",
+                cutscene.tracks.len()
+            ),
+        });
+    }
+    let mut seen_targets = std::collections::HashSet::new();
+    for (track_index, track) in cutscene.tracks.iter().enumerate() {
+        if !is_valid_identifier(&track.target) {
+            return Err(ModelError::InvalidValue {
+                path: path.to_owned(),
+                field: "cutscene.tracks.target",
+                reason: format!(
+                    "target \"{}\" must match [A-Za-z0-9][A-Za-z0-9._-] and be at most {MAX_IDENTIFIER_LEN}",
+                    track.target
+                ),
+            });
+        }
+        if !seen_targets.insert(track.target.as_str()) {
+            return Err(ModelError::InvalidValue {
+                path: path.to_owned(),
+                field: "cutscene.tracks.target",
+                reason: format!("duplicate track target \"{}\"", track.target),
+            });
+        }
+        if track.keys.is_empty() || track.keys.len() > MAX_CUTSCENE_TRACK_KEYS {
+            return Err(ModelError::InvalidValue {
+                path: path.to_owned(),
+                field: "cutscene.tracks.keys",
+                reason: format!(
+                    "track {track_index} must contain 1..={MAX_CUTSCENE_TRACK_KEYS} keys (got {})",
+                    track.keys.len()
+                ),
+            });
+        }
+        let mut previous_time = f64::NEG_INFINITY;
+        for (index, key) in track.keys.iter().enumerate() {
+            validate_cutscene_time(
+                path,
+                "cutscene.tracks.keys.time",
+                index,
+                key.time,
+                cutscene.duration,
+                previous_time,
+            )?;
+            previous_time = key.time;
+            for component in key.offset {
+                validate_finite_in_range(
+                    path,
+                    "cutscene.tracks.keys.offset",
+                    component,
+                    -MAX_AUTHORED_OFFSET,
+                    MAX_AUTHORED_OFFSET,
+                )?;
+            }
+            validate_finite_in_range(
+                path,
+                "cutscene.tracks.keys.heading_deg",
+                key.heading_deg,
+                -MAX_AUTHORED_OFFSET,
+                MAX_AUTHORED_OFFSET,
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_cutscene_time(
+    path: &str,
+    field: &'static str,
+    index: usize,
+    time: f64,
+    duration: f64,
+    previous_time: f64,
+) -> Result<(), ModelError> {
+    if !time.is_finite() || time < 0.0 || time > duration {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field,
+            reason: format!("key {index} time {time} must be finite and inside [0, {duration}]"),
+        });
+    }
+    if time <= previous_time {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field,
+            reason: format!(
+                "key {index} time {time} must be strictly greater than {previous_time}"
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Validate wave term scalars only. Geometry/transform applicability is checked
+/// by the flattener, which has the composed matrix and node path.
+pub fn validate_motion(motion: &[Motion], path: &str) -> Result<(), ModelError> {
+    if motion.len() > MAX_WAVE_TERMS_PER_NODE {
+        return Err(ModelError::InvalidValue {
+            path: path.to_owned(),
+            field: "motion",
+            reason: format!(
+                "at most {MAX_WAVE_TERMS_PER_NODE} wave terms per leaf (got {})",
+                motion.len()
+            ),
+        });
+    }
+    for term in motion {
+        match term {
+            Motion::Wave {
+                amplitude,
+                wavelength,
+                speed,
+                phase,
+                direction,
+            } => {
+                validate_finite_in_range(
+                    path,
+                    "motion.amplitude",
+                    *amplitude,
+                    0.0,
+                    MAX_WAVE_AMPLITUDE,
+                )?;
+                if !wavelength.is_finite() || *wavelength <= 0.0 || *wavelength > MAX_EXTENT {
+                    return Err(ModelError::InvalidValue {
+                        path: path.to_owned(),
+                        field: "motion.wavelength",
+                        reason: format!(
+                            "must be finite, > 0 and <= {MAX_EXTENT} (got {wavelength})"
+                        ),
+                    });
+                }
+                // The public renderer descriptor stores f32. A positive f64 such as
+                // 1e-40 casts to an f32 subnormal (or 0 below ~1.4e-45) and produces
+                // a static/ill-conditioned term, so reject non-normal values here
+                // instead of silently shipping a wave the renderer cannot use.
+                let wavelength_f32 = *wavelength as f32;
+                if !wavelength_f32.is_normal() || wavelength_f32 <= 0.0 {
+                    return Err(ModelError::InvalidValue {
+                        path: path.to_owned(),
+                        field: "motion.wavelength",
+                        reason: format!(
+                            "must remain a finite normal f32 > 0 after conversion (got {wavelength})"
+                        ),
+                    });
+                }
+                if !speed.is_finite() || *speed <= 0.0 || *speed > MAX_WAVE_SPEED {
+                    return Err(ModelError::InvalidValue {
+                        path: path.to_owned(),
+                        field: "motion.speed",
+                        reason: format!(
+                            "must be finite, > 0 and <= {MAX_WAVE_SPEED} (got {speed})"
+                        ),
+                    });
+                }
+                let speed_f32 = *speed as f32;
+                if !speed_f32.is_normal() || speed_f32 <= 0.0 {
+                    return Err(ModelError::InvalidValue {
+                        path: path.to_owned(),
+                        field: "motion.speed",
+                        reason: format!(
+                            "must remain a finite normal f32 > 0 after conversion (got {speed})"
+                        ),
+                    });
+                }
+                validate_finite_in_range(
+                    path,
+                    "motion.phase",
+                    *phase,
+                    -MAX_AUTHORED_OFFSET,
+                    MAX_AUTHORED_OFFSET,
+                )?;
+                for component in direction {
+                    validate_finite_in_range(
+                        path,
+                        "motion.direction",
+                        *component,
+                        -MAX_AUTHORED_OFFSET,
+                        MAX_AUTHORED_OFFSET,
+                    )?;
+                }
+                let length = (direction[0] * direction[0] + direction[1] * direction[1]).sqrt();
+                if !length.is_finite() || length <= 1.0e-9 {
+                    return Err(ModelError::InvalidValue {
+                        path: path.to_owned(),
+                        field: "motion.direction",
+                        reason: "must be a non-zero finite [x, z] vector".to_owned(),
+                    });
+                }
+            }
+        }
     }
     Ok(())
 }

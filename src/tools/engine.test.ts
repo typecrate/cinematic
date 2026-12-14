@@ -4,16 +4,21 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+    CUTSCENE_CONTROL_METHODS,
+    CUTSCENE_REBUILD_MESSAGE,
     DEFAULT_CANVAS_SELECTOR,
     EngineLoadError,
     assertCinematicEngineApi,
+    hasCutsceneTransport,
     loadEngine,
+    missingCutsceneMethods,
     resolveWasmModuleUrl
 } from './engine';
 
 function fakeEngine() {
     return {
         load_model_json: () => '{"ok":true}',
+        unload_model: () => undefined,
         select: () => undefined,
         take_control: () => undefined,
         release_control: () => undefined,
@@ -22,6 +27,17 @@ function fakeEngine() {
         zoom: () => undefined,
         reset_camera: () => undefined,
         snapshot_json: () => '{}'
+    };
+}
+
+// Full frozen cutscene seam, used only by the optional-method tests below.
+function fakeCutsceneEngine() {
+    return {
+        play_cutscene: () => undefined,
+        pause_cutscene: () => undefined,
+        resume_cutscene: () => undefined,
+        seek_cutscene: () => undefined,
+        stop_cutscene: () => undefined
     };
 }
 
@@ -48,6 +64,7 @@ describe('loadEngine', () => {
                 selectors.push(selector);
             }
             load_model_json = () => '{"ok":true}';
+            unload_model = () => undefined;
             select = () => undefined;
             take_control = () => undefined;
             release_control = () => undefined;
@@ -82,6 +99,7 @@ describe('loadEngine', () => {
                 selectors.push(selector);
             }
             load_model_json = () => '';
+            unload_model = () => undefined;
             select = () => undefined;
             take_control = () => undefined;
             release_control = () => undefined;
@@ -182,7 +200,40 @@ describe('assertCinematicEngineApi', () => {
 
     it('reports every missing required method in order', () => {
         expect(() => assertCinematicEngineApi({ select: () => undefined })).toThrowError(
-            'CinematicEngine is missing required method(s): load_model_json, take_control, release_control, set_view, orbit, zoom, reset_camera, snapshot_json'
+            'CinematicEngine is missing required method(s): load_model_json, unload_model, take_control, release_control, set_view, orbit, zoom, reset_camera, snapshot_json'
         );
+    });
+
+    it('requires unload_model for live load/unload parity', () => {
+        const engine: Record<string, unknown> = { ...fakeEngine() };
+        delete engine.unload_model;
+        expect(() => assertCinematicEngineApi(engine)).toThrowError(
+            'CinematicEngine is missing required method(s): unload_model'
+        );
+    });
+});
+
+describe('optional cutscene transport seam', () => {
+    it('does not require cutscene methods for a legacy generated wasm class', () => {
+        expect(() => assertCinematicEngineApi(fakeEngine())).not.toThrow();
+        expect(hasCutsceneTransport(fakeEngine())).toBe(false);
+        expect(missingCutsceneMethods(fakeEngine())).toEqual([...CUTSCENE_CONTROL_METHODS]);
+        expect(missingCutsceneMethods(null)).toEqual([...CUTSCENE_CONTROL_METHODS]);
+    });
+
+    it('accepts the full frozen transport without changing the required surface', () => {
+        const engine = { ...fakeEngine(), ...fakeCutsceneEngine() };
+        expect(() => assertCinematicEngineApi(engine)).not.toThrow();
+        expect(hasCutsceneTransport(engine)).toBe(true);
+        expect(missingCutsceneMethods(engine)).toEqual([]);
+    });
+
+    it('reports only missing transport methods in declaration order', () => {
+        const engine = { ...fakeEngine(), ...fakeCutsceneEngine() };
+        delete (engine as Partial<ReturnType<typeof fakeCutsceneEngine>>).seek_cutscene;
+        delete (engine as Partial<ReturnType<typeof fakeCutsceneEngine>>).stop_cutscene;
+        expect(missingCutsceneMethods(engine)).toEqual(['seek_cutscene', 'stop_cutscene']);
+        expect(hasCutsceneTransport(engine)).toBe(false);
+        expect(CUTSCENE_REBUILD_MESSAGE).toBe('Rebuild the engine for cutscene controls');
     });
 });

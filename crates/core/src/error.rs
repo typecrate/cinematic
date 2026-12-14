@@ -26,6 +26,14 @@ pub enum ModelError {
     #[error("model \"{id}\" is already loaded")]
     DuplicateModelId { id: String },
 
+    #[error("cutscene \"{id}\" is already registered by loaded model \"{registered_by}\"")]
+    DuplicateCutsceneId { id: String, registered_by: String },
+
+    #[error(
+        "model has {count} animated vertices, exceeding the {max}-vertex per-frame animation budget"
+    )]
+    AnimatedVertexBudgetExceeded { count: usize, max: usize },
+
     #[error("model name must be 1..=128 non-blank characters, got \"{name}\"")]
     InvalidModelName { name: String },
 
@@ -108,6 +116,21 @@ pub enum EngineError {
 
     #[error("invalid control command: {message}")]
     InvalidCommand { message: String },
+
+    #[error("unknown cutscene \"{id}\" (not registered by a loaded model)")]
+    UnknownCutscene { id: String },
+
+    #[error("cannot start cutscene \"{id}\" while controlling entity \"{controlled}\"")]
+    CutsceneWhileControlled { id: String, controlled: String },
+
+    #[error("cannot resume cutscene \"{id}\" while controlling entity \"{controlled}\"")]
+    ResumeWhileControlled { id: String, controlled: String },
+
+    #[error("no cutscene is playing or paused")]
+    NoActiveCutscene,
+
+    #[error("cutscene is not paused")]
+    CutsceneNotPaused,
 
     #[error("model load failed: {0}")]
     Model(#[from] ModelError),

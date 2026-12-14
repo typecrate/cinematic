@@ -8,12 +8,33 @@
  *   headless Linux runner without a GPU still executes real WebGL2), waits for
  *   the dashboard's live runtime contract, and inspects the actual wasm-bindgen
  *   responses served from `dist/pkg/` (the copy of public/pkg).
- * - Exercises select/take-control on two models, follow/POV/orbit/reset, and W
+ * - Proves the startup policy: exactly one deterministic source is loaded
+ *   (`architecture/relay-spire`, header `1 / 5`); the other four catalog sources
+ *   stay visible as unloaded rows with source estimates.
+ * - Loads the non-default Tidebreak Cove film through its sidebar checkbox and
+ *   proves its live metrics are exactly +9,168 verts / +16,884 tris, then unloads
+ *   it again without disturbing any other source row.
+ * - Toggles the default off (0/5, still live), loads all five through the sidebar
+ *   checkboxes, verifies the recorded all-model totals (16,525 verts / 28,592 tris),
+ *   inspects every loaded source, and unload/reloads one source to prove no
+ *   duplicate roots.
+ * - Exercises select/take-control on Sun Skiff, follow/POV/orbit/reset, and W
  *   movement through the dashboard's set_movement feed without focusing the canvas,
  *   asserting UI/snapshot consequences (the native canvas-focus path is also run).
+ * - Unloads the controlled Sun Skiff from its checkbox and asserts the snapshot no
+ *   longer controls/selects it, input is not stuck, and the remaining four roots
+ *   stay loaded.
+ * - Drives the authored Tidebreak Arrival cutscene through the real wasm seam:
+ *   play/pause/resume/seek/stop, frozen keyed time while paused, a repeat seek back
+ *   to the same second after playback advances, CUTSCENE/DIRECT/OBSERVE stage
+ *   authority, take-control auto-pause + explicit resume, Stop-while-controlled
+ *   keeping DIRECT/selection/live movement, completion without loop wrap,
+ *   unload-while-playing, and no autoplay of another source.
+ * - Captures two paused-canvas PNGs over real elapsed time and compares their RGB
+ *   pixels to prove the JSON wave motion animates ambient water while the keyed
+ *   timeline is frozen; a static-scene capture baseline guards render noise.
  * - The dashboard's static fallback is intentionally valid UX, but this smoke
- *   treats it as failure: it requires shell[data-engine="live"], status ready,
- *   and 4/4 loaded models before any interaction.
+ *   treats it as failure: it requires shell[data-engine="live"] and status ready.
  *
  * Invocation (never raw node/vitest):
  *   yarn vite-node tools/smoke-browser.ts
@@ -28,7 +49,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
 import { createServer } from 'node:net';
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,21 +57,76 @@ const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const distDir = join(packageRoot, 'dist');
 const tempDir = join(packageRoot, 'Temp');
 const screenshotPath = join(tempDir, 'cinematic-browser.png');
+const waveAPath = join(tempDir, 'cinematic-wave-a.png');
+const waveBPath = join(tempDir, 'cinematic-wave-b.png');
 const defaultTimeoutMs = 120_000;
 
 // Exact thumbprint of the accepted model catalog. The IDs here are the
 // dashboard's folder-relative handles (`data-model-id`) while the engine entity
-// ids are the authored dotted ids below. Keep both explicit so a renamed/removed
-// asset fails loudly.
+// ids are the authored dotted ids below. Per-model live counts are pinned as
+// well, so a generator regression in any source fails loudly instead of hiding
+// inside an aggregate total. Tideglass/Crystal/Skiff/Spire are the original four
+// (7,357 verts / 11,708 tris); Tidebreak Cove adds 9,168 / 16,884.
 const EXPECTED_CATALOG = [
-    { modelId: 'architecture/relay-spire', title: 'Relay Spire', entityId: 'architecture.relay-spire' },
-    { modelId: 'landscapes/crystal-grove', title: 'Crystal Grove', entityId: 'landscape.crystal-grove' },
-    { modelId: 'landscapes/tideglass-isle', title: 'Tideglass Isle', entityId: 'landscape.tideglass-isle' },
-    { modelId: 'vehicles/sun-skiff', title: 'Sun Skiff', entityId: 'vehicle.sun-skiff' }
+    {
+        modelId: 'architecture/relay-spire',
+        title: 'Relay Spire',
+        entityId: 'architecture.relay-spire',
+        vertices: 1537,
+        triangles: 1888
+    },
+    {
+        modelId: 'landscapes/crystal-grove',
+        title: 'Crystal Grove',
+        entityId: 'landscape.crystal-grove',
+        vertices: 1185,
+        triangles: 1764
+    },
+    {
+        modelId: 'landscapes/tidebreak-cove',
+        title: 'Tidebreak Cove',
+        entityId: 'landscape.tidebreak-cove',
+        vertices: 9168,
+        triangles: 16_884
+    },
+    {
+        modelId: 'landscapes/tideglass-isle',
+        title: 'Tideglass Isle',
+        entityId: 'landscape.tideglass-isle',
+        vertices: 3686,
+        triangles: 6908
+    },
+    {
+        modelId: 'vehicles/sun-skiff',
+        title: 'Sun Skiff',
+        entityId: 'vehicle.sun-skiff',
+        vertices: 949,
+        triangles: 1148
+    }
 ] as const;
-const EXPECTED_TOTAL_VERTICES = 7357;
-const EXPECTED_CATALOG_COUNT = '4 assets · 4 loaded';
-const EXPECTED_MODELS_COUNT = '4 / 4';
+const EXPECTED_TOTAL_VERTICES = 16_525;
+const EXPECTED_TOTAL_TRIANGLES = 28_592;
+const EXPECTED_DEFAULT_VERTICES = 1537;
+const EXPECTED_DEFAULT_TRIANGLES = 1888;
+const EXPECTED_FOUR_MODEL_VERTICES = 7357;
+const EXPECTED_FOUR_MODEL_TRIANGLES = 11_708;
+const EXPECTED_CATALOG_COUNT = '5 sources · 1 / 5 loaded';
+const EXPECTED_MODELS_COUNT = '1 / 5';
+const EXPECTED_ALL_CATALOG_COUNT = '5 sources · 5 / 5 loaded';
+const EXPECTED_ALL_MODELS_COUNT = '5 / 5';
+const EXPECTED_EMPTY_CATALOG_COUNT = '5 sources · 0 / 5 loaded';
+const EXPECTED_EMPTY_MODELS_COUNT = '0 / 5';
+// The first sorted source is the only one startup may load.
+const DEFAULT_LOADED_MODEL = EXPECTED_CATALOG[0];
+const TIDEBREAK_MODEL = EXPECTED_CATALOG[2];
+// The authored clip id is the real wasm play_cutscene handle, never the source
+// folder path (landscapes/tidebreak-cove) or the engine entity id.
+const TIDEBREAK_CUTSCENE_ID = 'tidebreak-arrival';
+const TIDEBREAK_CUTSCENE_NAME = 'Tidebreak Arrival';
+const TIDEBREAK_CUTSCENE_DURATION = 22;
+// Scenic time for the final beach screenshot: inside the authored 10.5s camera
+// key segment, so the paused viewport is a deliberate cinematic frame.
+const TIDEBREAK_SCENIC_TIME = 10.5;
 
 // Headless CI has no GPU. ANGLE's SwiftShader gives real WebGL2 execution. These
 // are launch flags, not app shims; local interactive runs get the same flags.
@@ -80,6 +156,7 @@ interface CatalogCard {
     title: string;
     state: string | null;
     metrics: string | null;
+    checked: boolean;
 }
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -221,7 +298,9 @@ async function waitForRuntimeReady(page: Page, timeoutMs: number): Promise<void>
                 if (
                     shell.dataset.engine === 'live' &&
                     status.dataset.status === 'ready' &&
-                    normalizedModels === '4 / 4'
+                    // Literal because Playwright serializes this function into the
+                    // page; module constants are not in scope there.
+                    normalizedModels === '1 / 5'
                 ) {
                     return 'ready';
                 }
@@ -254,18 +333,64 @@ async function waitForRuntimeReady(page: Page, timeoutMs: number): Promise<void>
 }
 
 async function readCatalogCards(page: Page): Promise<CatalogCard[]> {
-    return page.$$eval('[data-model-id]', (nodes) =>
-        nodes.map((node) => ({
-            modelId: (node as HTMLElement).dataset.modelId ?? '',
-            title: node.querySelector('.catalog-item-title')?.textContent?.trim() ?? '',
-            state: (node.querySelector('.model-state') as HTMLElement | null)?.dataset.state ?? null,
-            metrics: node.querySelector('.catalog-metrics')?.textContent?.trim() ?? null
-        }))
+    return page.$$eval('.catalog-item[data-model-id]', (nodes) =>
+        nodes.map((node) => {
+            const item = node as HTMLElement;
+            const checkbox = item.querySelector<HTMLInputElement>('[data-action="toggle-model"]');
+            return {
+                modelId: item.dataset.modelId ?? '',
+                title: item.querySelector('.catalog-item-title')?.textContent?.trim() ?? '',
+                state: (item.querySelector('.model-state') as HTMLElement | null)?.dataset.state ?? null,
+                metrics: item.querySelector('.catalog-metrics')?.textContent?.trim() ?? null,
+                checked: checkbox?.checked ?? false
+            };
+        })
     );
+}
+
+/** Toggle one sidebar load checkbox and wait for its authoritative checked state. */
+async function toggleModel(
+    page: Page,
+    modelId: string,
+    shouldLoad: boolean,
+    timeoutMs: number
+): Promise<void> {
+    const selector = `[data-action="toggle-model"][data-model-id="${modelId}"]`;
+    await page.locator(selector).click();
+    try {
+        await page.waitForFunction(
+            ({ target, wanted }) => {
+                const input = document.querySelector<HTMLInputElement>(target);
+                return (
+                    input !== null &&
+                    input.checked === wanted &&
+                    input.getAttribute('aria-checked') === String(wanted)
+                );
+            },
+            { target: selector, wanted: shouldLoad },
+            { timeout: timeoutMs, polling: 100 }
+        );
+    } catch {
+        const actual = await page.evaluate((target) => {
+            const input = document.querySelector<HTMLInputElement>(target);
+            return input
+                ? { checked: input.checked, ariaChecked: input.getAttribute('aria-checked') }
+                : '<missing>';
+        }, selector);
+        throw new Error(
+            `Toggle ${modelId} did not settle checked=${shouldLoad} (actual: ${JSON.stringify(actual)})`
+        );
+    }
 }
 
 function parseVertexCount(metrics: string | null): number {
     const match = /([\d,]+)\s+verts/.exec(metrics ?? '');
+    if (!match?.[1]) return 0;
+    return Number(match[1].replaceAll(',', ''));
+}
+
+function parseTriangleCount(metrics: string | null): number {
+    const match = /([\d,]+)\s+tris/.exec(metrics ?? '');
     if (!match?.[1]) return 0;
     return Number(match[1].replaceAll(',', ''));
 }
@@ -363,6 +488,111 @@ async function measurePng(page: Page, png: Buffer): Promise<{
     }, png.toString('base64'));
 }
 
+/**
+ * Hide only the 2D HUD overlays while capturing the WebGL canvas so UI text
+ * cannot masquerade as rendered geometry or contaminate pixel diffs. The final
+ * full-page screenshot is captured elsewhere without this style.
+ */
+async function captureCanvasPng(page: Page): Promise<Buffer> {
+    const styleId = 'cinematic-smoke-hide-overlays';
+    const styleHandle = await page.addStyleTag({
+        content:
+            '.stage-vignette,.stage-corner,.stage-overlay,.engine-fallback{visibility:hidden !important}'
+    });
+    await styleHandle.evaluate((node, id) => {
+        (node as Element).id = id;
+    }, styleId);
+    try {
+        return await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
+    } finally {
+        await page.evaluate((id) => document.getElementById(id)?.remove(), styleId);
+    }
+}
+
+interface PngDiff {
+    width: number;
+    height: number;
+    totalPixels: number;
+    /** Pixels whose largest per-channel RGB delta exceeds the visible threshold. */
+    changedPixels: number;
+    /** Pixels with a strong (>32) per-channel change, i.e. not dithering noise. */
+    strongPixels: number;
+    /** Tight bounds of changed pixels; null when the frames are identical. */
+    bounds: { minX: number; minY: number; maxX: number; maxY: number } | null;
+}
+
+/**
+ * Decode two PNG screenshots inside Chromium and count changed RGB pixels. This
+ * is pure pixel inspection of what the compositor actually presented: no app
+ * hook, no production debug export, and no reliance on WebGL buffer preservation.
+ * A static scene should diff to zero; a paused cutscene over the animated ocean
+ * must not. Channel threshold 6 ignores sub-visible PNG/AA jitter while remaining
+ * far below the wave lighting change.
+ */
+async function comparePng(page: Page, before: Buffer, after: Buffer): Promise<PngDiff> {
+    return page.evaluate(
+        async ({ beforeBase64, afterBase64 }) => {
+            const decode = async (base64: string) => {
+                const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+                const bitmap = await createImageBitmap(blob);
+                const surface = new OffscreenCanvas(bitmap.width, bitmap.height);
+                const context = surface.getContext('2d', { willReadFrequently: true });
+                if (!context) throw new Error('Could not create 2D context for PNG diff');
+                context.drawImage(bitmap, 0, 0);
+                return {
+                    width: bitmap.width,
+                    height: bitmap.height,
+                    data: context.getImageData(0, 0, bitmap.width, bitmap.height).data
+                };
+            };
+            const [first, second] = await Promise.all([decode(beforeBase64), decode(afterBase64)]);
+            if (first.width !== second.width || first.height !== second.height) {
+                throw new Error(
+                    `Canvas screenshot size changed ${first.width}x${first.height} -> ${second.width}x${second.height}`
+                );
+            }
+            let changedPixels = 0;
+            let strongPixels = 0;
+            let minX = Number.POSITIVE_INFINITY;
+            let minY = Number.POSITIVE_INFINITY;
+            let maxX = -1;
+            let maxY = -1;
+            for (let index = 0; index < first.data.length; index += 4) {
+                const delta = Math.max(
+                    Math.abs((first.data[index] ?? 0) - (second.data[index] ?? 0)),
+                    Math.abs((first.data[index + 1] ?? 0) - (second.data[index + 1] ?? 0)),
+                    Math.abs((first.data[index + 2] ?? 0) - (second.data[index + 2] ?? 0))
+                );
+                if (delta > 6) {
+                    changedPixels += 1;
+                    const pixel = index / 4;
+                    const x = pixel % first.width;
+                    const y = Math.floor(pixel / first.width);
+                    if (x < minX) minX = x;
+                    if (y < minY) minY = y;
+                    if (x > maxX) maxX = x;
+                    if (y > maxY) maxY = y;
+                }
+                if (delta > 32) strongPixels += 1;
+            }
+            return {
+                width: first.width,
+                height: first.height,
+                totalPixels: first.data.length / 4,
+                changedPixels,
+                strongPixels,
+                bounds: maxX >= 0 ? { minX, minY, maxX, maxY } : null
+            };
+        },
+        { beforeBase64: before.toString('base64'), afterBase64: after.toString('base64') }
+    );
+}
+
+function writePng(path: string, png: Buffer): void {
+    writeFileSync(path, png);
+    console.log(`[smoke] wrote ${path} (${png.byteLength} bytes)`);
+}
+
 async function measureCanvasRenderer(page: Page): Promise<void> {
     const probe = await probeCanvas(page);
     assert(probe.cssWidth > 0 && probe.cssHeight > 0, `Canvas CSS box is ${probe.cssWidth}x${probe.cssHeight}`);
@@ -373,22 +603,7 @@ async function measureCanvasRenderer(page: Page): Promise<void> {
     assert(!probe.contextLost, 'WebGL context is lost');
     assert(probe.readPixelsError === 0, `WebGL readPixels/getError returned ${probe.readPixelsError}`);
 
-    // Hide only the 2D HUD overlays while measuring the WebGL canvas so UI text
-    // cannot masquerade as rendered geometry; the final screenshot is unmodified.
-    const styleId = 'cinematic-smoke-hide-overlays';
-    const styleHandle = await page.addStyleTag({
-        content:
-            '.stage-vignette,.stage-corner,.stage-overlay,.engine-fallback{visibility:hidden !important}'
-    });
-    await styleHandle.evaluate((node, id) => {
-        (node as Element).id = id;
-    }, styleId);
-    let png: Buffer;
-    try {
-        png = await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
-    } finally {
-        await page.evaluate((id) => document.getElementById(id)?.remove(), styleId);
-    }
+    const png = await captureCanvasPng(page);
     const stats = await measurePng(page, png);
     console.log(
         `[smoke] canvas ${probe.cssWidth}x${probe.cssHeight} css, ` +
@@ -407,7 +622,9 @@ async function measureCanvasRenderer(page: Page): Promise<void> {
 }
 
 async function selectModel(page: Page, modelId: string, title: string, entityId: string, timeoutMs: number): Promise<void> {
-    await page.locator(`[data-model-id="${modelId}"]`).click();
+    // Inspection is a separate control from the load checkbox; clicking the card
+    // body no longer selects (loading must never imply selection).
+    await page.locator(`[data-action="inspect-model"][data-model-id="${modelId}"]`).click();
     await waitForText(page, '[data-role="selection-title"]', title, timeoutMs);
     await waitForDetail(page, 'Engine selected', entityId, timeoutMs);
     assert(
@@ -437,6 +654,117 @@ async function exerciseModelControl(
     );
 }
 
+/**
+ * The snapshot-owned timeline in seconds. The visible `cutscene-time` text is
+ * floored to whole seconds, so the seek input's valueAsNumber is the precise UI
+ * clock exposed by the dashboard (still snapshot data; the UI never advances it).
+ */
+async function readCutsceneSeconds(page: Page): Promise<number> {
+    return page.evaluate(() => {
+        const input = document.querySelector<HTMLInputElement>('[data-role="cutscene-seek"]');
+        return input?.valueAsNumber ?? Number.NaN;
+    });
+}
+
+/**
+ * Atomically read the selection transport's precise clock and mm:ss text. Scoping
+ * to `[data-role="cutscene-transport"]` removes any ambiguity if the independent
+ * active-foreign strip briefly shares the document; the two values come from one
+ * snapshot render, so their agreement is itself an assertion.
+ */
+async function readCutsceneUiClock(page: Page): Promise<{ seconds: number; text: string }> {
+    return page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>('[data-role="cutscene-transport"]');
+        const input = root?.querySelector<HTMLInputElement>('[data-role="cutscene-seek"]');
+        const text = root?.querySelector('[data-role="cutscene-time"]')?.textContent ?? '';
+        return { seconds: input?.valueAsNumber ?? Number.NaN, text };
+    });
+}
+
+async function waitForCutsceneSeconds(
+    page: Page,
+    minimum: number,
+    maximum: number,
+    timeoutMs: number
+): Promise<number> {
+    try {
+        await page.waitForFunction(
+            ({ low, high }) => {
+                const input = document.querySelector<HTMLInputElement>('[data-role="cutscene-seek"]');
+                const value = input?.valueAsNumber ?? Number.NaN;
+                return Number.isFinite(value) && value >= low && value <= high;
+            },
+            { low: minimum, high: maximum },
+            { timeout: timeoutMs, polling: 100 }
+        );
+        return readCutsceneSeconds(page);
+    } catch {
+        throw new Error(
+            `Cutscene time never reached [${minimum}, ${maximum}] (actual: ${await readCutsceneSeconds(page)})`
+        );
+    }
+}
+
+async function waitForSnapshotCutscene(
+    page: Page,
+    pattern: RegExp,
+    timeoutMs: number
+): Promise<string> {
+    try {
+        await page.waitForFunction(
+            (source) => {
+                const rows = [...document.querySelectorAll('[data-role="scene-details"] .detail-row')];
+                const row = rows.find((entry) => entry.querySelector('dt')?.textContent === 'Snapshot cutscene');
+                const text = row?.querySelector('dd')?.textContent ?? '';
+                return new RegExp(source).test(text);
+            },
+            pattern.source,
+            { timeout: timeoutMs, polling: 100 }
+        );
+    } catch {
+        const actual = await readDetail(page, 'Snapshot cutscene');
+        throw new Error(`Snapshot cutscene never matched ${pattern} (actual: ${actual ?? '<missing>'})`);
+    }
+    const actual = await readDetail(page, 'Snapshot cutscene');
+    assert(actual !== null && pattern.test(actual), `Snapshot cutscene changed after wait: ${actual ?? '<missing>'}`);
+    return actual;
+}
+
+/**
+ * Move the real range input and fire the same `input` event a pointer/keyboard
+ * seek emits. No wasm method is called directly, so the browser acceptance also
+ * covers the dashboard's seek wiring. The UI's dedupe ignores the second change
+ * event for the same value.
+ */
+async function seekCutscene(page: Page, seconds: number): Promise<void> {
+    await page.locator('[data-role="cutscene-seek"]').evaluate((node, value) => {
+        const input = node as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, seconds);
+}
+
+async function readCutsceneBadges(page: Page): Promise<string[]> {
+    return page.$$eval('[data-role="state-badges"] .state-badge', (nodes) =>
+        nodes.map((node) => node.textContent?.trim() ?? '')
+    );
+}
+
+/** Assert per-model live card counts exactly, not just the aggregate total. */
+function assertCardMetrics(cards: readonly CatalogCard[], modelId: string, vertices: number, triangles: number): void {
+    const card = cards.find((entry) => entry.modelId === modelId);
+    assert(card !== undefined, `Missing catalog card for ${modelId}: ${JSON.stringify(cards)}`);
+    assert(
+        parseVertexCount(card.metrics) === vertices,
+        `${modelId} vertices ${parseVertexCount(card.metrics)} != ${vertices} (${card.metrics})`
+    );
+    assert(
+        parseTriangleCount(card.metrics) === triangles,
+        `${modelId} triangles ${parseTriangleCount(card.metrics)} != ${triangles} (${card.metrics})`
+    );
+}
+
 async function main(): Promise<void> {
     const options = parseOptions(process.argv.slice(2));
     mkdirSync(tempDir, { recursive: true });
@@ -449,6 +777,9 @@ async function main(): Promise<void> {
     const consoleErrors: string[] = [];
     const consoleWarnings: string[] = [];
     const wasmResponses: { url: string; status: number; contentType: string }[] = [];
+    const failedResponses: string[] = [];
+    const externalRequests: string[] = [];
+    const failedRequests: string[] = [];
     let screenshotTaken = false;
 
     // A wedged browser/preview must not hang the process forever. This is a last
@@ -497,13 +828,22 @@ async function main(): Promise<void> {
         });
         page.on('response', (response) => {
             const url = response.url();
+            const status = response.status();
+            // The dashboard has no external CDN/network dependency: every fetch
+            // must be same-origin. Any cross-origin request or HTTP >=400 is a
+            // hard failure at the end, including a missing model/wasm bundle.
+            if (new URL(url).origin !== new URL(baseUrl).origin) externalRequests.push(url);
+            if (status >= 400) failedResponses.push(`${status} ${url}`);
             if (url.includes('/pkg/cinematic_engine')) {
                 wasmResponses.push({
                     url,
-                    status: response.status(),
+                    status,
                     contentType: response.headers()['content-type'] ?? ''
                 });
             }
+        });
+        page.on('requestfailed', (request) => {
+            failedRequests.push(`${request.failure()?.errorText ?? 'failed'} ${request.url()}`);
         });
 
         await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: options.timeoutMs });
@@ -544,32 +884,285 @@ async function main(): Promise<void> {
             'Header still shows source estimates instead of live engine triangle counts'
         );
 
-        const cards = await readCatalogCards(page);
-        const shape = cards.map(({ modelId, title }) => ({ modelId, title }));
+        // Startup proof: exactly the first sorted source is loaded; the other four
+        // remain visible as unloaded sources with honest source estimates. The
+        // default totals must stay exactly the legacy Relay Spire counts.
+        const startupCards = await readCatalogCards(page);
+        const shape = startupCards.map(({ modelId, title }) => ({ modelId, title }));
         assert(
             JSON.stringify(shape) === JSON.stringify(EXPECTED_CATALOG.map(({ modelId, title }) => ({ modelId, title }))),
             `Catalog mismatch: ${JSON.stringify(shape)}`
         );
         assert(
-            cards.every((card) => card.state === 'loaded'),
-            `Not every model reported a live loaded state: ${JSON.stringify(cards)}`
+            startupCards.length === EXPECTED_CATALOG.length,
+            `Expected ${EXPECTED_CATALOG.length} source rows, got ${startupCards.length}`
         );
-        const totalVertices = cards.reduce((total, card) => total + parseVertexCount(card.metrics), 0);
+        const loadedAtStartup = startupCards.filter((card) => card.state === 'loaded');
         assert(
-            totalVertices === EXPECTED_TOTAL_VERTICES,
-            `Rendered vertex total ${totalVertices} != expected ${EXPECTED_TOTAL_VERTICES} (${JSON.stringify(cards)})`
+            loadedAtStartup.length === 1 && loadedAtStartup[0]?.modelId === DEFAULT_LOADED_MODEL.modelId,
+            `Startup must load exactly ${DEFAULT_LOADED_MODEL.modelId}: ${JSON.stringify(startupCards)}`
         );
-        const triangleText = (await readText(page, '[data-role="header-triangles"]')) ?? '';
-        const triangleCount = Number(triangleText.replaceAll(',', ''));
-        assert(Number.isFinite(triangleCount) && triangleCount > 0, `Header triangles is not a positive count: ${triangleText}`);
-        console.log(`[smoke] live catalog: ${cards.length} models, ${totalVertices} vertices, ${triangleCount} triangles`);
+        assert(loadedAtStartup[0]?.checked === true, 'Default loaded source checkbox is not checked');
+        assertCardMetrics(
+            startupCards,
+            DEFAULT_LOADED_MODEL.modelId,
+            EXPECTED_DEFAULT_VERTICES,
+            EXPECTED_DEFAULT_TRIANGLES
+        );
+        for (const card of startupCards.slice(1)) {
+            assert(
+                card.state === 'unloaded' && card.checked === false,
+                `Offscreen source was eagerly loaded or hidden: ${JSON.stringify(card)}`
+            );
+            assert(
+                card.metrics?.includes('source est.') === true,
+                `Unloaded source lacks an explicit source-estimate metric: ${JSON.stringify(card)}`
+            );
+        }
+        const startupTriangleText = (await readText(page, '[data-role="header-triangles"]')) ?? '';
+        const startupTriangles = Number(startupTriangleText.replaceAll(',', ''));
+        assert(
+            startupTriangles === EXPECTED_DEFAULT_TRIANGLES,
+            `Header triangles ${startupTriangleText} != default ${EXPECTED_DEFAULT_TRIANGLES}`
+        );
+        assert(
+            (await page.locator('.catalog-item[data-model-id] [data-role="catalog-film-badge"]').count()) === 1,
+            'Exactly Tidebreak Cove must carry the sidebar FILM badge at startup'
+        );
+        console.log(
+            `[smoke] startup default ${DEFAULT_LOADED_MODEL.entityId}: ${EXPECTED_DEFAULT_VERTICES} vertices, ` +
+                `${startupTriangles} triangles, ${startupCards.length - loadedAtStartup.length} unloaded sources`
+        );
+
+        // ---------- Non-default film source: inspect, exact delta, unload ----------
+        // Tidebreak is not the startup default. Inspecting the unloaded source must
+        // work locally (raw JSON/source metrics/cutscene metadata) while all engine
+        // actions whose target is not loaded stay disabled.
+        await page
+            .locator(`[data-action="inspect-model"][data-model-id="${TIDEBREAK_MODEL.modelId}"]`)
+            .click();
+        await waitForText(page, '[data-role="selection-title"]', TIDEBREAK_MODEL.title, options.timeoutMs);
+        await waitForDetail(page, 'Source path', 'landscapes/tidebreak-cove.json', options.timeoutMs);
+        await waitForDetail(page, 'Cutscene', TIDEBREAK_CUTSCENE_NAME, options.timeoutMs);
+        await waitForDetail(page, 'Cutscene ID', TIDEBREAK_CUTSCENE_ID, options.timeoutMs);
+        await waitForDetail(page, 'Cutscene duration', '00:22 · one-shot', options.timeoutMs);
+        await waitForDetail(page, 'Cutscene keys', '5 camera · 0 tracks', options.timeoutMs);
+        assert(
+            await page.locator('[data-action="take-control"]').isDisabled(),
+            'Take control enabled for an inspected but unloaded Tidebreak source'
+        );
+        assert(
+            await page.locator('[data-action="cutscene-play"]').isDisabled(),
+            'Play enabled for an unloaded Tidebreak source'
+        );
+        assert(
+            (await readText(page, '[data-role="cutscene-title"]')) === TIDEBREAK_CUTSCENE_NAME,
+            'Selected film transport does not expose the authored cutscene title before load'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-loop"]').isHidden(),
+            'Non-loop Tidebreak transport showed the LOOP tag'
+        );
+
+        // Checkbox load of the non-default source. The live card metrics are the
+        // exact generated counts and the header must move by exactly that delta.
+        await toggleModel(page, TIDEBREAK_MODEL.modelId, true, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', '2 / 5', options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', '5 sources · 2 / 5 loaded', options.timeoutMs);
+        const tidebreakLoadedCards = await readCatalogCards(page);
+        assertCardMetrics(
+            tidebreakLoadedCards,
+            TIDEBREAK_MODEL.modelId,
+            TIDEBREAK_MODEL.vertices,
+            TIDEBREAK_MODEL.triangles
+        );
+        assertCardMetrics(
+            tidebreakLoadedCards,
+            DEFAULT_LOADED_MODEL.modelId,
+            EXPECTED_DEFAULT_VERTICES,
+            EXPECTED_DEFAULT_TRIANGLES
+        );
+        const tidebreakLoadedVertices = tidebreakLoadedCards.reduce(
+            (total, card) => total + parseVertexCount(card.metrics),
+            0
+        );
+        assert(
+            tidebreakLoadedVertices === EXPECTED_DEFAULT_VERTICES + TIDEBREAK_MODEL.vertices,
+            `Relay + Tidebreak vertices ${tidebreakLoadedVertices} != ${EXPECTED_DEFAULT_VERTICES + TIDEBREAK_MODEL.vertices}`
+        );
+        const tidebreakTriangleText = (await readText(page, '[data-role="header-triangles"]')) ?? '';
+        const tidebreakTriangles = Number(tidebreakTriangleText.replaceAll(',', ''));
+        assert(
+            tidebreakTriangles === EXPECTED_DEFAULT_TRIANGLES + TIDEBREAK_MODEL.triangles,
+            `Relay + Tidebreak triangles ${tidebreakTriangles} != ${EXPECTED_DEFAULT_TRIANGLES + TIDEBREAK_MODEL.triangles}`
+        );
+        assert(
+            await page
+                .locator(
+                    `.catalog-item[data-model-id="${TIDEBREAK_MODEL.modelId}"] [data-role="catalog-film-badge"]`
+                )
+                .isVisible(),
+            'Tidebreak card did not expose its FILM badge after load'
+        );
+        assert(
+            (await page.locator(`[data-action="cutscene-play"]`).isEnabled()) === true,
+            'Play stayed disabled for the loaded Tidebreak film'
+        );
+        console.log(
+            `[smoke] Tidebreak loaded: +${TIDEBREAK_MODEL.vertices} verts / ` +
+                `+${TIDEBREAK_MODEL.triangles} tris (header ${tidebreakLoadedVertices} verts, ` +
+                `${tidebreakTriangles} tris)`
+        );
+
+        // Remove the non-default source again. Every other row must stay exactly
+        // as it was (only Relay loaded) and the aggregate metrics must fall back.
+        await toggleModel(page, TIDEBREAK_MODEL.modelId, false, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-triangles"]', '1,888', options.timeoutMs);
+        const afterTidebreakUnload = await readCatalogCards(page);
+        assert(
+            afterTidebreakUnload.filter((card) => card.state === 'loaded').map((card) => card.modelId).join(',') ===
+                DEFAULT_LOADED_MODEL.modelId,
+            `Tidebreak unload disturbed other source rows: ${JSON.stringify(afterTidebreakUnload)}`
+        );
+        assertCardMetrics(
+            afterTidebreakUnload,
+            DEFAULT_LOADED_MODEL.modelId,
+            EXPECTED_DEFAULT_VERTICES,
+            EXPECTED_DEFAULT_TRIANGLES
+        );
+        console.log('[smoke] Tidebreak unloaded: only Relay Spire remains checked/loaded');
+
+        // Toggle the default OFF: the scene may legitimately be empty, but the
+        // engine/canvas stay live (not degraded) and all source rows remain.
+        await toggleModel(page, DEFAULT_LOADED_MODEL.modelId, false, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_EMPTY_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EMPTY_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-triangles"]', '0', options.timeoutMs);
+        const emptyCards = await readCatalogCards(page);
+        assert(
+            emptyCards.length === EXPECTED_CATALOG.length &&
+                emptyCards.every((card) => card.state === 'unloaded' && card.checked === false),
+            `Clear-all did not leave every source visible/unloaded: ${JSON.stringify(emptyCards)}`
+        );
+        assert(
+            (await page.locator('.cinematic-app').getAttribute('data-engine')) === 'live',
+            'Engine left live mode when the last model was unloaded'
+        );
+        assert(
+            (await page.locator('[data-role="runtime-status"]').getAttribute('data-status')) === 'ready',
+            'Engine degraded after clear-all instead of keeping an empty ready scene'
+        );
+        assert(
+            await page.locator('[data-role="engine-fallback"]').isHidden(),
+            'Static fallback appeared after clear-all'
+        );
+        const emptyCanvas = await page.evaluate(() => {
+            const canvas = document.querySelector<HTMLCanvasElement>('#cinematic-canvas');
+            const bounds = canvas?.getBoundingClientRect();
+            return { width: bounds?.width ?? 0, height: bounds?.height ?? 0, contextLost: canvas?.getContext('webgl2')?.isContextLost() ?? true };
+        });
+        assert(
+            emptyCanvas.width > 0 && emptyCanvas.height > 0 && !emptyCanvas.contextLost,
+            `Canvas stopped being live after clear-all: ${JSON.stringify(emptyCanvas)}`
+        );
+        assert(
+            await page.locator('[data-action="take-control"]').isDisabled(),
+            'Take control enabled without a selection after clear-all'
+        );
+        assert(
+            (await readText(page, '[data-role="selection-title"]'))?.trim() === 'No asset selected',
+            'Clear-all left a stale selection'
+        );
+        console.log('[smoke] clear-all: 0 / 5 loaded, canvas and engine still live');
+
+        // Re-load ALL five sources through the sidebar toggles. This proves the
+        // controls load any source (not just the startup default) and that the app
+        // never lost the sources when the scene was empty.
+        for (const entry of EXPECTED_CATALOG) {
+            await toggleModel(page, entry.modelId, true, options.timeoutMs);
+        }
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
+        const allCards = await readCatalogCards(page);
+        assert(
+            allCards.every((card) => card.state === 'loaded' && card.checked === true),
+            `Not every source loaded from its checkbox: ${JSON.stringify(allCards)}`
+        );
+        const allVertexTotal = allCards.reduce((total, card) => total + parseVertexCount(card.metrics), 0);
+        assert(
+            allVertexTotal === EXPECTED_TOTAL_VERTICES,
+            `Rendered vertex total ${allVertexTotal} != expected ${EXPECTED_TOTAL_VERTICES} (${JSON.stringify(allCards)})`
+        );
+        const allCardTriangles = allCards.reduce(
+            (total, card) => total + parseTriangleCount(card.metrics),
+            0
+        );
+        assert(
+            allCardTriangles === EXPECTED_TOTAL_TRIANGLES,
+            `Rendered triangle total ${allCardTriangles} != expected ${EXPECTED_TOTAL_TRIANGLES} (${JSON.stringify(allCards)})`
+        );
+        // Per-source counts, not just the aggregate: catches a correct total built
+        // from compensating per-model generator regressions.
+        for (const entry of EXPECTED_CATALOG) {
+            assertCardMetrics(allCards, entry.modelId, entry.vertices, entry.triangles);
+        }
+        const allTriangleText = (await readText(page, '[data-role="header-triangles"]')) ?? '';
+        const allTriangles = Number(allTriangleText.replaceAll(',', ''));
+        assert(
+            allTriangles === EXPECTED_TOTAL_TRIANGLES,
+            `Header triangles ${allTriangles} != expected ${EXPECTED_TOTAL_TRIANGLES} with all sources loaded`
+        );
+        console.log(
+            `[smoke] toggled all: ${allCards.length} sources, ${allVertexTotal} vertices, ${allTriangles} triangles`
+        );
+        // Explicit legacy-scene invariant: the original four totals did not move
+        // when the fifth beach source was added.
+        const legacyFour = EXPECTED_CATALOG.filter((entry) => entry.modelId !== TIDEBREAK_MODEL.modelId);
+        assert(
+            legacyFour.reduce((total, entry) => total + entry.vertices, 0) === EXPECTED_FOUR_MODEL_VERTICES &&
+                legacyFour.reduce((total, entry) => total + entry.triangles, 0) === EXPECTED_FOUR_MODEL_TRIANGLES,
+            'Legacy four-model totals changed while adding Tidebreak Cove'
+        );
+
+        // Every loaded source must be individually inspectable and controllable
+        // through the live snapshot (the original four plus the new beach). This
+        // also ensures the added film source did not reserve/replace a target.
+        for (const entry of EXPECTED_CATALOG) {
+            await selectModel(page, entry.modelId, entry.title, entry.entityId, options.timeoutMs);
+        }
+        console.log(`[smoke] inspected/controllable: ${EXPECTED_CATALOG.map((entry) => entry.entityId).join(', ')}`);
+
+        // Unload + reload one source: a duplicate load would throw inside the
+        // dashboard (visible as an error card/page error), so totals must return.
+        const reloadedEntry = EXPECTED_CATALOG[3];
+        await toggleModel(page, reloadedEntry.modelId, false, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', '4 / 5', options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', '5 sources · 4 / 5 loaded', options.timeoutMs);
+        await toggleModel(page, reloadedEntry.modelId, true, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
+        const afterReload = await readCatalogCards(page);
+        assert(
+            afterReload.reduce((total, card) => total + parseVertexCount(card.metrics), 0) ===
+                EXPECTED_TOTAL_VERTICES,
+            `Reload of ${reloadedEntry.modelId} changed the all-model vertex total: ${JSON.stringify(afterReload)}`
+        );
+        console.log(`[smoke] unload/reload ${reloadedEntry.entityId} kept ${EXPECTED_TOTAL_VERTICES} vertices`);
 
         await measureCanvasRenderer(page);
 
-        // First model: select + take control, then exercise all camera modes.
-        const first = EXPECTED_CATALOG[0];
-        const second = EXPECTED_CATALOG[3];
-        await exerciseModelControl(page, first.modelId, first.title, first.entityId, options.timeoutMs);
+        // Controlled-model exercise: Sun Skiff moves through the real wasm
+        // set_movement export and all camera modes.
+        const controlledModel = EXPECTED_CATALOG[4];
+        await exerciseModelControl(
+            page,
+            controlledModel.modelId,
+            controlledModel.title,
+            controlledModel.entityId,
+            options.timeoutMs
+        );
 
         // Normal user flow: Take Control leaves the button focused; the dashboard
         // feeds WASD through the real wasm set_movement export, so movement must
@@ -645,20 +1238,623 @@ async function main(): Promise<void> {
         await waitForText(page, '[data-role="stage-mode"]', 'ORBIT', options.timeoutMs);
         await waitForDetail(page, 'Snapshot camera', 'ORBIT', options.timeoutMs);
 
-        // Second model: release, select, take control. This proves selection and
-        // possession are not stuck to the first entity and all four models loaded.
+        // Unload the CONTROLLED model from its sidebar checkbox instead of pressing
+        // Release. The snapshot must clear control/selection, held input must be
+        // released, and the remaining four loaded roots stay nonzero.
+        await toggleModel(page, controlledModel.modelId, false, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', '4 / 5', options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', '5 sources · 4 / 5 loaded', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForText(page, '[data-role="selection-title"]', 'No asset selected', options.timeoutMs);
+        await waitForDetail(page, 'Engine controlled', '—', options.timeoutMs);
+        await waitForDetail(page, 'Engine selected', '—', options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '4', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '4', options.timeoutMs);
+        const remainingCards = await readCatalogCards(page);
+        const remainingLoaded = remainingCards.filter((card) => card.state === 'loaded');
+        const remainingVertices = remainingLoaded.reduce(
+            (total, card) => total + parseVertexCount(card.metrics),
+            0
+        );
+        const expectedRemainingVertices = EXPECTED_TOTAL_VERTICES - controlledModel.vertices;
+        assert(
+            remainingCards.length === EXPECTED_CATALOG.length &&
+                remainingCards.find((card) => card.modelId === controlledModel.modelId)?.state ===
+                    'unloaded',
+            `Unloaded controlled row disappeared instead of becoming an unloaded source: ${JSON.stringify(remainingCards)}`
+        );
+        assert(
+            remainingLoaded.length === 4 && remainingVertices === expectedRemainingVertices,
+            `Remaining loaded roots ${remainingVertices} != ${expectedRemainingVertices}: ${JSON.stringify(remainingCards)}`
+        );
+        // No stuck input: with the native canvas focused, holding W after control
+        // ended must not re-enter DIRECT or move a removed root; page/console errors
+        // are classified at the end.
+        await page.locator('#cinematic-canvas').click({ position: { x: 200, y: 200 } });
+        await page.keyboard.down('w');
+        await page.waitForTimeout(800);
+        await page.keyboard.up('w');
+        await page.waitForTimeout(400);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        assert(
+            (await readText(page, '[data-role="selection-title"]'))?.trim() === 'No asset selected',
+            'Post-unload W press selected a removed source'
+        );
+        assert(
+            (await readDetail(page, 'Entity position')) === null,
+            'Post-unload UI still renders a controlled entity position'
+        );
+        assert(
+            (await readDetail(page, 'Engine controlled')) === '—',
+            'Post-unload UI still reports an engine-controlled root'
+        );
+        console.log(
+            `[smoke] unloaded controlled ${controlledModel.entityId}: 4 models, ${remainingVertices} vertices, OBSERVE, no stuck input`
+        );
+
+        // Reload Sun Skiff so the cutscene phase runs with the full five-source
+        // scene; the authored cutscene camera is world-space and must coexist with
+        // every loaded root.
+        await toggleModel(page, controlledModel.modelId, true, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '5', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '5', options.timeoutMs);
+
+        // ---------- Tidebreak Arrival: real wasm cutscene transport ----------
+        // Inspect the loaded film source. The selection transport owns Play and
+        // renders entirely from the authored JSON + Rust snapshot.
+        await selectModel(
+            page,
+            TIDEBREAK_MODEL.modelId,
+            TIDEBREAK_MODEL.title,
+            TIDEBREAK_MODEL.entityId,
+            options.timeoutMs
+        );
+        await waitForText(page, '[data-role="cutscene-title"]', TIDEBREAK_CUTSCENE_NAME, options.timeoutMs);
+        await waitForDetail(page, 'Cutscene duration', '00:22 · one-shot', options.timeoutMs);
+        await waitForDetail(page, 'Cutscene keys', '5 camera · 0 tracks', options.timeoutMs);
+        assert(
+            (await page.locator('[data-role="cutscene-seek"]').getAttribute('max')) === '22',
+            'Timeline range max does not report the authored 22s duration'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-loop"]').isHidden(),
+            'Non-loop Tidebreak transport showed the LOOP tag before play'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-targets"]').isHidden(),
+            'Tidebreak transport invented unresolved targets for a trackless clip'
+        );
+        assert(
+            await page.locator('[data-action="cutscene-play"]').isEnabled(),
+            'Play stayed disabled for the loaded/selected Tidebreak film'
+        );
+        const prePlayBadges = await readCutsceneBadges(page);
+        assert(
+            JSON.stringify(prePlayBadges) === JSON.stringify(['LIVE', 'ORBIT', 'OBSERVE', 'FILM', 'ONE-SHOT']),
+            `Pre-play film badges wrong: ${JSON.stringify(prePlayBadges)}`
+        );
+
+        await page.locator('[data-action="cutscene-play"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'CUTSCENE', options.timeoutMs);
+        await waitForText(page, '[data-role="cutscene-title"]', TIDEBREAK_CUTSCENE_NAME, options.timeoutMs);
+        await waitForSnapshotCutscene(page, /Tidebreak Arrival · playing · /, options.timeoutMs);
+        // Wait until the same snapshot render has both the precise clock >1s and
+        // the floored 00:01 display in the selection transport; reading them
+        // atomically avoids a DOM/update race between separate reads.
+        try {
+            await page.waitForFunction(
+                () => {
+                    const root = document.querySelector<HTMLElement>('[data-role="cutscene-transport"]');
+                    const input = root?.querySelector<HTMLInputElement>('[data-role="cutscene-seek"]');
+                    const text = root?.querySelector('[data-role="cutscene-time"]')?.textContent;
+                    const seconds = input?.valueAsNumber ?? Number.NaN;
+                    return Number.isFinite(seconds) && seconds >= 1 && seconds < 2 && text === '00:01 / 00:22';
+                },
+                undefined,
+                { timeout: options.timeoutMs, polling: 100 }
+            );
+        } catch {
+            const actual = await readCutsceneUiClock(page);
+            throw new Error(`Live cutscene clock/display never agreed around 1s: ${JSON.stringify(actual)}`);
+        }
+        const earlyClock = await readCutsceneUiClock(page);
+        const earlyCutsceneSeconds = earlyClock.seconds;
+        const playingTimeText = earlyClock.text;
+        assert(
+            earlyCutsceneSeconds >= 1 && earlyCutsceneSeconds < 2 && playingTimeText === '00:01 / 00:22',
+            `Live cutscene clock/display disagreement: ${JSON.stringify(earlyClock)}`
+        );
+        await page.waitForTimeout(750);
+        const laterCutsceneSeconds = await waitForCutsceneSeconds(
+            page,
+            earlyCutsceneSeconds + 0.25,
+            TIDEBREAK_CUTSCENE_DURATION,
+            options.timeoutMs
+        );
+        assert(
+            laterCutsceneSeconds <= TIDEBREAK_CUTSCENE_DURATION,
+            `Cutscene clock exceeded its authored duration: ${laterCutsceneSeconds}`
+        );
+        const playingBadges = await readCutsceneBadges(page);
+        assert(
+            JSON.stringify(playingBadges) === JSON.stringify(['LIVE', 'ORBIT', 'CUTSCENE', 'FILM', 'ONE-SHOT']),
+            `Playing film badges wrong: ${JSON.stringify(playingBadges)}`
+        );
+        console.log(
+            `[smoke] cutscene playing ${TIDEBREAK_CUTSCENE_ID}: ${earlyCutsceneSeconds.toFixed(2)}s -> ` +
+                `${laterCutsceneSeconds.toFixed(2)}s, stage CUTSCENE`
+        );
+
+        // Pause freezes the keyed timeline and releases camera authority. Ambient
+        // ocean motion is renderer-world-time driven and intentionally keeps going.
+        await page.locator('[data-action="cutscene-pause"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'paused', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForSnapshotCutscene(page, /Tidebreak Arrival · paused · /, options.timeoutMs);
+        const pausedAt = await readCutsceneSeconds(page);
+        assert(
+            pausedAt >= 0.5 && pausedAt <= TIDEBREAK_CUTSCENE_DURATION,
+            `Paused timeline escaped the authored window: ${pausedAt}`
+        );
+        await page.waitForTimeout(520);
+        const pausedStill = await readCutsceneSeconds(page);
+        assert(pausedStill === pausedAt, `Paused cutscene clock moved ${pausedAt} -> ${pausedStill}`);
+        assert(
+            await page.locator('[data-action="cutscene-resume"]').isEnabled(),
+            'Resume stayed disabled while paused without direct control'
+        );
+        assert(
+            await page.locator('[data-action="cutscene-pause"]').count() === 0,
+            'Pause action remained in the DOM while the timeline was paused'
+        );
+
+        // Pixel-level ambient-water proof while the camera timeline is frozen: the
+        // two frames are captured from the real canvas with only the HUD hidden.
+        const pauseFrameA = await captureCanvasPng(page);
+        await page.waitForTimeout(900);
+        const pausedAfterFrames = await readCutsceneSeconds(page);
+        assert(
+            pausedAfterFrames === pausedAt,
+            `Paused clock moved during wave capture ${pausedAt} -> ${pausedAfterFrames}`
+        );
+        const pauseFrameB = await captureCanvasPng(page);
+        const pauseWaveDiff = await comparePng(page, pauseFrameA, pauseFrameB);
+        console.log(
+            `[smoke] paused-water diff: ${pauseWaveDiff.changedPixels} changed / ` +
+                `${pauseWaveDiff.strongPixels} strong of ${pauseWaveDiff.totalPixels} px`
+        );
+        assert(
+            pauseWaveDiff.changedPixels >= 500,
+            `Paused ocean produced too few changed pixels (${pauseWaveDiff.changedPixels}); ` +
+                'timeline may be frozen together with the water'
+        );
+        writePng(waveAPath, pauseFrameA);
+        writePng(waveBPath, pauseFrameB);
+
+        // Resume: the same paused clock must advance again.
+        const resumeFrom = await readCutsceneSeconds(page);
+        await page.locator('[data-action="cutscene-resume"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'CUTSCENE', options.timeoutMs);
+        const resumeTo = await waitForCutsceneSeconds(
+            page,
+            resumeFrom + 0.2,
+            TIDEBREAK_CUTSCENE_DURATION,
+            options.timeoutMs
+        );
+        assert(resumeTo > resumeFrom, `Resume did not advance the cutscene clock (${resumeFrom} -> ${resumeTo})`);
+        console.log(`[smoke] cutscene resumed ${resumeFrom.toFixed(2)}s -> ${resumeTo.toFixed(2)}s`);
+
+        // Slider seek routes through the dashboard handler and the real wasm
+        // seek_cutscene; the visible mm:ss and range value must agree around 6s.
+        await seekCutscene(page, 6);
+        const soughtSeconds = await waitForCutsceneSeconds(page, 5.95, 6.75, options.timeoutMs);
+        const soughtTimeText = (await readText(page, '[data-role="cutscene-time"]')) ?? '';
+        assert(
+            soughtTimeText === '00:06 / 00:22',
+            `Seek to 6.0s did not render 00:06 / 00:22 (${soughtSeconds.toFixed(3)}s, ${soughtTimeText})`
+        );
+        assert(
+            await page.locator('[data-role="cutscene-loop"]').isHidden(),
+            'Non-loop timeline exposed a LOOP tag after seek'
+        );
+        console.log(`[smoke] cutscene seek settled at ${soughtSeconds.toFixed(3)}s, display ${soughtTimeText}`);
+
+        // Repeat seek regression: once playback advances past a previous seek, the
+        // same numeric second must be seekable again (the old permanent latch blocked
+        // scrubbing backward). Wait until the live clock is clearly past 6.2s, then
+        // seek back to exactly 6.0 and require the engine to land there.
+        const advancedPastSeek = await waitForCutsceneSeconds(
+            page,
+            6.2,
+            TIDEBREAK_CUTSCENE_DURATION,
+            options.timeoutMs
+        );
+        assert(advancedPastSeek > 6.2, `Clock did not advance past the first seek: ${advancedPastSeek}`);
+        await seekCutscene(page, 6);
+        const repeatedSeekSeconds = await waitForCutsceneSeconds(page, 5.95, 6.15, options.timeoutMs);
+        console.log(
+            `[smoke] repeat seek 6.0 after advancing to ${advancedPastSeek.toFixed(2)}s -> ` +
+                `${repeatedSeekSeconds.toFixed(3)}s`
+        );
+
+        // Possession always wins: take-control of the selected beach while its
+        // cutscene is playing must pause the timeline and drop camera authority to
+        // DIRECT. Release must not auto-resume; Resume explains itself and unlocks.
+        await page.locator('[data-action="take-control"]').click();
+        await waitForDetail(page, 'Engine controlled', TIDEBREAK_MODEL.entityId, options.timeoutMs);
+        await waitForText(page, '[data-role="cutscene-status"]', 'paused', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'DIRECT', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-mode"]', 'CHASE', options.timeoutMs);
+        await waitForSnapshotCutscene(page, /Tidebreak Arrival · paused · /, options.timeoutMs);
+        const controlledAt = await readCutsceneSeconds(page);
+        await page.waitForTimeout(450);
+        assert(
+            (await readCutsceneSeconds(page)) === controlledAt,
+            'Taking control did not freeze the cutscene timeline'
+        );
+        const controlledResume = page.locator('[data-action="cutscene-resume"]');
+        assert(await controlledResume.isVisible(), 'Resume action disappeared while paused under control');
+        assert(await controlledResume.isDisabled(), 'Resume stayed enabled while an entity was controlled');
+        assert(
+            (await controlledResume.getAttribute('title')) === 'Release control before resuming playback',
+            'Controlled Resume does not explain the lock'
+        );
+        const controlledPlay = page.locator('[data-action="cutscene-play"]');
+        assert(await controlledPlay.isDisabled(), 'Play stayed enabled while an entity was controlled');
+        assert(
+            (await controlledPlay.getAttribute('title')) === 'Release control before playing a cutscene',
+            'Controlled Play does not explain the lock'
+        );
+        const controlledBadges = await readCutsceneBadges(page);
+        assert(
+            JSON.stringify(controlledBadges) === JSON.stringify(['LIVE', 'CHASE', 'DIRECT', 'FILM', 'ONE-SHOT']),
+            `Controlled film badges wrong: ${JSON.stringify(controlledBadges)}`
+        );
+        console.log(`[smoke] take-control paused cutscene at ${controlledAt.toFixed(2)}s, stage DIRECT`);
+
         await page.locator('[data-action="release"]').click();
         await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
         await waitForDetail(page, 'Engine controlled', '—', options.timeoutMs);
-        await exerciseModelControl(page, second.modelId, second.title, second.entityId, options.timeoutMs);
+        await waitForText(page, '[data-role="cutscene-status"]', 'paused', options.timeoutMs);
+        const releasedAt = await readCutsceneSeconds(page);
+        assert(releasedAt === controlledAt, `Release changed the frozen cutscene time (${controlledAt} -> ${releasedAt})`);
+        assert(
+            await page.locator('[data-action="cutscene-resume"]').isEnabled(),
+            'Resume did not unlock after releasing control (auto-resume must not happen, but Resume must work)'
+        );
+        assert(
+            (await page.locator('[data-action="cutscene-resume"]').getAttribute('title')) === 'Resume cutscene',
+            'Unlocked Resume does not explain the explicit resume action'
+        );
+        assert(
+            (await page.locator('[data-action="cutscene-play"]').isEnabled()),
+            'Play stayed locked after releasing control'
+        );
+        assert(
+            (await readText(page, '[data-role="cutscene-hint"]')) === 'Taking control pauses playback',
+            'Transport does not explain that taking control pauses playback'
+        );
+        await page.waitForTimeout(400);
+        assert(
+            (await readCutsceneSeconds(page)) === releasedAt,
+            'Cutscene auto-resumed after release instead of staying paused'
+        );
+        console.log(`[smoke] release stayed paused at ${releasedAt.toFixed(2)}s, stage OBSERVE, Resume enabled`);
+
+        // Stop-while-controlled regression: possession owns the camera. Re-take the
+        // beach, press Stop, and require the timeline to clear while DIRECT/CHASE,
+        // the controlled/selected id, and live actor movement all survive. The old
+        // behavior restored the pre-play ORBIT camera here despite control.
+        await page.locator('[data-action="take-control"]').click();
+        await waitForDetail(page, 'Engine controlled', TIDEBREAK_MODEL.entityId, options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'DIRECT', options.timeoutMs);
+        const stopMoveBeforeText = await readDetail(page, 'Entity position');
+        const stopMoveBefore = parseVector(stopMoveBeforeText);
+        assert(stopMoveBefore !== null, `Entity position is not numeric before stop-while-controlled: ${stopMoveBeforeText}`);
+        await page.locator('[data-action="cutscene-stop"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'idle', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'DIRECT', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-mode"]', 'CHASE', options.timeoutMs);
+        await waitForDetail(page, 'Engine controlled', TIDEBREAK_MODEL.entityId, options.timeoutMs);
+        await waitForDetail(page, 'Engine selected', TIDEBREAK_MODEL.entityId, options.timeoutMs);
+        await waitForSnapshotCutscene(page, /^no active clip · idle · 00:00 \/ 00:00$/, options.timeoutMs);
+        assert(
+            await page.locator('[data-role="cutscene-active"]').isHidden(),
+            'Stop-while-controlled left a stale active transport'
+        );
+        await page.keyboard.down('w');
+        await page.waitForTimeout(800);
+        await page.keyboard.up('w');
+        await page.waitForTimeout(500);
+        const stopMoveAfterText = await readDetail(page, 'Entity position');
+        const stopMoveAfter = parseVector(stopMoveAfterText);
+        assert(stopMoveAfter !== null, `Entity position is not numeric after stop-while-controlled movement: ${stopMoveAfterText}`);
+        const stoppedMoved = Math.hypot(
+            stopMoveAfter.x - stopMoveBefore.x,
+            stopMoveAfter.y - stopMoveBefore.y,
+            stopMoveAfter.z - stopMoveBefore.z
+        );
+        assert(
+            stoppedMoved > 0.25,
+            `Controlled actor stopped moving after Stop (${stopMoveBeforeText} -> ${stopMoveAfterText})`
+        );
+        assert(
+            (await page.locator('[data-role="stage-control"]').textContent()) === 'DIRECT',
+            'Stop-while-controlled stole the DIRECT stage without releasing control'
+        );
+        assert(
+            (await readDetail(page, 'Engine controlled')) === TIDEBREAK_MODEL.entityId,
+            'Stop-while-controlled silently released the controlled root'
+        );
+        console.log(
+            `[smoke] stop while controlled kept DIRECT/CHASE and moved ${stopMoveBeforeText} -> ` +
+                `${stopMoveAfterText} (delta ${stoppedMoved.toFixed(2)})`
+        );
+
+        // Releasing after that Stop must stay idle (no deferred pre-play camera or
+        // auto-resume), and Play must be available for the completion phase.
         await page.locator('[data-action="release"]').click();
         await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForDetail(page, 'Engine controlled', '—', options.timeoutMs);
+        await waitForText(page, '[data-role="cutscene-status"]', 'idle', options.timeoutMs);
+        await page.waitForTimeout(400);
+        assert(
+            (await readText(page, '[data-role="cutscene-status"]')) === 'idle',
+            'Cutscene auto-resumed after Stop+release'
+        );
+        assert(
+            (await page.locator('[data-action="cutscene-resume"]').count()) === 0,
+            'A stopped timeline offered Resume after release'
+        );
+        assert(
+            await page.locator('[data-action="cutscene-play"]').isEnabled(),
+            'Play did not unlock after Stop-while-controlled + release'
+        );
+        console.log('[smoke] stop-while-controlled release stayed idle, OBSERVE, Play enabled');
 
-        // Final evidence: full page screenshot with the real rendered scene and the
-        // dashboard UI (not the cropped/overlay-hidden measurement image).
+        // The possession camera persisted through Stop/release by design. Return to
+        // ORBIT explicitly before replaying so this completion phase also preserves
+        // the legacy proof that a normal Stop restores the pre-play ORBIT view.
+        await page.locator('[data-action="view-orbit"]').click();
+        await waitForText(page, '[data-role="stage-mode"]', 'ORBIT', options.timeoutMs);
+        await waitForDetail(page, 'Snapshot camera', 'ORBIT', options.timeoutMs);
+        // Replay and pause so the existing near-end completion/resume assertions run
+        // from the same paused state as before this regression block.
+        await page.locator('[data-action="cutscene-play"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
+        await page.locator('[data-action="cutscene-pause"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'paused', options.timeoutMs);
+
+        // Seek near the end while explicitly not controlling, then resume: the
+        // non-loop timeline must clamp at duration, report Completed, hold time 22
+        // and never wrap. Stop then restores the reserved pre-cutscene orbit view.
+        await seekCutscene(page, TIDEBREAK_CUTSCENE_DURATION - 0.6);
+        const nearEnd = await waitForCutsceneSeconds(
+            page,
+            TIDEBREAK_CUTSCENE_DURATION - 0.7,
+            TIDEBREAK_CUTSCENE_DURATION - 0.5,
+            options.timeoutMs
+        );
+        assert(
+            nearEnd === TIDEBREAK_CUTSCENE_DURATION - 0.6,
+            `Paused seek near the end clamped to an unexpected time: ${nearEnd}`
+        );
+        await page.locator('[data-action="cutscene-resume"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'completed', 3_000);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', 5_000);
+        await waitForSnapshotCutscene(
+            page,
+            /Tidebreak Arrival · completed · 00:22 \/ 00:22/,
+            options.timeoutMs
+        );
+        await waitForCutsceneSeconds(page, TIDEBREAK_CUTSCENE_DURATION, TIDEBREAK_CUTSCENE_DURATION, 5_000);
+        await page.waitForTimeout(600);
+        assert(
+            (await readCutsceneSeconds(page)) === TIDEBREAK_CUTSCENE_DURATION,
+            'Completed non-loop timeline wrapped or advanced past 22s'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-loop"]').isHidden(),
+            'Completed non-loop timeline showed LOOP'
+        );
+        assert(
+            (await page.locator('[data-action="cutscene-resume"]').count()) === 0 &&
+                (await page.locator('[data-action="cutscene-pause"]').count()) === 0,
+            'Pause/Resume actions remained after completion'
+        );
+        assert(
+            await page.locator('[data-action="cutscene-stop"]').isVisible(),
+            'Stop disappeared after completion'
+        );
+        console.log('[smoke] cutscene completed at 22s without loop wrap');
+
+        await page.locator('[data-action="cutscene-stop"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'idle', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForSnapshotCutscene(page, /^no active clip · idle · 00:00 \/ 00:00$/, options.timeoutMs);
+        await waitForDetail(page, 'Snapshot camera', 'ORBIT', options.timeoutMs);
+        assert(
+            await page.locator('[data-role="cutscene-active"]').isHidden(),
+            'Stop left a stale active transport strip visible'
+        );
+        assert(
+            (await page.locator('[data-action="cutscene-play"]').isEnabled()),
+            'Play did not unlock after stop'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-seek"]').isDisabled(),
+            'Seek stayed enabled with no active timeline after stop'
+        );
+        const idleTimeText = (await readText(page, '[data-role="cutscene-time"]')) ?? '';
+        assert(
+            idleTimeText === '00:00 / 00:22',
+            `Stopped selection transport is stuck at a stale time: ${idleTimeText}`
+        );
+        console.log('[smoke] cutscene stop -> idle, camera restored to ORBIT, no stale transport');
+
+        // Unload the source that owns the playing cutscene. The Rust catalog must
+        // remove the clip, release the camera, clear selection, leave four loaded
+        // roots, and never autoplay another source.
+        await page.locator('[data-action="cutscene-play"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'CUTSCENE', options.timeoutMs);
+        await toggleModel(page, TIDEBREAK_MODEL.modelId, false, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', '4 / 5', options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', '5 sources · 4 / 5 loaded', options.timeoutMs);
+        await waitForText(page, '[data-role="selection-title"]', 'No asset selected', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForSnapshotCutscene(page, /^no active clip · idle · 00:00 \/ 00:00$/, options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '4', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '4', options.timeoutMs);
+        const afterPlayingUnload = await readCatalogCards(page);
+        assert(
+            afterPlayingUnload.find((card) => card.modelId === TIDEBREAK_MODEL.modelId)?.state === 'unloaded',
+            'Unloaded playing film stayed marked loaded'
+        );
+        assert(
+            afterPlayingUnload.filter((card) => card.state === 'loaded').length === 4,
+            `Unload-while-playing disturbed the other four sources: ${JSON.stringify(afterPlayingUnload)}`
+        );
+        await page.waitForTimeout(700);
+        assert(
+            (await readDetail(page, 'Snapshot cutscene')) === 'no active clip · idle · 00:00 / 00:00',
+            'Another cutscene autoplayed after unloading the active source'
+        );
+        assert(
+            await page.locator('[data-role="cutscene-active"]').isHidden() &&
+                (await page.locator('[data-role="cutscene-status"]').count()) === 0,
+            'Unload-while-playing left a stale active transport'
+        );
+        console.log('[smoke] unloaded playing film -> idle/removed, no autoplay, four sources remain');
+
+        // ---------- Final beach-only scene + static-vs-wave pixel proof ----------
+        // The four remaining models are static (Tidebreak is the only authored
+        // motion). Two frames one second apart form the "ordinary unchanged static
+        // render" baseline; the final paused beach frames must differ far beyond it.
+        const staticFrameA = await captureCanvasPng(page);
+        await page.waitForTimeout(900);
+        const staticFrameB = await captureCanvasPng(page);
+        const staticDiff = await comparePng(page, staticFrameA, staticFrameB);
+        console.log(
+            `[smoke] static render baseline: ${staticDiff.changedPixels} changed / ` +
+                `${staticDiff.strongPixels} strong of ${staticDiff.totalPixels} px`
+        );
+        assert(
+            staticDiff.changedPixels <= Math.ceil(staticDiff.totalPixels * 0.001),
+            `Static scene jittered too much for a pixel-diff baseline (${staticDiff.changedPixels} px)`
+        );
+
+        // Empty the scene except for the beach film: this is the core user request
+        // (one selected JSON beach with its moving ocean), not the original relay.
+        for (const entry of EXPECTED_CATALOG) {
+            if (entry.modelId === TIDEBREAK_MODEL.modelId) continue;
+            await toggleModel(page, entry.modelId, false, options.timeoutMs);
+        }
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_EMPTY_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EMPTY_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-triangles"]', '0', options.timeoutMs);
+        await toggleModel(page, TIDEBREAK_MODEL.modelId, true, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-triangles"]', '16,884', options.timeoutMs);
+        const beachOnlyCards = await readCatalogCards(page);
+        assertCardMetrics(
+            beachOnlyCards,
+            TIDEBREAK_MODEL.modelId,
+            TIDEBREAK_MODEL.vertices,
+            TIDEBREAK_MODEL.triangles
+        );
+        assert(
+            beachOnlyCards.filter((card) => card.state === 'loaded').map((card) => card.modelId).join(',') ===
+                TIDEBREAK_MODEL.modelId,
+            `Final scene is not beach-only: ${JSON.stringify(beachOnlyCards)}`
+        );
+        await selectModel(
+            page,
+            TIDEBREAK_MODEL.modelId,
+            TIDEBREAK_MODEL.title,
+            TIDEBREAK_MODEL.entityId,
+            options.timeoutMs
+        );
+        await waitForDetail(page, 'Entity metrics', '16,884 tris · 9,168 verts · 20 parts', options.timeoutMs);
+
+        // Pause at the authored 10.5s scenic camera key, then seek while paused so
+        // the camera is deterministic and the keyed clock is provably frozen.
+        await page.locator('[data-action="cutscene-play"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
+        await waitForText(page, '[data-role="stage-control"]', 'CUTSCENE', options.timeoutMs);
+        await page.locator('[data-action="cutscene-pause"]').click();
+        await waitForText(page, '[data-role="cutscene-status"]', 'paused', options.timeoutMs);
+        await seekCutscene(page, TIDEBREAK_SCENIC_TIME);
+        const scenicSeconds = await waitForCutsceneSeconds(
+            page,
+            TIDEBREAK_SCENIC_TIME,
+            TIDEBREAK_SCENIC_TIME,
+            options.timeoutMs
+        );
+        assert(
+            scenicSeconds === TIDEBREAK_SCENIC_TIME,
+            `Scenic paused seek did not land on ${TIDEBREAK_SCENIC_TIME}: ${scenicSeconds}`
+        );
+        assert(
+            (await readText(page, '[data-role="cutscene-time"]')) === '00:10 / 00:22',
+            'Scenic paused time display is not 00:10 / 00:22'
+        );
+
+        const beachFrameA = await captureCanvasPng(page);
+        await page.waitForTimeout(1_000);
+        const scenicStill = await readCutsceneSeconds(page);
+        assert(
+            scenicStill === TIDEBREAK_SCENIC_TIME,
+            `Scenic paused timeline moved during final capture (${TIDEBREAK_SCENIC_TIME} -> ${scenicStill})`
+        );
+        const beachFrameB = await captureCanvasPng(page);
+        const beachWaveDiff = await comparePng(page, beachFrameA, beachFrameB);
+        writePng(waveAPath, beachFrameA);
+        writePng(waveBPath, beachFrameB);
+        console.log(
+            `[smoke] final beach paused-water diff: ${beachWaveDiff.changedPixels} changed / ` +
+                `${beachWaveDiff.strongPixels} strong of ${beachWaveDiff.totalPixels} px, ` +
+                `bounds=${JSON.stringify(beachWaveDiff.bounds)}`
+        );
+        assert(
+            beachWaveDiff.changedPixels > staticDiff.changedPixels + 500 &&
+                beachWaveDiff.changedPixels >= 500,
+            `Paused beach waves did not change beyond the static baseline ` +
+                `(static ${staticDiff.changedPixels}, wave ${beachWaveDiff.changedPixels})`
+        );
+        assert(
+            beachWaveDiff.strongPixels >= 100,
+            `Paused beach frame diff is too weak to be real water shading (${beachWaveDiff.strongPixels} strong px)`
+        );
+        assert(
+            beachWaveDiff.bounds !== null,
+            'Paused beach frames were identical; JSON wave motion is not animating the ocean'
+        );
+
+        // Final evidence: full-page screenshot of the paused cinematic beach shot
+        // with exactly one loaded/selected source. HUD is intentionally visible.
+        const finalCanvasStats = await measurePng(page, beachFrameB);
+        console.log(
+            `[smoke] final beach canvas ${finalCanvasStats.width}x${finalCanvasStats.height}, ` +
+                `unique=${finalCanvasStats.uniqueColors}, nonDarkRatio=${finalCanvasStats.nonDarkRatio.toFixed(3)}, ` +
+                `range=${finalCanvasStats.luminanceRange.toFixed(1)}`
+        );
+        assert(
+            finalCanvasStats.uniqueColors >= 16 && finalCanvasStats.nonDarkRatio >= 0.01,
+            `Final beach canvas is blank: ${JSON.stringify(finalCanvasStats)}`
+        );
         await page.screenshot({ path: screenshotPath, fullPage: true, animations: 'disabled' });
         screenshotTaken = true;
-        console.log(`[smoke] screenshot ${screenshotPath}`);
+        const screenshotBytes = statSync(screenshotPath).size;
+        console.log(
+            `[smoke] screenshot ${screenshotPath} (${screenshotBytes} bytes, beach-only 1 / 5, ` +
+                `9,168 verts / 16,884 tris)`
+        );
 
         // Give late callbacks a moment, then classify browser diagnostics. Page
         // errors are always fatal; console errors only if outside the narrow
@@ -678,7 +1874,15 @@ async function main(): Promise<void> {
         }
         assert(pageErrors.length === 0, `Uncaught page errors:\n${pageErrors.join('\n')}`);
         assert(fatalConsoleErrors.length === 0, `Console errors:\n${fatalConsoleErrors.join('\n')}`);
-        console.log('[smoke] PASS: live wasm, 4/4 models, real WebGL2 pixels, selection/control/movement/camera modes');
+        assert(externalRequests.length === 0, `Unexpected external requests:\n${externalRequests.join('\n')}`);
+        assert(failedResponses.length === 0, `Failed HTTP responses:\n${failedResponses.join('\n')}`);
+        assert(failedRequests.length === 0, `Failed network requests:\n${failedRequests.join('\n')}`);
+        console.log(
+            '[smoke] PASS: live wasm, 1/5 default, Tidebreak exact delta, 0/5 clear, 5/5 toggles ' +
+                '(16,525 verts / 28,592 tris), real WebGL2 pixels, control/movement/camera, ' +
+                'cutscene play/pause/resume/repeat-seek/stop/complete/unload, stop-while-controlled ' +
+                'possession, paused JSON wave motion, beach-only screenshot'
+        );
     } finally {
         clearTimeout(watchdog);
         if (context) await context.close().catch(() => undefined);

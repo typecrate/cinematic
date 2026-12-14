@@ -3,8 +3,9 @@
 A renderer-swappable cinematic engine built from **JSON-authored procedural models**,
 a **renderer-neutral Rust core**, and one **Bevy adapter compiled to WebAssembly** for
 the browser. The package ships a reusable TypeScript browser surface, a standalone
-live dashboard, generated asset/model sources, and a CI pipeline that builds the real
-Rust `wasm32-unknown-unknown` artifact and validates it in real headless Chromium.
+live dashboard, generated asset/model sources (including a wave-animated beach and an
+authored camera cutscene), and a CI pipeline that builds the real Rust
+`wasm32-unknown-unknown` artifact and validates it in real headless Chromium.
 
 This repository is embedded in the larger noobscript monorepo as
 `packages/typecrate/cinematic`, but it is a **standalone repo/package** (its own Cargo
@@ -31,13 +32,23 @@ only the fixed JS seam below and never imports generated Rust glue into the sour
 ```ts
 new CinematicEngine('#cinematic-canvas') // constructs and starts the Bevy app
 load_model_json(rawJson): string
+unload_model(id): void // exact authored root id; synchronous; unknown id throws
 select(id), take_control(id), release_control()
 set_view('orbit' | 'follow' | 'pov')
+play_cutscene(id), pause_cutscene(), resume_cutscene()
+seek_cutscene(seconds), stop_cutscene()
 orbit(dx, dy), zoom(amount), reset_camera()
 set_movement(forward, strafe, turn) // real wasm export: persistent analog axes in [-1,1]
 command_json(json), snapshot_json(), is_running
 start() // idempotent; the constructor already starts the event loop
 ```
+
+`unload_model` removes a previously loaded root from the active catalog. It takes the
+**exact runtime entity id returned in `load_model_json`'s summary** (for example
+`architecture.relay-spire`), never the dashboard's folder-relative source handle
+(`architecture/relay-spire`). The Rust core catalog is **active-model-only**: after a
+successful unload the root is absent from `snapshot_json()`'s `entities` and `models`,
+while the TypeScript sidebar keeps the JSON source visible as an unloaded row.
 
 The generated `cinematic_engine` wasm class exposes those methods (plus
 wasm-bindgen's `free`); it does **not** export `movement`, `key`, or `focus`.
@@ -77,9 +88,9 @@ build is the deployed target; native linking is only used for tests/tooling.
 │   └── wasm/                   # wasm-bindgen facade → cinematic_engine.js/_bg.wasm
 ├── models/
 │   ├── schema.json             # cinematic.model/v1 JSON Schema (Draft 2020-12)
-│   ├── README.md               # axes, primitives, limits, authoring rules
+│   ├── README.md               # axes, primitives, motion/cutscene, limits, authoring
 │   ├── architecture/           # Relay Spire
-│   ├── landscapes/             # Crystal Grove, Tideglass Isle
+│   ├── landscapes/             # Crystal Grove, Tidebreak Cove, Tideglass Isle
 │   └── vehicles/               # Sun Skiff
 ├── src/                        # published TypeScript source (no wasm imports)
 │   ├── index.ts                # package entry (source-only export)
@@ -126,11 +137,55 @@ Coordinate and color rules (full detail in [`models/README.md`](./models/README.
   `composite` groups. Bounds/limits are enforced by `cinematic-core`; malformed JSON is
   a descriptive error, never a panic.
 - The id `architecture.relay-spire` (authored in the document) is the **engine entity
-  id** used by `select`/`take_control` and snapshots. The dashboard's catalog handle
-  `architecture/relay-spire` is the folder-relative source path.
+  id** used by `select`/`take_control`/`unload_model` and snapshots. The dashboard's
+  catalog handle `architecture/relay-spire` is the folder-relative source path.
+- The checked-in catalog contains five models: Relay Spire, Crystal Grove, Tidebreak
+  Cove, Tideglass Isle, and Sun Skiff. The dashboard loads only the first sorted source
+  by default and leaves the other four as unloaded sidebar sources until toggled.
+  Tidebreak Cove is the only source with authored procedural waves and the only source
+  with an authored cutscene; its card carries a `FILM` badge.
 
-The checked-in catalog contains four models: Relay Spire, Crystal Grove, Tideglass
-Isle, and Sun Skiff.
+---
+
+## Tidebreak Cove: JSON beach + moving water
+
+`models/landscapes/tidebreak-cove.json` is a complete sunset cove authored only from
+the same primitives: 20 parts, **9,168 vertices / 16,884 triangles** (root entity id
+`landscape.tidebreak-cove`, source handle `landscapes/tidebreak-cove`). The shore,
+dunes, and 88×64 ocean are `heightfield` leaves; palms, rocks, umbrella, driftwood, and
+the emissive sun are cylinders/spheres/cuboids.
+
+The ocean leaf (`water`, **5,785 animated vertices**) carries a JSON `motion` array of
+two declarative wave terms:
+
+```json
+"motion": [
+  { "kind": "wave", "amplitude": 0.16, "wavelength": 8.5, "speed": 1.45,
+    "phase": 0.1, "direction": [1.0, 0.25] },
+  { "kind": "wave", "amplitude": 0.045, "wavelength": 2.6, "speed": 0.9,
+    "phase": 1.1, "direction": [0.2, 1.0] }
+]
+```
+
+- This is **data, not executable JavaScript**. The portable wave formula, analytic
+  normal derivatives, phase/direction normalization, and all validation live in Rust
+  (`crates/core/src/motion.rs`). JSON cannot carry expressions/callbacks.
+- The Bevy adapter samples the terms every `Update` with Bevy's virtual
+  `Res<Time>::elapsed_secs()` (`animate_waves` in `crates/bevy/src/lib.rs`), rewrites
+  the existing mesh positions/normals in place, and leaves the ocean driven by that
+  independent time source while a cutscene timeline is paused. (Virtual time is
+  host-scalable/pausable; wall-clock continuity is not claimed.) Animated normals add
+  the wave gradient to the authored base heightfield slope, so a non-flat static
+  surface keeps its shading.
+- The supported surface is deliberately narrow: `kind: "wave"` is valid **only on an
+  XZ-aligned heightfield leaf with `falloff: "none"`** (no authored rotation on that
+  node or ancestors). Rotated/composite/cuboid/group motion and motion on a radial
+  heightfield are rejected with a descriptive error; there are no generic
+  expressions, shaders, or per-frame scripts in the schema. Full grammar and limits
+  are in [`models/README.md`](./models/README.md#procedural-motion-motion).
+- The same document carries the 22-second, non-looping `tidebreak-arrival` cutscene
+  (five world-space camera keys, no presentation tracks), covered by the transport
+  section below.
 
 ---
 
@@ -172,6 +227,100 @@ Isle, and Sun Skiff.
 The TypeScript wrapper feeds WASD through the exported `set_movement(forward,
 strafe, turn)` method (with `movement(x, z)` and `key(code, pressed)` accepted when a
 host provides them). It sends forward/strafe only; turn stays zero.
+
+---
+
+## Cutscene transport
+
+A universal JSON source may carry an authored `cutscene` root object. The exact
+schema (camera keyframe grammar, optional name/loop fields and any track support)
+is documented with the model language in [`models/README.md`](./models/README.md);
+this section only describes the fixed transport seam.
+
+- **Authoring vs playback.** The JSON declares the clip `id`, duration and camera
+  keyframes. The Rust/Bevy adapter owns the timeline: it evaluates camera
+  keyframes and any ambient/procedural motion on the engine frame clock. The
+  browser never advances a cutscene, never invents a duration, and never runs a
+  second animation loop. It calls the synchronous wasm methods
+  `play_cutscene(id)`, `pause_cutscene()`, `resume_cutscene()`,
+  `seek_cutscene(seconds)` and `stop_cutscene()`, then reads the next
+  `snapshot_json()` for status/time/camera authority.
+- **Snapshot shape.** `snapshot_json()` additively reports
+  `cutscene: { id, status, time, duration, cameraActive, unresolvedTargets }`.
+  `status` is one of `idle`, `playing`, `paused`, `completed`; `id` may be
+  `null`. `cameraActive: true` means a keyframe currently owns the camera (the
+  stage displays `CUTSCENE` instead of `DIRECT`/`OBSERVE`). A legacy snapshot
+  without the object normalizes to idle with zero time/duration, so old wasm
+  builds keep working.
+- **Control interaction.** `take_control` pauses an active cutscene, releases
+  cutscene camera authority and switches to the direct camera; it does not stop
+  or unload the model. Releasing control does **not** auto-resume playback — the
+  transport stays paused until Resume is clicked. Starting another clip while
+  one is playing calls `play_cutscene` for the new clip; the UI keeps no queued
+  local playback state. Pause/Stop/seek are available without direct control;
+  Resume is disabled while an entity is controlled because Rust rejects
+  controlled resume. Pause/Resume/seek operate on the snapshot clock; the slider
+  dedupes only one input+change gesture and clears that latch as soon as the
+  authoritative time moves or the clip stops, so scrubbing backward to the same
+  numeric second remains possible.
+- **UI surface.** Film sources get a small `FILM` badge in the sidebar and a
+  compact transport strip (Play, Pause/Resume, Stop, range seek, `mm:ss / mm:ss`
+  time, optional `LOOP` tag). The selected loaded film owns Play; an active clip
+  belonging to another source remains independently controllable
+  (pause/resume/stop/seek) while inspecting other assets. Unresolved authored
+  targets reported by Rust are warnings only — the dashboard never auto-loads
+  missing entity files.
+- **Live browser path (verified).** The integrated smoke drives the real generated
+  wasm from Playwright Chromium: status/time and `CUTSCENE`/`DIRECT`/`OBSERVE`
+  authority come from `snapshot_json()`, the seek slider calls the exported
+  `seek_cutscene`, pause freezes the keyed clock, and take-control pauses the timeline
+  without auto-resuming on release. Because Tidebreak's ocean is animated from world
+  time, two paused-canvas screenshots still differ in the water region while the
+  cutscene clock is provably frozen. See the verification evidence below.
+- **Stop and possession.** With no controlled entity, `stop_cutscene` restores the
+  camera/view reserved at play time and revalidates it against the live scene (an
+  empty scene still gets a finite fallback frame). While an entity is controlled,
+  Stop or unloading the cutscene source discards the timeline **and** the saved
+  reservation without touching the possession camera/view/selection; a later release
+  cannot resurrect the pre-play camera or auto-resume. Play itself remains rejected
+  while controlled. The reviewed camera-angle convention is also fixed: cinematic
+  keys derive orbit yaw/pitch from `position - target`, so pausing and orbiting or
+  zooming moves radially along the same view ray instead of mirroring through the
+  target.
+- **Stale wasm builds.** The five cutscene methods are optional on the
+  TypeScript engine interface; an older generated package still links, and the
+  transport shows `Rebuild the engine for cutscene controls` instead of dead
+  controls.
+
+---
+
+## Model sidebar: load and unload
+
+The sidebar lists **every discovered source**, but startup deliberately loads only
+**one deterministic default**: the first parseable entry of the catalog as sorted by
+group label, title, and id — currently `architecture/relay-spire`. Nothing else is
+generated at startup, nothing is loaded-then-hidden, and an empty or failed default
+does not block browsing or loading another source.
+
+- Each row has an explicit **Load** checkbox and a separate **Inspect** button.
+  Checking Load calls `load_model_json`; unchecking calls `unload_model` with the exact
+  runtime root id from the load summary. The checkbox is locked while a load is
+  pending, so double clicks cannot create duplicate roots.
+- The card stays in the list after unload, marked `Unloaded`, with its chip and
+  source-estimate metrics. Unloaded rows are not a filtered viewer of active models.
+- **Inspect** works for loaded and unloaded sources: raw JSON, source metrics, and
+  validation remain available. For an unloaded source the engine actions (Focus/select,
+  Take control) stay disabled and no source path is ever passed to `select`.
+- Loading is **not** selection and does not protect IP: all model JSON is shipped to
+  the browser and can be inspected/copied while unloaded. The Rust catalog is
+  active-only, so headers, cards, and inspector counts describe the loaded subset
+  (`1 / 5 loaded`), never a pretend-live total of every source.
+- Unloading the controlled/selected root releases the local input feed and clears the
+  request/selection, then follows the Rust snapshot. Deselecting everything is valid:
+  the canvas stays live and `ready`, the header reads `0 / N`, and the scene is empty.
+- Reloading an unloaded source loads it again from its retained raw JSON with no
+  duplicate root; the card metrics come back from the new snapshot/load summary.
+- No localStorage persistence is added; load state is per page session.
 
 ---
 
@@ -243,20 +392,43 @@ Development server: `yarn dev` (Vite root is `demo/`; public wasm is served from
 If `public/pkg/` has not been built (or the wasm/WebGL init fails), the dashboard still
 renders a browsable static catalog, raw JSON inspection, and clearly labelled
 "Static preview" camera buttons. That fallback is intentional UX and is **not** proof
-the engine works. Engine-owned actions (focus/select/take control/release, live
-movement) remain disabled without a live engine. The CI smoke treats the fallback as a
-failure and only passes on `data-engine="live"`, `ready` runtime status, four loaded
-models with nonzero real geometry, real WebGL2 pixels, and live selection/control.
+the engine works. Engine-owned actions (focus/select/take control/release, load
+checkboxes, live movement) remain disabled without a live engine. The CI smoke treats
+the fallback as a failure and only passes on `data-engine="live"`, `ready` runtime
+status, the deterministic one-model startup (`1 / 5`), toggleable 0/5→5/5 loading with
+nonzero real geometry (16,525 verts / 28,592 tris), real WebGL2 pixels, the authored
+Tidebreak cutscene/wave path, and live selection/control/unload.
 
 `tools/smoke-browser.ts` starts Vite preview programmatically on an ephemeral loopback
 port, launches full Playwright Chromium with
 `--no-sandbox --disable-dev-shm-usage --use-angle=swiftshader
 --enable-unsafe-swiftshader`, asserts the generated `dist/pkg/*.wasm` responses are
-actually served, exercises two models, follow/POV/orbit/reset, and W movement (entity
-position delta), reports page/console errors, and saves a screenshot to
-`Temp/cinematic-browser.png`. It tolerates only narrow, explicitly listed software-GPU
-fallback messages; contract or WebGL driver errors fail the run. Default timeout is
-120 s (`--timeout <ms>` or `CINEMATIC_SMOKE_TIMEOUT_MS`).
+actually served, then:
+- requires startup to load exactly `architecture/relay-spire` (`1 / 5`) and verifies
+  the other four sources are visible but unloaded with source estimates;
+- inspects the unloaded Tidebreak film, loads it through its checkbox and asserts the
+  exact +9,168 verts / +16,884 tris delta and `FILM` badge, then unloads it without
+  disturbing the other rows;
+- clears all models (`0 / 5`) while proving the canvas/engine stay live, loads all five
+  through the sidebar (`5 / 5`, 16,525 verts / 28,592 tris), inspects every loaded
+  source, and unload/reloads one source to prove there are no duplicate roots;
+- exercises Sun Skiff control, follow/POV/orbit/reset, and W movement (entity position
+  delta) both without canvas focus and through the native focused canvas;
+- unloads the **controlled** Sun Skiff from its checkbox and asserts OBSERVE/no
+  selection, four remaining nonzero models (15,576 verts), and no stuck movement input;
+- plays `tidebreak-arrival` through the real wasm seam, checks paused-clock freeze,
+  resumed clock advance, slider seek, a repeat seek to the same second after playback
+  advances, take-control auto-pause (`DIRECT`), release staying paused (`OBSERVE`),
+  Stop-while-controlled keeping `DIRECT`/selection and actor movement, completion at
+  22s without loop wrap, Stop→idle camera restore, and unload-while-playing→idle with
+  no autoplay;
+- captures two paused canvas PNGs and diffs their RGB pixels against a static-scene
+  baseline to prove the JSON wave motion keeps animating while the timeline is frozen;
+- finally loads **only** Tidebreak Cove, pauses at the 10.5s scenic key, writes the
+  beach screenshot and two wave frames, and reports page/console/network failures.
+  It tolerates only narrow, explicitly listed software-GPU fallback messages; contract,
+  HTTP 404, external-request, or WebGL driver errors fail the run. Default timeout is
+  120 s (`--timeout <ms>` or `CINEMATIC_SMOKE_TIMEOUT_MS`).
 
 ---
 
@@ -287,46 +459,184 @@ package-relative as written.
 
 ## Verification evidence
 
-Recorded from the final local acceptance run on Linux x64 with Node 24.19.0,
-Yarn 1.22.22, rustc/cargo 1.99.1, wasm-bindgen CLI 0.2.130, Playwright 1.65.1,
-and its bundled Chromium — no projected or invented results:
+### Integrated beach + cutscene pass (current)
+
+Verified in this working tree on Linux x64 on 2026-12-14 with Node 24.19.0,
+Yarn 1.22.22, Rust 1.99.1, wasm-bindgen CLI 0.2.130, and Playwright Chromium
+(SwiftShader WebGL2), after the final source changes:
 
 - `yarn typecheck` — pass (app + tools projects).
-- `yarn vitest run` — **6 files / 65 tests pass**.
-- `yarn lint:strict` — pass.
-- `cargo fmt --all -- --check` — pass.
-- `cargo test --workspace --locked` — **38 tests pass** (1 Bevy renderer unit,
-  18 engine, 15 generation, 4 authored-model; native, no GPU initialization).
-- `cargo clippy --workspace --all-targets --locked -- -D warnings` — pass.
-- `yarn build` — release wasm build finished with cargo metadata's effective target
-  directory (`.rust/target` in the monorepo, `target` standalone), then wasm-bindgen
-  emitted `cinematic_engine.js` (110,565 bytes) and
-  `cinematic_engine_bg.wasm` (29,071,120 bytes); Vite built `dist/` with the wasm copy.
-- `yarn smoke:browser --timeout 180000` — **PASS** in full headless Chromium with
-  SwiftShader:
-  - live catalog **4 models, 7357 vertices, 11,708 triangles**;
+- `yarn test` — pass: `cargo test --workspace --locked` **76 tests**
+  (2 Bevy + 17 cutscene + 24 engine integration + 15 generation + 7 models +
+  11 motion; core/wasm unit and doc targets 0) and `yarn vitest run` **6 files /
+  98 tests** in jsdom. The added Rust coverage pins the camera `position-target`
+  convention/radial paused zoom, Stop/source-unload while controlled, empty-scene
+  finite recovery, shortest-signed heading arcs, radial-motion rejection,
+  sub-f32 wave scalar rejection, invalid raw WaveTerm safety, and combined
+  base+wave normals. The TypeScript count includes repeat-seek/failed-seek
+  regressions plus the existing snapshot/catalog/transport tests.
+- `yarn lint:strict`, `cargo fmt --all -- --check`, and
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` — pass.
+- `yarn build` — pass. The release wasm includes the five cutscene exports and
+  wasm-bindgen emitted `public/pkg/cinematic_engine.js` **115,371 bytes**
+  (SHA-256 `54405dd0…dd2ab2`) and `public/pkg/cinematic_engine_bg.wasm`
+  **29,162,469 bytes** (SHA-256 `a58d9574…15bb131`); Vite emitted
+  `dist/assets/index-CLkwSVdA.js` (112.40 kB) and `dist/assets/index-CfJ9WLNL.css`
+  (25.17 kB). The copied `dist/pkg/` served the generated wasm (HTTP 200,
+  `application/wasm`) and matched `public/pkg/` byte-for-byte.
+- `yarn smoke:browser --timeout 180000` — pass against `dist/` in full Playwright
+  Chromium with real WebGL2 (SwiftShader), no static fallback:
+  - startup loaded exactly `architecture/relay-spire` with **1,537 vertices /
+    1,888 triangles** (header `1 / 5`); the other four sources stayed visible,
+    unchecked, and labelled `source est.`;
+  - inspecting the unloaded Tidebreak film exposed `landscapes/tidebreak-cove.json`,
+    `Tidebreak Arrival`, `tidebreak-arrival`, `00:22 · one-shot`, `5 camera · 0
+    tracks`, a disabled Play, and no LOOP tag; checking its Load box raised the live
+    header to `2 / 5`, **10,705 vertices / 18,772 triangles**, exactly
+    +9,168 verts / +16,884 tris, with a `FILM` badge; unchecking it returned to
+    exactly Relay-only `1 / 5` without disturbing other rows;
+  - clear-all reached `0 / 5` with the engine/canvas still live (`ready`, no
+    fallback, Take control disabled); loading every checkbox reached `5 / 5`,
+    **16,525 vertices / 28,592 triangles**, with exact per-card counts
+    (1,537/1,888, 1,185/1,764, 9,168/16,884, 3,686/6,908, 949/1,148) and every
+    loaded source individually inspectable/controllable;
+  - unloading/reloading `landscape.tideglass-isle` returned the 16,525-vertex total
+    with no duplicate root; the all-five canvas measured 706×694 draw buffer,
+    432 unique colors, non-dark ratio 0.316, luminance range 249.3;
+  - Sun Skiff W movement through the dashboard feed without canvas focus changed
+    `12.17, 6.14, -7.08` → `12.17, 6.14, -1.93` (Δ 5.15); a second W hold through
+    native canvas focus reached `12.17, 6.14, 2.07` (Δ 4.00); unloading the
+    **controlled** Sun Skiff produced OBSERVE, no selected/controlled entity, four
+    remaining loaded sources totalling **15,576 vertices**, and no stuck W input;
+  - the real Tidebreak cutscene played: status `playing`, stage `CUTSCENE`,
+    `tidebreak-arrival`, clock advanced 1.06s → 1.73s with the `00:01 / 00:22`
+    display; pause froze the exact keyed clock across a 520ms read and
+    dropped authority to `OBSERVE`; Resume advanced 2.32s → 2.75s; the slider seek
+    requested 6.0s and settled at exactly 6.000s with `00:06 / 00:22`; after
+    playback advanced to 6.26s a **repeat seek back to 6.0s** reached the real
+    engine and settled at 6.000s; take-control paused at 6.37s and switched to
+    `DIRECT`/`CHASE`, with Resume disabled and titled
+    "Release control before resuming playback"; release stayed paused at 6.37s with
+    `OBSERVE` and an enabled Resume, with no auto-resume;
+  - pressing **Stop while still controlling** left `DIRECT`/`CHASE`, the selected and
+    controlled beach id, and live W movement intact (`-46.00, 5.40, -0.15` →
+    `-46.00, 5.40, 4.67`, Δ 4.82); release then stayed `idle`/`OBSERVE` with Play
+    enabled and no deferred pre-play camera/Resume;
+  - after seeking to 21.4s and resuming, the non-loop timeline reached `completed`
+    at exactly 22s, held `00:22 / 00:22`, showed no LOOP tag, and did not wrap;
+    Stop returned `idle`, restored `Snapshot camera` to `ORBIT`, removed the active
+    transport and disabled seek; playing again and unloading the source returned
+    `idle`, cleared selection, left four loaded sources, and never autoplayed a
+    different clip;
+  - ambient-wave proof while the timeline was frozen: two paused canvas frames
+    changed **168,221 pixels / 76,179 strong** of 450,428; a static four-model scene
+    baseline captured with the same HUD hidden changed **0 / 0** of 490,670; the
+    final paused beach frames changed **155,614 pixels / 37,306 strong** of 450,428,
+    bounds `{minX:0, minY:338, maxX:705, maxY:636}`, so the water alone moved while
+    the cutscene clock was provably frozen;
+  - the final scene loaded **only** Tidebreak Cove (`1 / 5`, 9,168 verts / 16,884
+    tris), selected it, played the cutscene, paused at the authored 10.5s camera key
+    (`00:10 / 00:22`), and saved `Temp/cinematic-browser.png` (**506,298 bytes**) plus
+    `Temp/cinematic-wave-a.png` (**212,065 bytes**) and
+    `Temp/cinematic-wave-b.png` (**212,785 bytes**). The final beach canvas measured
+    706×638, 370 unique colors, non-dark ratio 0.579, luminance range 250.0. The
+    screenshot visibly shows the beach/ocean/palms/umbrella with the five sidebar
+    sources but only Tidebreak loaded and selected;
+  - no page errors, no non-benign console errors, no failed HTTP responses, no
+    external requests, and no failed network requests. One SwiftShader
+    `outsideRenderPass queueSerial` performance warning was reported as a warning
+    only. The final pass ran against the freshly rebuilt `dist/` (exit 0); the
+    first attempt exposed a stale ORBIT assumption in the new Stop regression and
+    was fixed before this passing run.
+
+Raw stdout/stderr for the current pass:
+`Temp/final/typecheck.log`, `Temp/final/test-ts.log`, `Temp/final/test-rust.log`,
+`Temp/final/lint.log`, `Temp/final/fmt.log`, `Temp/final/clippy.log`,
+`Temp/final/build.log`, and `Temp/final/smoke.log` (with the screenshot/wave PNGs in
+`Temp/` copied to `Temp/final/`). Artifact sizes, SHA-256 digests, environment
+versions, and exit markers are summarized in `Temp/final/verification-beach.log`
+and `Temp/final/*.exit`.
+
+### Earlier load/unload evidence (U3, superseded)
+
+Verified in this working tree for the integrated Rust + TypeScript load/unload change on
+Linux x64 on 2026-12-14 with Node 24.19.0, Yarn 1.22.22, Rust 1.99.1, and wasm-bindgen
+CLI 0.2.130:
+
+- `yarn typecheck` — pass (app + tools projects).
+- `yarn test` — pass: `cargo test --workspace --locked` **45 tests** (1 Bevy + 24 engine
+  integration + 15 generation + 5 models; core unit/doc targets 0) and
+  `yarn vitest run` **6 files / 72 tests** in jsdom.
+- `yarn lint:strict`, `cargo fmt --all -- --check`, and
+  `cargo clippy --workspace --all-targets --locked -- -D warnings` — pass.
+- `yarn build` — pass; the release wasm compiled, wasm-bindgen emitted
+  `public/pkg/cinematic_engine.js` (111,648 bytes) and
+  `public/pkg/cinematic_engine_bg.wasm` (29,074,212 bytes) including the new
+  `unload_model(id)` method, and Vite built `dist/` (the copied `dist/pkg/` wasm
+  matched `public/pkg/` by SHA-256).
+- `yarn smoke:browser --timeout 180000` — pass against `dist/` in full Playwright
+  Chromium with real WebGL2 (SwiftShader):
   - served `dist/pkg/cinematic_engine_bg.wasm` as `application/wasm`, HTTP 200;
-  - canvas screenshot 706×706; 405 color buckets, 10.4% non-dark pixels,
-    luminance range 248.6 (real rendered geometry). Raw `readPixels` returned zero
-    because the default drawing buffer is not preserved after presentation, so the
-    screenshot-pixel check is the nonblank proof;
-  - selected/took control of Relay Spire (`architecture.relay-spire`) and Sun Skiff
-    (`vehicle.sun-skiff`), exercised follow/POV/orbit/reset, and held W without
-    focusing the canvas: entity position changed from
-    `-13.00, 6.72, -9.00` to `-13.00, 6.72, -2.70` (≈6.3 units); a second W hold
-    with native canvas focus changed it from `-13.00, 6.72, -2.70` to
-    `-13.00, 6.72, 0.98` (≈3.7 units);
-  - no page errors and no non-benign console errors; screenshot at
-    `Temp/cinematic-browser.png` (git-ignored).
+    `data-engine="live"`, runtime `ready`, no static fallback;
+  - startup loaded exactly `architecture/relay-spire` with 1537 vertices / 1888
+    triangles and header `1 / 4`; the other three sources stayed visible/unloaded with
+    `source est.` metrics;
+  - clearing the default reached `0 / 4` while the engine stayed live/`ready` and the
+    canvas stayed a live `706×706` WebGL2 surface; no fallback appeared, Take control
+    was disabled, and the selection read "No asset selected";
+  - loading every source through its checkbox reached 4 sources, 7357 vertices, and
+    11,708 triangles (header `4 / 4`);
+  - unload + reload of `vehicle.sun-skiff` returned the all-model 7357-vertex total with
+    no duplicate root;
+  - the rendered canvas measured 706×706 with 401 unique colors, non-dark ratio 0.098,
+    and luminance range 248.6;
+  - Sun Skiff movement through the dashboard feed without canvas focus changed the
+    entity position from `12.17, 6.14, -7.08` to `12.17, 6.14, -1.35` (Δ 5.73); with
+    native canvas focus a second W hold moved it to `12.17, 6.14, 2.30` (Δ 3.65);
+  - unloading the **controlled** Sun Skiff from its checkbox produced OBSERVE, no
+    selected/controlled entity, three remaining models (6408 vertices), no stuck W
+    input, and `4 sources · 3 / 4 loaded`;
+  - final inspection selected the loaded Relay Spire without control; the screenshot
+    from that pass (preserved as `Temp/ui-toggle/final-cinematic-browser.png`) shows
+    the three remaining models rendered (header `10,560` triangles, `3 / 4`);
+  - no page errors and no non-benign console errors.
+- Reloading a source appends it to the end of the engine's internal catalog order; the
+  authored engine ids stay stable and the sidebar order comes from the discovered
+  sources, so that internal order is not user-visible.
+
+Raw stdout/stderr and exit codes are retained in the git-ignored
+`Temp/final/{typecheck,test,lint,fmt,clippy,build,smoke}.log` plus matching `.exit`
+files, with the smoke log/screenshot copied under `Temp/ui-toggle/`.
+
+### Cutscene transport verification (TypeScript layer, superseded by the integrated pass)
+
+The additive cutscene transport was verified in this working tree on 2026-12-14
+with the TypeScript-only commands required for that layer:
+
+- `yarn typecheck` — pass (app + tools projects).
+- `yarn test:ts` — pass: `yarn vitest run` **6 files / 97 tests** in jsdom. This
+  count includes the new snapshot-normalization, catalog film-detection and
+  dashboard transport tests. The dashboard tests inject fake engines and explicit
+  fake snapshots; they assert the commands sent and the rendered selectors, not a
+  real Rust timeline.
+- `yarn lint:strict` — pass.
+
+That TypeScript-only pass did not load real beach JSON into the wasm engine and did
+not run `yarn build:wasm`, Vite build or Playwright for the cutscene transport; the
+45-test Rust / 72-test TypeScript figures above are the prior U3 load/unload evidence.
+The limitation was lifted by the current integrated beach + cutscene pass above, which
+does load the real JSON, builds the new wasm exports, and exercises the actual Rust
+timeline in headless Chromium.
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) was **not executed
-remotely** from this workstation: it requires pushing the package to its own
-standalone repository and enabling GitHub Pages there. The local commands above are
-the workflow commands with a local smoke timeout bound only; no remote CI success,
-Pages deployment, commit, or push is claimed. Raw stdout/stderr and exit codes for
-these commands are retained in the git-ignored `Temp/final/` directory.
+remotely** from this workstation for either pass: it requires pushing the package to
+its own standalone repository and enabling GitHub Pages there. The local commands above
+are the workflow commands with a local smoke timeout bound only; no remote CI success,
+Pages deployment, real-window remote deployment, commit, or push is claimed. Raw
+stdout/stderr and exit codes for these commands are retained in the git-ignored
+`Temp/` directory.
 
 Known, non-blocking build note: the release profile's `strip = "symbols"` causes
-wasm-bindgen to warn that the `target_features` custom section is missing. The artifact
-still builds and the real-browser WebGL2 smoke above passes; changing the Rust release
-profile was left out of this integration scope.
+wasm-bindgen to warn that the `target_features` custom section is missing. This run's
+artifact still built and the real-browser WebGL2 smoke above passed; changing the Rust
+release profile was left out of this integration scope.

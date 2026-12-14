@@ -22,6 +22,7 @@ fn model(id: &str, node: ModelNode) -> ModelFile {
         group: None,
         description: None,
         root: node,
+        cutscene: None,
     }
 }
 
@@ -649,6 +650,7 @@ fn wrong_schema_invalid_id_and_header_errors_are_rejected() {
         root: root_node(Geometry::Cuboid {
             size: [1.0, 1.0, 1.0],
         }),
+        cutscene: None,
     };
     assert_eq!(
         generate_model(&file).unwrap_err(),

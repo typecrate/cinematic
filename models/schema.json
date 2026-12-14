@@ -34,6 +34,10 @@
     "root": {
       "$ref": "#/$defs/node",
       "description": "Root node of the model. Its transform places the whole model in the shared scene; its material is inherited by descendants that omit one; its controllable flag (default true) controls possession."
+    },
+    "cutscene": {
+      "$ref": "#/$defs/cutscene",
+      "description": "Optional authored cutscene registered under cutscene.id while this model is loaded. Additive: files without it behave exactly as before. Camera keys are world-space; optional tracks override presentation of loaded model roots only. Cutscene ids are unique across the loaded catalog."
     }
   },
   "$defs": {
@@ -211,6 +215,13 @@
           "type": "boolean",
           "default": true,
           "description": "Honored only on the model root: false keeps the model selectable/viewable but rejects take_control. Nested values are accepted for uniformity and ignored."
+        },
+        "motion": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/motionTerm" },
+          "description": "Optional declarative wave motion for this node. Supported only when the node's geometry is a heightfield leaf whose baked surface is XZ-aligned (no rotation on the leaf or its ancestors) and whose falloff is \"none\"; radial heightfields bake a static zero-edge taper that the motion sampler cannot preserve, so the Rust semantic validator rejects that combination. Cuboid, cylinder, uv_sphere, composite, and group nodes with motion are rejected. Maximum 4 terms; maximum 30000 animated vertices per model. Directions are XZ and normalized; displacement is along +Y in baked authored coordinates (before the runtime model root pose). Wavelength and speed must remain normal f32 values (> 0) after conversion to the renderer descriptor. Stateless data, not executable code."
         }
       }
     },
@@ -299,7 +310,7 @@
             "falloff": {
               "enum": ["none", "radial"],
               "default": "none",
-              "description": "none: waves across the whole rectangle. radial: smoothstep to exactly zero at the rectangle edge (island/plateau shape)."
+              "description": "none: waves across the whole rectangle; required for nodes carrying motion. radial: smoothstep to exactly zero at the rectangle edge (island/plateau shape); static only, motion on a radial heightfield is rejected by the Rust semantic validator."
             }
           }
         },
@@ -318,6 +329,169 @@
           }
         }
       ]
+    },
+    "motionTerm": {
+      "description": "One declarative wave term. displacement = amplitude * sin(k * (dirX*x + dirZ*z) - k*speed*t + phase), k = 2*pi/wavelength. Direction is normalized on XZ at load time; missing direction defaults to +X and phase defaults to 0.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "amplitude", "wavelength", "speed"],
+          "properties": {
+            "kind": { "const": "wave" },
+            "amplitude": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 4,
+              "description": "Peak displacement in authored units; 0 is an animated-but-flat surface."
+            },
+            "wavelength": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 10000,
+              "description": "Spatial period in authored units."
+            },
+            "speed": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1000,
+              "description": "Travel speed in authored units per second. Temporal period = wavelength / speed."
+            },
+            "phase": {
+              "type": "number",
+              "minimum": -100000,
+              "maximum": 100000,
+              "default": 0,
+              "description": "Phase offset in radians."
+            },
+            "direction": {
+              "type": "array",
+              "prefixItems": [
+                { "$ref": "#/$defs/boundedNumber" },
+                { "$ref": "#/$defs/boundedNumber" }
+              ],
+              "minItems": 2,
+              "maxItems": 2,
+              "default": [1.0, 0.0],
+              "description": "Non-zero finite [x, z] travel direction; normalized at load time."
+            }
+          }
+        }
+      ]
+    },
+    "cutscene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "duration", "camera"],
+      "description": "Optional authored timeline. active only while the source model is loaded; cutscene.id is unique across the loaded catalog. Camera positions/targets are shared world space. Times are seconds, strictly increasing within each list. Non-loop completion holds the final camera frame until stop/user control.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/identifier",
+          "description": "Registered cutscene id used by play_cutscene/seek_cutscene; distinct from the source model id."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Optional display name; defaults to the id in UI summaries."
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "description": "Timeline length in seconds (hard cap one hour). Playback times are clamped to [0, duration]."
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false,
+          "description": "true wraps time modulo duration; false completes and holds the last camera key."
+        },
+        "camera": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/cameraKey" },
+          "description": "World-space camera keys. Times must be strictly increasing; keys before the first / after the last hold their pose. Each key's position and target must differ by more than 1e-4 in Euclidean distance (a zero-length view direction is rejected). The sampler interpolates position and target independently; avoid segments whose two vectors cross so the interpolated direction never passes through the target."
+        },
+        "tracks": {
+          "type": "array",
+          "maxItems": 32,
+          "items": { "$ref": "#/$defs/entityTrack" },
+          "description": "Optional presentation overrides for loaded model roots. Missing targets are reported in snapshot cutscene.unresolvedTargets, never autoloaded. Controlled roots ignore overrides."
+        }
+      }
+    },
+    "cameraKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time", "position", "target"],
+      "properties": {
+        "time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Key time in seconds within the parent cutscene duration."
+        },
+        "position": {
+          "$ref": "#/$defs/boundedVec3",
+          "description": "World-space camera position."
+        },
+        "target": {
+          "$ref": "#/$defs/boundedVec3",
+          "description": "World-space look target."
+        },
+        "easing": {
+          "enum": ["linear", "smoothstep"],
+          "default": "smoothstep",
+          "description": "Easing for the segment starting at this key. smoothstep (t*t*(3-2t)) is the default."
+        }
+      }
+    },
+    "entityTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "keys"],
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/identifier",
+          "description": "Loaded model root whose rendered presentation is overridden. RuntimePose is not mutated; controlled roots win and ignore the track."
+        },
+        "keys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": { "$ref": "#/$defs/entityKey" },
+          "description": "Strictly increasing key times."
+        }
+      }
+    },
+    "entityKey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time"],
+      "properties": {
+        "time": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Key time in seconds within the parent cutscene duration."
+        },
+        "offset": {
+          "$ref": "#/$defs/boundedVec3",
+          "default": [0, 0, 0],
+          "description": "Presentation offset from the authored bounds center, in world units. Replaces (does not add to) the runtime offset while the track is active."
+        },
+        "heading_deg": {
+          "$ref": "#/$defs/boundedNumber",
+          "default": 0,
+          "description": "Absolute presentation heading around +Y; missing key heading defaults to 0. Interpolated by the shortest signed angular delta, so 350 -> 10 crosses 0 rather than wrapping backwards; the final/held key keeps its authored value. Does not change RuntimePose."
+        },
+        "easing": {
+          "enum": ["linear", "smoothstep"],
+          "default": "smoothstep",
+          "description": "Easing for the segment starting at this key."
+        }
+      }
     }
   }
 }

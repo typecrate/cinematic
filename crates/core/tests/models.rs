@@ -1,4 +1,4 @@
-// Authored-model acceptance tests. All four models are compiled into the test
+// Authored-model acceptance tests. All five models are compiled into the test
 // binary with include_str! — no filesystem access at runtime, no external assets,
 // no parent-workspace dependency. Exact counts pin the generator contract, and the
 // catalog/engine section proves every authored root is selectable + possessable.
@@ -11,6 +11,7 @@ const ISLE: &str = include_str!("../../../models/landscapes/tideglass-isle.json"
 const SKIFF: &str = include_str!("../../../models/vehicles/sun-skiff.json");
 const SPIRE: &str = include_str!("../../../models/architecture/relay-spire.json");
 const GROVE: &str = include_str!("../../../models/landscapes/crystal-grove.json");
+const BEACH: &str = include_str!("../../../models/landscapes/tidebreak-cove.json");
 const SCHEMA: &str = include_str!("../../../models/schema.json");
 
 fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {
@@ -84,11 +85,12 @@ fn schema_document_is_draft_2020_12_and_requires_model_v1_header() {
 }
 
 #[test]
-fn all_four_authored_models_parse_generate_and_fit_vertex_budget() {
+fn all_five_authored_models_parse_generate_and_fit_vertex_budget() {
     let isle = generate_model(&parse_model_json(ISLE).unwrap()).unwrap();
     let skiff = generate_model(&parse_model_json(SKIFF).unwrap()).unwrap();
     let spire = generate_model(&parse_model_json(SPIRE).unwrap()).unwrap();
     let grove = generate_model(&parse_model_json(GROVE).unwrap()).unwrap();
+    let beach = generate_model(&parse_model_json(BEACH).unwrap()).unwrap();
 
     // Exact metrics. Counts are derived from the authored segment values:
     //   heightfield: (sx+1)(sz+1) verts, 2*sx*sz tris
@@ -135,22 +137,46 @@ fn all_four_authored_models_parse_generate_and_fit_vertex_budget() {
         ),
         ("landscape.crystal-grove", "landscapes", 12, 1185, 1764)
     );
+    assert_eq!(
+        (
+            beach.id.as_str(),
+            beach.group.as_str(),
+            beach.part_count(),
+            beach.vertex_count,
+            beach.triangle_count
+        ),
+        ("landscape.tidebreak-cove", "landscapes", 20, 9168, 16884)
+    );
 
-    let total_vertices =
+    let legacy_vertices =
         isle.vertex_count + skiff.vertex_count + spire.vertex_count + grove.vertex_count;
-    assert_eq!(total_vertices, 7_357);
+    let legacy_triangles =
+        isle.triangle_count + skiff.triangle_count + spire.triangle_count + grove.triangle_count;
+    assert_eq!(legacy_vertices, 7_357);
+    assert_eq!(legacy_triangles, 11_708);
+    let total_vertices = legacy_vertices + beach.vertex_count;
+    let total_triangles = legacy_triangles + beach.triangle_count;
+    assert_eq!(total_vertices, 16_525);
+    assert_eq!(total_triangles, 28_592);
     assert!(total_vertices < 60_000, "authored scene must stay modest");
 
-    for model in [&isle, &skiff, &spire, &grove] {
+    for model in [&isle, &skiff, &spire, &grove, &beach] {
         assert!(model.controllable, "{} must be possessable", model.id);
         assert!(model.bounds.radius() > 0.0);
         assert!(model.bounds.radius() < 100.0);
         assert_mesh_invariants(model);
     }
+    // The beach is the one authored film source; its cutscene registers only while
+    // the source model is loaded. This checks identity, not brittle camera geometry
+    // (the dedicated beach test below pins the authored clip).
+    assert_eq!(
+        beach.cutscene.as_ref().map(|cutscene| cutscene.id.as_str()),
+        Some("tidebreak-arrival")
+    );
 
     // Placements are distinct and define a coherent shared scene (no model at the
     // exact origin by accident, no two centers coincident).
-    let centers: Vec<[f32; 3]> = [&isle, &skiff, &spire, &grove]
+    let centers: Vec<[f32; 3]> = [&isle, &skiff, &spire, &grove, &beach]
         .iter()
         .map(|model| model.bounds.center())
         .collect();
@@ -169,34 +195,214 @@ fn all_four_authored_models_parse_generate_and_fit_vertex_budget() {
 }
 
 #[test]
+fn beach_asset_has_expected_metrics_wave_water_and_world_space_cutscene() {
+    let beach = generate_model(&parse_model_json(BEACH).unwrap()).unwrap();
+
+    // Exact counts derived from the authored values:
+    //   shore  [44,36] heightfield -> 45*37=1665 verts, 2*44*36=3168 tris
+    //   water  [88,64] heightfield -> 89*65=5785 verts, 2*88*64=11264 tris
+    //   dune   [22,16] heightfield -> 23*17=391 verts,  2*22*16=704 tris
+    //   dune-east/rocks/umbrella/sun spheres and cylinders as documented.
+    assert_eq!(
+        (
+            beach.id.as_str(),
+            beach.group.as_str(),
+            beach.part_count(),
+            beach.vertex_count,
+            beach.triangle_count
+        ),
+        ("landscape.tidebreak-cove", "landscapes", 20, 9168, 16884)
+    );
+    assert!(beach.controllable);
+    assert!(beach.bounds.radius() > 0.0 && beach.bounds.radius() < 100.0);
+    assert_mesh_invariants(&beach);
+
+    // Exactly one animated leaf: the ocean. Its descriptors are the authored two
+    // normalized wave terms; no other primitive silently carries motion.
+    let animated: Vec<&cinematic_core::GeneratedPart> = beach
+        .parts
+        .iter()
+        .filter(|part| part.motion.is_some())
+        .collect();
+    assert_eq!(animated.len(), 1);
+    assert_eq!(animated[0].name, "water");
+    let terms = animated[0].motion.as_ref().unwrap();
+    assert_eq!(terms.len(), 2);
+    assert_eq!(terms[0].amplitude, 0.16);
+    assert_eq!(terms[0].wavelength, 8.5);
+    assert_eq!(terms[0].speed, 1.45);
+    assert_eq!(terms[0].phase, 0.1);
+    // [1,0.25] normalized once at load time.
+    let length = (terms[0].direction[0] * terms[0].direction[0]
+        + terms[0].direction[1] * terms[0].direction[1])
+        .sqrt();
+    assert!((length - 1.0).abs() < 1.0e-6);
+    assert!((terms[0].direction[0] - 0.970_142_6).abs() < 1.0e-6);
+    assert!((terms[0].direction[1] - 0.242_535_64).abs() < 1.0e-6);
+    assert_eq!(terms[1].amplitude, 0.045);
+    assert_eq!(terms[1].wavelength, 2.6);
+
+    // The water leaf has its own ocean material, not the pale inherited sand.
+    let shore = beach
+        .parts
+        .iter()
+        .find(|part| part.name == "shore")
+        .unwrap();
+    assert_ne!(animated[0].material.base_color, shore.material.base_color);
+    assert!(animated[0].material.roughness < shore.material.roughness);
+    assert!(animated[0].material.metallic > shore.material.metallic);
+
+    // The tilted sand heightfield crosses the water plane (local y=0): the front
+    // shore edge sits below the ocean while the dune side stays raised, so the
+    // shoreline is a real intersection rather than a water platform beside land.
+    let shore_min_y = shore
+        .mesh
+        .positions
+        .iter()
+        .map(|position| position[1])
+        .fold(f32::INFINITY, f32::min);
+    let shore_max_y = shore
+        .mesh
+        .positions
+        .iter()
+        .map(|position| position[1])
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(shore_min_y < -0.2, "shoreline never enters the water");
+    assert!(shore_max_y > 0.5, "shore never rises into dunes");
+
+    // Authored cutscene identity and strictly increasing in-duration camera keys.
+    let cutscene = beach.cutscene.as_ref().unwrap();
+    assert_eq!(cutscene.id, "tidebreak-arrival");
+    assert_eq!(cutscene.name.as_deref(), Some("Tidebreak Arrival"));
+    assert_eq!(cutscene.duration, 22.0);
+    assert!(!cutscene.looping);
+    assert_eq!(cutscene.camera.len(), 5);
+    assert!(cutscene.tracks.is_empty());
+    assert_eq!(cutscene.camera[0].time, 0.0);
+    assert_eq!(cutscene.camera.last().unwrap().time, 22.0);
+    for pair in cutscene.camera.windows(2) {
+        assert!(pair[0].time < pair[1].time);
+        assert!(pair[0].time >= 0.0);
+        assert!(pair[1].time <= cutscene.duration);
+    }
+    // Camera positions stay above the water line for the whole tour.
+    assert!(
+        cutscene
+            .camera
+            .iter()
+            .all(|key| key.position[1] >= 2.0 && key.target[1] >= 0.5)
+    );
+
+    // Five authored models now total 16,525 vertices / 28,592 triangles; the legacy
+    // four stay at exactly 7,357 / 11,708 (pinned by the test above), and all remain
+    // distinct in scene space so the new cove does not overlap the existing island.
+    let isle = generate_model(&parse_model_json(ISLE).unwrap()).unwrap();
+    let legacy_total = isle.vertex_count + 949 + 1537 + 1185;
+    let legacy_triangles = isle.triangle_count + 1148 + 1888 + 1764;
+    assert_eq!(legacy_total, 7_357);
+    assert_eq!(legacy_triangles, 11_708);
+    assert_eq!(legacy_total + beach.vertex_count, 16_525);
+    assert_eq!(legacy_triangles + beach.triangle_count, 28_592);
+    let isle_center = isle.bounds.center();
+    let beach_center = beach.bounds.center();
+    let distance = ((isle_center[0] - beach_center[0]).powi(2)
+        + (isle_center[1] - beach_center[1]).powi(2)
+        + (isle_center[2] - beach_center[2]).powi(2))
+    .sqrt();
+    assert!(distance > 5.0, "beach overlaps the origin island");
+}
+
+#[test]
+fn schema_declares_additive_motion_and_cutscene_defs() {
+    let schema: serde_json::Value = serde_json::from_str(SCHEMA).unwrap();
+    // Additive only: the old required header stays exactly the same.
+    assert_eq!(
+        schema["required"],
+        serde_json::json!(["schema", "id", "name", "root"])
+    );
+    assert_eq!(schema["properties"]["cutscene"]["$ref"], "#/$defs/cutscene");
+    assert_eq!(
+        schema["$defs"]["node"]["properties"]["motion"]["maxItems"],
+        4
+    );
+    assert_eq!(
+        schema["$defs"]["motionTerm"]["oneOf"][0]["properties"]["kind"]["const"],
+        "wave"
+    );
+    let wave = &schema["$defs"]["motionTerm"]["oneOf"][0]["properties"];
+    assert_eq!(wave["amplitude"]["maximum"], 4);
+    assert_eq!(wave["wavelength"]["maximum"], 10000);
+    assert_eq!(wave["speed"]["maximum"], 1000);
+    assert_eq!(
+        schema["$defs"]["cutscene"]["properties"]["camera"]["minItems"],
+        2
+    );
+    assert_eq!(
+        schema["$defs"]["cutscene"]["properties"]["camera"]["maxItems"],
+        256
+    );
+    assert_eq!(
+        schema["$defs"]["cutscene"]["properties"]["tracks"]["maxItems"],
+        32
+    );
+    assert_eq!(
+        schema["$defs"]["cutscene"]["properties"]["duration"]["maximum"],
+        3600
+    );
+}
+
+#[test]
 fn catalog_loads_all_models_and_every_root_is_selectable_and_possessable() {
     let mut catalog = ModelCatalog::new();
     catalog.load_json(ISLE).unwrap();
     catalog.load_json(SKIFF).unwrap();
     catalog.load_json(SPIRE).unwrap();
     catalog.load_json(GROVE).unwrap();
-    assert_eq!(catalog.len(), 4);
+    catalog.load_json(BEACH).unwrap();
+    assert_eq!(catalog.len(), 5);
     assert_eq!(
         catalog
             .models()
             .iter()
             .map(|model| model.group.as_str())
             .collect::<Vec<_>>(),
-        vec!["landscapes", "vehicles", "architecture", "landscapes"]
+        vec![
+            "landscapes",
+            "vehicles",
+            "architecture",
+            "landscapes",
+            "landscapes"
+        ]
+    );
+    // The source root owns the film registry entry; no separate fake source.
+    assert_eq!(
+        catalog
+            .cutscene("tidebreak-arrival")
+            .map(|(model, cutscene)| (model.id.as_str(), cutscene.id.as_str())),
+        Some(("landscape.tidebreak-cove", "tidebreak-arrival"))
     );
 
     let mut engine = EngineState::new();
-    for json in [ISLE, SKIFF, SPIRE, GROVE] {
+    for json in [ISLE, SKIFF, SPIRE, GROVE, BEACH] {
         engine.load_model_json(json).unwrap();
     }
     let snapshot = engine.snapshot();
-    assert_eq!(snapshot.entity_count, 4);
+    assert_eq!(snapshot.entity_count, 5);
+    // Five authored roots: the original four plus the Tidebreak beach at root5.
+    // Every one is selectable, possessable and releasable without disturbing the
+    // others; `release_control` keeps selection by design.
     for entity in &snapshot.entities {
         engine.select(&entity.id).unwrap();
         engine.take_control(&entity.id).unwrap();
         assert_eq!(engine.controlled_id(), Some(entity.id.as_str()));
         engine.release_control().unwrap();
+        assert_eq!(engine.controlled_id(), None);
+        assert_eq!(engine.selected_id(), Some(entity.id.as_str()));
     }
+    assert_eq!(
+        snapshot.entities.last().unwrap().id,
+        "landscape.tidebreak-cove"
+    );
     engine.take_control("architecture.relay-spire").unwrap();
     engine.set_view("pov").unwrap();
     let before = engine
@@ -277,6 +483,65 @@ fn composite_schema_surface_is_covered_by_authored_style_fixture() {
             transform: Some(Transform::default()),
             ..Default::default()
         },
+        cutscene: None,
     };
     assert_eq!(generate_model(&direct).unwrap().vertex_count, 9);
+}
+
+#[test]
+fn catalog_remove_returns_the_model_and_rewrites_shifted_id_indexes() {
+    let mut catalog = ModelCatalog::new();
+    catalog.load_json(ISLE).unwrap();
+    catalog.load_json(SKIFF).unwrap();
+    catalog.load_json(SPIRE).unwrap();
+    assert_eq!(catalog.len(), 3);
+
+    // Remove the FIRST of three: Vec::remove shifts the tail down one slot, so the
+    // id -> index map must be rewritten or the survivors resolve to stale entries.
+    let removed = catalog.remove("landscape.tideglass-isle").unwrap();
+    assert_eq!(removed.id, "landscape.tideglass-isle");
+    assert_eq!(catalog.len(), 2);
+    assert!(!catalog.contains("landscape.tideglass-isle"));
+    assert!(catalog.get("landscape.tideglass-isle").is_none());
+    assert_eq!(
+        catalog
+            .models()
+            .iter()
+            .map(|model| model.id.as_str())
+            .collect::<Vec<_>>(),
+        vec!["vehicle.sun-skiff", "architecture.relay-spire"]
+    );
+    let skiff = catalog.get("vehicle.sun-skiff").unwrap();
+    assert_eq!(skiff.group, "vehicles");
+    assert_eq!(skiff.parts[0].path, "vehicle.sun-skiff/hull");
+    let spire = catalog.get("architecture.relay-spire").unwrap();
+    assert_eq!(spire.group, "architecture");
+    assert_eq!(spire.parts[0].path, "architecture.relay-spire/plinth");
+
+    // An unknown id is a no-op, and the freed id can be inserted again at the end.
+    assert!(catalog.remove("landscape.tideglass-isle").is_none());
+    assert_eq!(catalog.len(), 2);
+    catalog.load_json(ISLE).unwrap();
+    assert_eq!(
+        catalog
+            .models()
+            .iter()
+            .map(|model| model.id.as_str())
+            .collect::<Vec<_>>(),
+        vec![
+            "vehicle.sun-skiff",
+            "architecture.relay-spire",
+            "landscape.tideglass-isle"
+        ]
+    );
+    assert_eq!(
+        catalog
+            .get("landscape.tideglass-isle")
+            .unwrap()
+            .parts
+            .first()
+            .unwrap()
+            .path,
+        "landscape.tideglass-isle/terrain"
+    );
 }

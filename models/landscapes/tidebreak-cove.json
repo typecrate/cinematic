@@ -1,0 +1,476 @@
+{
+  "schema": "cinematic.model/v1",
+  "id": "landscape.tidebreak-cove",
+  "name": "Tidebreak Cove",
+  "group": "landscapes",
+  "description": "A low-poly sunset cove assembled only from primitives: a tilted sand heightfield meeting a wave-animated turquoise ocean, dunes, rocks, two palms, an umbrella, driftwood, and an emissive sun. Root motion descriptors drive the water; the authored cutscene is a world-space camera tour.",
+  "cutscene": {
+    "id": "tidebreak-arrival",
+    "name": "Tidebreak Arrival",
+    "duration": 22.0,
+    "loop": false,
+    "camera": [
+      {
+        "time": 0.0,
+        "position": [-23.0, 10.5, 32.0],
+        "target": [-46.0, 1.4, 3.0]
+      },
+      {
+        "time": 5.5,
+        "position": [-34.0, 3.2, 25.0],
+        "target": [-46.5, 1.0, 7.0]
+      },
+      {
+        "time": 10.5,
+        "position": [-41.5, 2.2, 18.0],
+        "target": [-49.0, 1.0, 3.0]
+      },
+      {
+        "time": 15.5,
+        "position": [-56.5, 4.4, 14.0],
+        "target": [-47.5, 2.2, -3.0]
+      },
+      {
+        "time": 22.0,
+        "position": [-26.0, 12.5, 27.0],
+        "target": [-46.0, 1.2, 2.0]
+      }
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [-46.0, -0.4, 4.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "controllable": true,
+    "parts": [
+      {
+        "name": "shore",
+        "geometry": {
+          "kind": "heightfield",
+          "size": [34.0, 26.0],
+          "segments": [44, 36],
+          "height": 0.5,
+          "seed": 42,
+          "falloff": "none"
+        },
+        "transform": {
+          "translation": [0.0, -0.35, -7.0],
+          "rotation_deg": [4.5, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.82, 0.67, 0.45, 1.0],
+          "roughness": 0.92,
+          "metallic": 0.0,
+          "emissive": [0.012, 0.006, 0.002]
+        }
+      },
+      {
+        "name": "water",
+        "geometry": {
+          "kind": "heightfield",
+          "size": [36.0, 24.0],
+          "segments": [88, 64],
+          "height": 0.001,
+          "seed": 7,
+          "falloff": "none"
+        },
+        "transform": {
+          "translation": [0.0, 0.0, 8.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.02, 0.33, 0.4, 1.0],
+          "roughness": 0.18,
+          "metallic": 0.35,
+          "emissive": [0.0, 0.015, 0.02]
+        },
+        "motion": [
+          {
+            "kind": "wave",
+            "amplitude": 0.16,
+            "wavelength": 8.5,
+            "speed": 1.45,
+            "phase": 0.1,
+            "direction": [1.0, 0.25]
+          },
+          {
+            "kind": "wave",
+            "amplitude": 0.045,
+            "wavelength": 2.6,
+            "speed": 0.9,
+            "phase": 1.1,
+            "direction": [0.2, 1.0]
+          }
+        ]
+      },
+      {
+        "name": "dune-crown",
+        "geometry": {
+          "kind": "heightfield",
+          "size": [18.0, 12.0],
+          "segments": [22, 16],
+          "height": 1.2,
+          "seed": 77,
+          "falloff": "radial"
+        },
+        "transform": {
+          "translation": [9.0, 1.05, -16.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.75, 0.59, 0.38, 1.0],
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "emissive": [0.01, 0.005, 0.0]
+        }
+      },
+      {
+        "name": "dune-east",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 4.5,
+          "segments": 20,
+          "rings": 12
+        },
+        "transform": {
+          "translation": [-10.0, 1.2, -13.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.5, 0.35, 1.0]
+        },
+        "material": {
+          "base_color": [0.78, 0.61, 0.4, 1.0],
+          "roughness": 0.95,
+          "metallic": 0.0,
+          "emissive": [0.01, 0.005, 0.0]
+        }
+      },
+      {
+        "name": "rock-left",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 1.9,
+          "segments": 16,
+          "rings": 10
+        },
+        "transform": {
+          "translation": [-11.5, -0.1, 6.5],
+          "rotation_deg": [0.0, 25.0, 0.0],
+          "scale": [1.25, 0.8, 1.0]
+        },
+        "material": {
+          "base_color": [0.18, 0.2, 0.21, 1.0],
+          "roughness": 0.85,
+          "metallic": 0.05,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "rock-right",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 1.9,
+          "segments": 16,
+          "rings": 10
+        },
+        "transform": {
+          "translation": [10.5, 0.0, 5.0],
+          "rotation_deg": [0.0, -35.0, 0.0],
+          "scale": [1.0, 0.7, 1.2]
+        },
+        "material": {
+          "base_color": [0.16, 0.18, 0.19, 1.0],
+          "roughness": 0.88,
+          "metallic": 0.04,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "palm-a",
+        "transform": {
+          "translation": [-7.5, 0.3, -4.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "parts": [
+          {
+            "name": "trunk",
+            "geometry": {
+              "kind": "cylinder",
+              "radius": 0.22,
+              "height": 4.8,
+              "segments": 10
+            },
+            "transform": {
+              "translation": [0.0, 2.4, 0.0],
+              "rotation_deg": [0.0, 0.0, 0.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.32, 0.2, 0.1, 1.0],
+              "roughness": 0.85,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.0, 0.0]
+            }
+          },
+          {
+            "name": "frond-a",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.4, 0.09, 0.55]
+            },
+            "transform": {
+              "translation": [1.5, 4.55, 0.0],
+              "rotation_deg": [0.0, 0.0, -18.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.12, 0.38, 0.16, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-b",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.4, 0.09, 0.55]
+            },
+            "transform": {
+              "translation": [0.0, 4.55, -1.5],
+              "rotation_deg": [0.0, 90.0, -18.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.1, 0.34, 0.14, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-c",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.4, 0.09, 0.55]
+            },
+            "transform": {
+              "translation": [-1.5, 4.55, 0.0],
+              "rotation_deg": [0.0, 180.0, -18.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.12, 0.38, 0.16, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-d",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.4, 0.09, 0.55]
+            },
+            "transform": {
+              "translation": [0.0, 4.55, 1.5],
+              "rotation_deg": [0.0, 270.0, -18.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.1, 0.34, 0.14, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          }
+        ]
+      },
+      {
+        "name": "palm-b",
+        "transform": {
+          "translation": [5.8, 0.42, -7.5],
+          "rotation_deg": [0.0, 35.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "parts": [
+          {
+            "name": "trunk",
+            "geometry": {
+              "kind": "cylinder",
+              "radius": 0.2,
+              "height": 4.4,
+              "segments": 10
+            },
+            "transform": {
+              "translation": [0.0, 2.2, 0.0],
+              "rotation_deg": [0.0, 0.0, 0.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.3, 0.19, 0.09, 1.0],
+              "roughness": 0.85,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.0, 0.0]
+            }
+          },
+          {
+            "name": "frond-a",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.1, 0.09, 0.5]
+            },
+            "transform": {
+              "translation": [1.4, 4.2, 0.0],
+              "rotation_deg": [0.0, 0.0, -20.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.11, 0.35, 0.15, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-b",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.1, 0.09, 0.5]
+            },
+            "transform": {
+              "translation": [0.0, 4.2, -1.4],
+              "rotation_deg": [0.0, 90.0, -20.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.1, 0.32, 0.13, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-c",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.1, 0.09, 0.5]
+            },
+            "transform": {
+              "translation": [-1.4, 4.2, 0.0],
+              "rotation_deg": [0.0, 180.0, -20.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.11, 0.35, 0.15, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          },
+          {
+            "name": "frond-d",
+            "geometry": {
+              "kind": "cuboid",
+              "size": [3.1, 0.09, 0.5]
+            },
+            "transform": {
+              "translation": [0.0, 4.2, 1.4],
+              "rotation_deg": [0.0, 270.0, -20.0],
+              "scale": [1.0, 1.0, 1.0]
+            },
+            "material": {
+              "base_color": [0.1, 0.32, 0.13, 1.0],
+              "roughness": 0.7,
+              "metallic": 0.0,
+              "emissive": [0.0, 0.015, 0.005]
+            }
+          }
+        ]
+      },
+      {
+        "name": "umbrella-pole",
+        "geometry": {
+          "kind": "cylinder",
+          "radius": 0.13,
+          "height": 3.4,
+          "segments": 8
+        },
+        "transform": {
+          "translation": [2.5, 2.0, 0.5],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.55, 0.42, 0.26, 1.0],
+          "roughness": 0.6,
+          "metallic": 0.1,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "umbrella-canopy",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 1.9,
+          "segments": 16,
+          "rings": 8
+        },
+        "transform": {
+          "translation": [2.5, 3.55, 0.5],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 0.32, 1.0]
+        },
+        "material": {
+          "base_color": [0.84, 0.28, 0.18, 1.0],
+          "roughness": 0.5,
+          "metallic": 0.0,
+          "emissive": [0.02, 0.005, 0.0]
+        }
+      },
+      {
+        "name": "driftwood",
+        "geometry": {
+          "kind": "cuboid",
+          "size": [3.2, 0.25, 0.5]
+        },
+        "transform": {
+          "translation": [8.0, 0.35, 2.0],
+          "rotation_deg": [6.0, 25.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [0.35, 0.26, 0.17, 1.0],
+          "roughness": 0.9,
+          "metallic": 0.0,
+          "emissive": [0.0, 0.0, 0.0]
+        }
+      },
+      {
+        "name": "sun",
+        "geometry": {
+          "kind": "uv_sphere",
+          "radius": 2.3,
+          "segments": 16,
+          "rings": 10
+        },
+        "transform": {
+          "translation": [15.0, 11.0, -26.0],
+          "rotation_deg": [0.0, 0.0, 0.0],
+          "scale": [1.0, 1.0, 1.0]
+        },
+        "material": {
+          "base_color": [1.0, 0.6, 0.25, 1.0],
+          "roughness": 1.0,
+          "metallic": 0.0,
+          "emissive": [1.0, 0.55, 0.2]
+        }
+      }
+    ]
+  }
+}

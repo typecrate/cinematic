@@ -30,11 +30,12 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::ModelCatalog;
+use crate::cutscene::{CutsceneMetadata, CutsceneStatus, sample_camera, sample_track};
 use crate::error::{EngineError, ModelError};
 use crate::generate::heading_rotation_point;
 use crate::math::{add, clamp_finite, wrap_degrees};
 use crate::mesh::GeneratedModel;
-use crate::schema::{SNAPSHOT_SCHEMA, sanitize_axis};
+use crate::schema::{Cutscene, SNAPSHOT_SCHEMA, sanitize_axis};
 
 // Movement tuning. Chosen to be visible on a ~10-unit prop at 60 fps without
 // feeling like a vehicle: 5 u/s forward, 3.5 u/s strafe, 90 deg/s turn.
@@ -174,6 +175,18 @@ pub enum ControlRequest {
         #[serde(default)]
         turn: f32,
     },
+    /// Start the registered cutscene with this cutscene id (not the source model
+    /// id). Rejected while an entity is controlled; camera is saved first.
+    PlayCutscene {
+        id: String,
+    },
+    PauseCutscene,
+    ResumeCutscene,
+    /// Clamp seconds into [0, duration]; non-finite values are rejected.
+    SeekCutscene {
+        time: f64,
+    },
+    StopCutscene,
 }
 
 impl ControlRequest {
@@ -212,6 +225,29 @@ pub struct CameraSnapshot {
     pub yaw_deg: f32,
     pub pitch_deg: f32,
     pub distance: f32,
+}
+
+/// Camera + view captured before the first cutscene starts. A normal stop (no
+/// controlled entity) restores both; `refresh_camera` then revalidates follow/POV
+/// targets so a model unloaded during the cutscene can never leave a broken camera.
+/// While an entity is controlled the reservation is discarded instead, because the
+/// possession camera wins (see `stop_cutscene_internal`).
+#[derive(Debug, Clone)]
+struct SavedCamera {
+    camera: CameraSnapshot,
+    view: ViewMode,
+}
+
+/// Active cutscene bookkeeping. The definition itself stays owned by the source
+/// model (catalog), so unloading the model naturally unregisters it; the engine
+/// only stores ids/clock/lifecycle + the pre-cutscene camera reservation.
+#[derive(Debug, Clone)]
+struct ActiveCutscene {
+    id: String,
+    source_model_id: String,
+    status: CutsceneStatus,
+    time: f64,
+    saved: SavedCamera,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -292,6 +328,8 @@ pub struct EngineSnapshot {
     pub view: &'static str,
     pub movement: MovementInput,
     pub camera: CameraSnapshot,
+    /// Compact cutscene lifecycle; no key arrays or geometry.
+    pub cutscene: CutsceneMetadata,
     pub entities: Vec<EntitySummary>,
     pub models: Vec<ModelSummary>,
     pub pending_requests: usize,
@@ -318,6 +356,9 @@ pub struct EngineState {
     /// model re-frames the whole scene; initial dashboard loads happen before any
     /// user interaction, so the final load frames all authored placements together.
     auto_frame: bool,
+    /// At most one timeline is active per engine. `Some` covers Playing/Paused/
+    /// Completed; Idle is `None`.
+    active_cutscene: Option<ActiveCutscene>,
 }
 
 impl Default for EngineState {
@@ -351,6 +392,7 @@ impl EngineState {
             frame_ready: false,
             last_error: None,
             auto_frame: true,
+            active_cutscene: None,
         };
         state.refresh_camera();
         state
@@ -416,11 +458,56 @@ impl EngineState {
         self.runtime.get(id).copied()
     }
 
+    pub fn cutscene_status(&self) -> CutsceneStatus {
+        self.active_cutscene
+            .as_ref()
+            .map(|active| active.status)
+            .unwrap_or(CutsceneStatus::Idle)
+    }
+
+    pub fn cutscene_id(&self) -> Option<&str> {
+        self.active_cutscene
+            .as_ref()
+            .map(|active| active.id.as_str())
+    }
+
+    /// Compact snapshot metadata. Unresolved targets are recomputed from the live
+    /// catalog on every snapshot, so load/unload during playback updates the
+    /// warning list without throwing or autoloading.
+    pub fn cutscene_metadata(&self) -> CutsceneMetadata {
+        let Some(active) = &self.active_cutscene else {
+            return CutsceneMetadata::idle();
+        };
+        let definition = self.cutscene_definition(&active.id);
+        let duration = definition.map(|cutscene| cutscene.duration).unwrap_or(0.0);
+        let unresolved_targets = definition
+            .map(|cutscene| {
+                cutscene
+                    .tracks
+                    .iter()
+                    .filter(|track| !self.catalog.contains(&track.target))
+                    .map(|track| track.target.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+        CutsceneMetadata {
+            id: Some(active.id.clone()),
+            status: active.status.as_str(),
+            time: active.time,
+            duration,
+            camera_active: active.status == CutsceneStatus::Playing,
+            unresolved_targets,
+        }
+    }
+
     /// Root entity transform for the renderer. Translation keeps the authored bounds
     /// center fixed while rotating: T = center + offset - R(center), R = Ry(heading).
+    /// An active cutscene may supply a presentation override for this root; the
+    /// underlying RuntimePose is never mutated and a controlled root always wins.
     pub fn render_pose(&self, id: &str) -> Option<RenderPose> {
         let model = self.catalog.get(id)?;
-        let pose = self.runtime.get(id)?;
+        let base = self.runtime.get(id).copied().unwrap_or_default();
+        let pose = self.presentation_pose(model, base);
         let center = model.bounds.center();
         let rotated_center = heading_rotation_point(pose.heading_deg, center);
         Some(RenderPose {
@@ -430,6 +517,49 @@ impl EngineState {
             ),
             rotation_y_deg: pose.heading_deg,
         })
+    }
+
+    /// Presentation pose used for both rendering and entity summaries. Returns the
+    /// runtime pose unless an active timeline owns a track for this root. Controlled
+    /// roots are skipped entirely, which is what makes user movement win.
+    fn presentation_pose(&self, model: &GeneratedModel, base: RuntimePose) -> RuntimePose {
+        let Some(active) = &self.active_cutscene else {
+            return base;
+        };
+        if !matches!(
+            active.status,
+            CutsceneStatus::Playing | CutsceneStatus::Paused | CutsceneStatus::Completed
+        ) {
+            return base;
+        }
+        if self.controlled.as_deref() == Some(model.id.as_str()) {
+            return base;
+        }
+        let Some(definition) = self.cutscene_definition(&active.id) else {
+            return base;
+        };
+        let time = active.time.clamp(0.0, definition.duration);
+        match sample_track(definition, &model.id, time) {
+            // Track keys carry absolute presentation offset/heading; the runtime
+            // offset/heading remain untouched underneath.
+            Some((offset, heading_deg)) => RuntimePose {
+                offset,
+                heading_deg,
+            },
+            None => base,
+        }
+    }
+
+    fn effective_pose(&self, id: &str) -> Option<RuntimePose> {
+        let model = self.catalog.get(id)?;
+        let base = self.runtime.get(id).copied().unwrap_or_default();
+        Some(self.presentation_pose(model, base))
+    }
+
+    fn cutscene_definition(&self, cutscene_id: &str) -> Option<&Cutscene> {
+        self.catalog
+            .cutscene(cutscene_id)
+            .map(|(_, cutscene)| cutscene)
     }
 
     // ---- model loading ------------------------------------------------------
@@ -466,6 +596,85 @@ impl EngineState {
         self.last_error = None;
         self.touch();
         Ok(id)
+    }
+
+    /// Remove a loaded model root plus its runtime pose. This is the actual model
+    /// unload path (not just hiding/filtering a snapshot row): the next snapshot has
+    /// no entity/model row and the Bevy adapter rebuilds from `catalog_revision`.
+    ///
+    /// Contract:
+    ///   * unknown id -> `UnknownEntity` recorded in `lastError`; catalog, selection,
+    ///     control, view, and camera are untouched (same typed-error shape as
+    ///     select/take_control);
+    ///   * success -> the model is gone from the next snapshot, `catalogRevision`
+    ///     increases exactly once, `revision` touches exactly once, `lastError` clears;
+    ///   * if the removed root was selected OR controlled, every reference to it is
+    ///     cleared, movement resets, view returns to orbit, and the camera frames the
+    ///     remaining scene. `scene_center_radius` supplies the finite empty-scene
+    ///     fallback ([0,1.5,0], radius 10), so no stale POV distance=0 survives;
+    ///   * if the removed root was not a target, selection/control/camera keep their
+    ///     current state. The one exception is the initial `auto_frame` loading phase:
+    ///     it mirrors load_model_json by re-framing the union of remaining models.
+    ///
+    /// Renderer note: cinematic-bevy's `sync_models` already despawns every previous
+    /// root (and despawns its ChildOf descendants) and releases the stored mesh /
+    /// material handles before spawning the current catalog whenever the revision
+    /// changes, so removal needs no renderer edit.
+    pub fn unload_model(&mut self, id: &str) -> Result<(), EngineError> {
+        // Capture this before removal: the source model owns the registered cutscene
+        // definition, so removing it must stop the timeline and release its camera.
+        let active_source_removed = self
+            .active_cutscene
+            .as_ref()
+            .is_some_and(|active| active.source_model_id == id);
+        let Some(_removed) = self.catalog.remove(id) else {
+            let error = EngineError::UnknownEntity { id: id.to_owned() };
+            self.fail(error.to_string());
+            return Err(error);
+        };
+        // Runtime pose shares the model-id key; retaining it would leak a stale
+        // offset/heading into a later reload of the same authored source.
+        self.runtime.remove(id);
+        self.catalog_revision = self.catalog_revision.saturating_add(1);
+        if active_source_removed {
+            // Normal unload restores the reserved pre-cutscene camera/view; with a
+            // controlled entity the reservation is discarded and the possession
+            // camera survives. The selected/controlled handling below may then
+            // deliberately re-frame the remaining scene if the removed root owned
+            // possession/selection.
+            self.stop_cutscene_internal();
+        }
+
+        let was_selected = self.selection.as_deref() == Some(id);
+        let was_controlled = self.controlled.as_deref() == Some(id);
+        if was_selected {
+            self.selection = None;
+        }
+        if was_controlled {
+            self.controlled = None;
+        }
+
+        if was_selected || was_controlled {
+            // POV leaves camera.distance at 0 and a target far along the old
+            // heading; follow keeps chasing a dead id. Clear both possession input
+            // and selection-derived camera state, then frame what remains.
+            self.movement = MovementInput::default();
+            self.view = ViewMode::Orbit;
+            let (center, radius) = self.scene_center_radius();
+            self.camera.target = center;
+            self.camera.distance = frame_distance(radius);
+            // Orbit angles are stored even while in follow/POV, so keep the user's
+            // view direction and only replace the stale target/distance.
+            self.refresh_camera();
+        } else if self.auto_frame {
+            // Before the first explicit camera/selection action, load_model_json
+            // re-frames the union on every append; an unload in that phase should
+            // keep the same scripted-setup framing semantics.
+            self.frame_scene();
+        }
+        self.clear_error();
+        self.touch();
+        Ok(())
     }
 
     // ---- request queue ------------------------------------------------------
@@ -538,6 +747,11 @@ impl EngineState {
                 strafe,
                 turn,
             }),
+            ControlRequest::PlayCutscene { id } => self.play_cutscene(&id),
+            ControlRequest::PauseCutscene => self.pause_cutscene(),
+            ControlRequest::ResumeCutscene => self.resume_cutscene(),
+            ControlRequest::SeekCutscene { time } => self.seek_cutscene(time),
+            ControlRequest::StopCutscene => self.stop_cutscene(),
         }
     }
 
@@ -550,7 +764,11 @@ impl EngineState {
             let model = self.lookup(id)?;
             (model.bounds.center(), model.bounds.radius())
         };
-        let pose = self.runtime.get(id).copied().unwrap_or_default();
+        // Presentation overrides are still applied while paused, so focus the root
+        // where it is actually rendered. Pausing first makes the user's camera action
+        // win over any remaining playback.
+        let pose = self.effective_pose(id).unwrap_or_default();
+        self.pause_cutscene_for_user();
         self.selection = Some(id.to_owned());
         self.auto_frame = false;
         self.camera.target = add(center, pose.offset);
@@ -562,6 +780,7 @@ impl EngineState {
     }
 
     pub fn clear_selection(&mut self) -> Result<(), EngineError> {
+        self.pause_cutscene_for_user();
         self.selection = None;
         // POV/follow without any target would either cascade into an invalid camera
         // or silently show a stale entity; fall back to orbit explicitly.
@@ -589,6 +808,9 @@ impl EngineState {
         if !controllable {
             return Err(EngineError::NotControllable { id: id.to_owned() });
         }
+        // Possession always wins over a timeline: freeze the cutscene and drop the
+        // cinematic camera immediately, then continue with the user's chase camera.
+        self.pause_cutscene_for_user();
         let pose = self.runtime.get(id).copied().unwrap_or_default();
         self.selection = Some(id.to_owned());
         self.controlled = Some(id.to_owned());
@@ -630,6 +852,7 @@ impl EngineState {
                 view: mode.as_str(),
             });
         }
+        self.pause_cutscene_for_user();
         // Leaving POV clears distance during its refresh; restore a sensible orbit
         // distance before switching back.
         if mode != ViewMode::Pov && self.camera.distance < MIN_ZOOM_DISTANCE {
@@ -658,6 +881,7 @@ impl EngineState {
                 reason: "must be finite numbers",
             });
         }
+        self.pause_cutscene_for_user();
         self.camera.yaw_deg = wrap_degrees(self.camera.yaw_deg + dx * ORBIT_DEGREES_PER_PIXEL);
         self.camera.pitch_deg = (self.camera.pitch_deg + dy * ORBIT_DEGREES_PER_PIXEL)
             .clamp(MIN_PITCH_DEG, MAX_PITCH_DEG);
@@ -678,6 +902,9 @@ impl EngineState {
                 reason: "must be finite",
             });
         }
+        // Even a POV no-op is user intent; pause any live cinematic camera first so
+        // the next frame cannot overwrite the view the user expects to keep.
+        self.pause_cutscene_for_user();
         if self.view == ViewMode::Pov {
             return Ok(());
         }
@@ -710,6 +937,7 @@ impl EngineState {
     }
 
     pub fn reset_camera(&mut self) -> Result<(), EngineError> {
+        self.pause_cutscene_for_user();
         let (center, radius) = self
             .target_entity()
             .and_then(|id| self.frame_for_entity(id))
@@ -725,58 +953,271 @@ impl EngineState {
         Ok(())
     }
 
+    // ---- cutscene control ---------------------------------------------------
+
+    /// Start a registered cutscene by its `cutscene.id`. The pre-cutscene camera
+    /// and view are reserved for `stop_cutscene`. Playing while an entity is
+    /// controlled is rejected (user possession wins; no secret camera teleport).
+    pub fn play_cutscene(&mut self, cutscene_id: &str) -> Result<(), EngineError> {
+        if let Some(controlled) = &self.controlled {
+            return Err(EngineError::CutsceneWhileControlled {
+                id: cutscene_id.to_owned(),
+                controlled: controlled.clone(),
+            });
+        }
+        let (source_model_id, definition) = self
+            .catalog
+            .cutscene(cutscene_id)
+            .map(|(model, cutscene)| (model.id.clone(), cutscene.clone()))
+            .ok_or_else(|| EngineError::UnknownCutscene {
+                id: cutscene_id.to_owned(),
+            })?;
+
+        // Starting another cutscene must not discard the original reservation while a
+        // previous timeline is still playing/paused: a stop should return to the camera
+        // the user had before the first timeline. A Completed timeline no longer owns
+        // the camera, so starting from it saves the current (user-visible) camera anew.
+        let saved = match self.active_cutscene.take() {
+            Some(previous)
+                if matches!(
+                    previous.status,
+                    CutsceneStatus::Playing | CutsceneStatus::Paused
+                ) =>
+            {
+                previous.saved
+            }
+            _ => SavedCamera {
+                camera: self.camera.clone(),
+                view: self.view,
+            },
+        };
+        self.apply_cutscene_camera(&definition, 0.0);
+        self.active_cutscene = Some(ActiveCutscene {
+            id: cutscene_id.to_owned(),
+            source_model_id,
+            status: CutsceneStatus::Playing,
+            time: 0.0,
+            saved,
+        });
+        self.auto_frame = false;
+        self.clear_error();
+        self.touch();
+        Ok(())
+    }
+
+    /// Freeze the timeline clock and release camera ownership. Idempotent when
+    /// already paused; errors when nothing is playing/paused. Ambient waves use
+    /// the renderer's world clock and keep moving while the timeline is paused.
+    pub fn pause_cutscene(&mut self) -> Result<(), EngineError> {
+        match self.cutscene_status() {
+            CutsceneStatus::Playing => {
+                if let Some(active) = &mut self.active_cutscene {
+                    active.status = CutsceneStatus::Paused;
+                }
+                self.clear_error();
+                self.touch();
+                Ok(())
+            }
+            CutsceneStatus::Paused => {
+                self.clear_error();
+                Ok(())
+            }
+            CutsceneStatus::Idle | CutsceneStatus::Completed => Err(EngineError::NoActiveCutscene),
+        }
+    }
+
+    /// Resume a paused timeline at the authoritative cutscene camera. Rejected while
+    /// an entity is controlled: resuming must never yank the camera away from the
+    /// keyboard owner. Release and resume explicitly.
+    pub fn resume_cutscene(&mut self) -> Result<(), EngineError> {
+        if let Some(controlled) = &self.controlled {
+            let id = self
+                .active_cutscene
+                .as_ref()
+                .map(|active| active.id.clone())
+                .unwrap_or_default();
+            return Err(EngineError::ResumeWhileControlled {
+                id,
+                controlled: controlled.clone(),
+            });
+        }
+        let Some(active) = &self.active_cutscene else {
+            return Err(EngineError::NoActiveCutscene);
+        };
+        match active.status {
+            CutsceneStatus::Playing => {
+                self.clear_error();
+                Ok(())
+            }
+            CutsceneStatus::Paused => {
+                let id = active.id.clone();
+                let time = active.time;
+                let definition = self
+                    .cutscene_definition(&id)
+                    .cloned()
+                    .ok_or_else(|| EngineError::UnknownCutscene { id: id.clone() })?;
+                if let Some(active) = &mut self.active_cutscene {
+                    active.status = CutsceneStatus::Playing;
+                }
+                self.apply_cutscene_camera(&definition, time);
+                self.clear_error();
+                self.touch();
+                Ok(())
+            }
+            CutsceneStatus::Idle | CutsceneStatus::Completed => Err(EngineError::CutsceneNotPaused),
+        }
+    }
+
+    /// Scrub to `time` seconds, clamped to [0, duration]. Works while playing or
+    /// paused (and while completed, where scrubbing backwards becomes paused).
+    /// A paused seek still updates the camera pose to the scrubbed frame; while an
+    /// entity is controlled the clock changes but the owner's camera is untouched.
+    pub fn seek_cutscene(&mut self, time: f64) -> Result<(), EngineError> {
+        if !time.is_finite() {
+            return Err(EngineError::InvalidInput {
+                field: "cutscene time",
+                reason: "must be finite",
+            });
+        }
+        let Some(active) = &self.active_cutscene else {
+            return Err(EngineError::NoActiveCutscene);
+        };
+        let id = active.id.clone();
+        let status = active.status;
+        let definition = self
+            .cutscene_definition(&id)
+            .cloned()
+            .ok_or_else(|| EngineError::UnknownCutscene { id: id.clone() })?;
+        let clamped = time.clamp(0.0, definition.duration);
+        let next_status = if status == CutsceneStatus::Completed && clamped < definition.duration {
+            CutsceneStatus::Paused
+        } else {
+            status
+        };
+        // A controlled entity owns the camera. Scrub the clock/state, but never
+        // overwrite the keyboard owner's view; resume remains rejected while
+        // controlled, so the cinematic camera is re-applied only after release.
+        let camera_owned_by_user = self.controlled.is_some();
+        if let Some(active) = &mut self.active_cutscene {
+            active.time = clamped;
+            active.status = next_status;
+        }
+        if !camera_owned_by_user {
+            self.apply_cutscene_camera(&definition, clamped);
+        }
+        self.clear_error();
+        self.touch();
+        Ok(())
+    }
+
+    /// Return to Idle. With no controlled entity this restores the camera/view
+    /// reserved before play; while an entity is controlled it discards the timeline
+    /// and reservation WITHOUT touching the user's possession camera or view. Safe
+    /// with no active cutscene (no-op). Never releases possession: unload/control
+    /// code owns that policy separately.
+    pub fn stop_cutscene(&mut self) -> Result<(), EngineError> {
+        let was_active = self.stop_cutscene_internal();
+        self.clear_error();
+        if was_active {
+            self.touch();
+        }
+        Ok(())
+    }
+
     // ---- per-frame tick (called by cinematic-bevy) --------------------------
 
-    /// Advance possession movement by `dt` seconds and refresh the camera.
+    /// Advance an active cutscene timeline and possession movement by `dt` seconds.
     ///
     /// `host_movement` is the keyboard state for this frame (Bevy supplies it); it
     /// is summed with the persistent wrapper analog axes. dt is clamped to 250 ms
-    /// so a backgrounded tab cannot teleport the entity. Returns without touching
-    /// state when there is no controlled entity or no movement, which keeps snapshot
-    /// revision quiet while idle.
+    /// so a backgrounded tab cannot teleport the entity or jump the timeline. The
+    /// timeline ticks even with no controlled entity; movement/no-cutscene idle
+    /// ticks still leave the revision untouched so snapshot polling stays quiet.
     pub fn advance(&mut self, dt_seconds: f32, host_movement: MovementInput) {
         let dt = clamp_finite(dt_seconds, 0.0, 0.25, 0.0);
         if dt == 0.0 {
             return;
         }
-        let Some(id) = self.controlled.clone() else {
-            return;
-        };
-        let Some(model) = self.catalog.get(&id) else {
-            return;
-        };
-        let input = MovementInput::combined(self.movement, host_movement);
-        if input.is_zero() {
-            return;
-        }
-        let pose = self.runtime.entry(id.clone()).or_default();
-        let heading_rad = pose.heading_deg.to_radians();
-        let (sin, cos) = heading_rad.sin_cos();
-        // forward = (sin h, 0, cos h); right = cross(forward, up) = (-cos h, 0, sin h).
-        // At heading 0 (facing +Z) this places screen-right at -X for a camera behind,
-        // which is the standard right-handed basis, not an arbitrary sign choice.
-        let forward = [sin, 0.0, cos];
-        let right = [-cos, 0.0, sin];
-        pose.offset[0] += (forward[0] * input.forward * FORWARD_SPEED
-            + right[0] * input.strafe * STRAFE_SPEED)
-            * dt;
-        pose.offset[1] += (forward[1] * input.forward * FORWARD_SPEED
-            + right[1] * input.strafe * STRAFE_SPEED)
-            * dt;
-        pose.offset[2] += (forward[2] * input.forward * FORWARD_SPEED
-            + right[2] * input.strafe * STRAFE_SPEED)
-            * dt;
-        pose.heading_deg =
-            wrap_degrees(pose.heading_deg + input.turn * TURN_DEGREES_PER_SECOND * dt);
-        let pose = *pose;
+        // Timeline first: it must advance even when nothing is controlled. The same
+        // dt clamp protects a backgrounded tab, matching movement integration.
+        let mut changed = self.advance_cutscene(dt);
 
-        // While controlling in orbit mode, keep the orbit target on the entity at
-        // the user's fixed angle/distance. Follow/POV recompute from pose anyway.
-        if self.view == ViewMode::Orbit {
-            self.camera.target = add(model.bounds.center(), pose.offset);
+        if let Some(id) = self.controlled.clone()
+            && let Some(model) = self.catalog.get(&id)
+        {
+            let input = MovementInput::combined(self.movement, host_movement);
+            if !input.is_zero() {
+                let pose = self.runtime.entry(id.clone()).or_default();
+                let heading_rad = pose.heading_deg.to_radians();
+                let (sin, cos) = heading_rad.sin_cos();
+                // forward = (sin h, 0, cos h); right = cross(forward, up) = (-cos h, 0, sin h).
+                // At heading 0 (facing +Z) this places screen-right at -X for a camera behind,
+                // which is the standard right-handed basis, not an arbitrary sign choice.
+                let forward = [sin, 0.0, cos];
+                let right = [-cos, 0.0, sin];
+                pose.offset[0] += (forward[0] * input.forward * FORWARD_SPEED
+                    + right[0] * input.strafe * STRAFE_SPEED)
+                    * dt;
+                pose.offset[1] += (forward[1] * input.forward * FORWARD_SPEED
+                    + right[1] * input.strafe * STRAFE_SPEED)
+                    * dt;
+                pose.offset[2] += (forward[2] * input.forward * FORWARD_SPEED
+                    + right[2] * input.strafe * STRAFE_SPEED)
+                    * dt;
+                pose.heading_deg =
+                    wrap_degrees(pose.heading_deg + input.turn * TURN_DEGREES_PER_SECOND * dt);
+                let pose = *pose;
+
+                // While controlling in orbit mode, keep the orbit target on the entity at
+                // the user's fixed angle/distance. Follow/POV recompute from pose anyway.
+                if self.view == ViewMode::Orbit {
+                    self.camera.target = add(model.bounds.center(), pose.offset);
+                }
+                self.refresh_camera();
+                changed = true;
+            }
         }
-        self.refresh_camera();
-        self.touch();
+
+        if changed {
+            self.touch();
+        }
+    }
+
+    /// Advance an active timeline. Returns true when lifecycle/time/camera changed.
+    /// Non-loop completion holds the final camera pose (Completed) without touching
+    /// the camera again; loop wraps at duration. Paused/Completed are stable ticks.
+    fn advance_cutscene(&mut self, dt: f32) -> bool {
+        let Some(active) = &self.active_cutscene else {
+            return false;
+        };
+        if active.status != CutsceneStatus::Playing {
+            return false;
+        }
+        let id = active.id.clone();
+        let Some(definition) = self.cutscene_definition(&id).cloned() else {
+            // The source model vanished without the engine cleanup path (defensive):
+            // restore the reserved camera/view instead of leaving a cinematic camera.
+            self.stop_cutscene_internal();
+            return true;
+        };
+        let mut time = active.time + dt as f64;
+        let mut completed = false;
+        if definition.looping && definition.duration > 0.0 {
+            // Wrap into [0, duration); the camera samples the wrapped time directly,
+            // so a loop never accumulates an ever-growing clock.
+            time = time.rem_euclid(definition.duration);
+        } else if time >= definition.duration {
+            time = definition.duration;
+            completed = true;
+        }
+        if let Some(active) = &mut self.active_cutscene {
+            active.time = time;
+            if completed {
+                active.status = CutsceneStatus::Completed;
+            }
+        }
+        self.apply_cutscene_camera(&definition, time);
+        true
     }
 
     pub fn set_status(&mut self, status: EngineStatus) {
@@ -801,6 +1242,7 @@ impl EngineState {
             view: self.view.as_str(),
             movement: self.movement,
             camera: self.camera.clone(),
+            cutscene: self.cutscene_metadata(),
             entities: self
                 .catalog
                 .models()
@@ -824,7 +1266,8 @@ impl EngineState {
     }
 
     fn entity_summary_for_model(&self, model: &GeneratedModel) -> EntitySummary {
-        let pose = self.runtime.get(&model.id).copied().unwrap_or_default();
+        let base = self.runtime.get(&model.id).copied().unwrap_or_default();
+        let pose = self.presentation_pose(model, base);
         EntitySummary {
             id: model.id.clone(),
             name: model.name.clone(),
@@ -873,7 +1316,7 @@ impl EngineState {
 
     fn frame_for_entity(&self, id: &str) -> Option<([f32; 3], f32)> {
         let model = self.catalog.get(id)?;
-        let pose = self.runtime.get(id).copied().unwrap_or_default();
+        let pose = self.presentation_pose(model, self.runtime.get(id).copied().unwrap_or_default());
         Some((
             add(model.bounds.center(), pose.offset),
             model.bounds.radius(),
@@ -883,7 +1326,10 @@ impl EngineState {
     fn scene_center_radius(&self) -> ([f32; 3], f32) {
         let mut union = None;
         for model in self.catalog.models() {
-            let pose = self.runtime.get(&model.id).copied().unwrap_or_default();
+            let pose = self.presentation_pose(
+                model,
+                self.runtime.get(&model.id).copied().unwrap_or_default(),
+            );
             let translated = model.bounds.translated(pose.offset);
             union = Some(match union {
                 Some(existing) => crate::mesh::Bounds::union(existing, translated),
@@ -1004,6 +1450,72 @@ impl EngineState {
                 }
             }
         }
+    }
+
+    /// User camera/selection/possession actions freeze a live timeline instead of
+    /// letting the next tick overwrite the user's input. No revision touch here:
+    /// the caller already touches once for its own action.
+    fn pause_cutscene_for_user(&mut self) {
+        if let Some(active) = &mut self.active_cutscene
+            && active.status == CutsceneStatus::Playing
+        {
+            active.status = CutsceneStatus::Paused;
+        }
+    }
+
+    /// Write an interpolated camera pose and keep the orbit angles/distance in sync
+    /// with it. If the user pauses/orbits from here, their drag starts from the
+    /// cinematic view rather than stale pre-cutscene angles.
+    fn apply_cutscene_camera(&mut self, definition: &Cutscene, time: f64) {
+        let Some((position, target)) = sample_camera(definition, time) else {
+            return;
+        };
+        self.camera.position = position;
+        self.camera.target = target;
+        // Spherical orbit angles describe the camera's offset FROM the target:
+        // refresh_camera reconstructs position = target + distance*(dir). The delta
+        // must therefore be position-target. Using target-position mirrored yaw by
+        // 180° and negated pitch, so the first paused orbit/zoom teleported the
+        // camera through the target (often underwater) on the next refresh.
+        let delta = [
+            position[0] - target[0],
+            position[1] - target[1],
+            position[2] - target[2],
+        ];
+        let distance = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+        if distance.is_finite() && distance > 1.0e-6 {
+            self.camera.distance = distance.clamp(MIN_ZOOM_DISTANCE, MAX_ZOOM_DISTANCE);
+            self.camera.yaw_deg = wrap_degrees(delta[0].atan2(delta[2]).to_degrees());
+            self.camera.pitch_deg = (delta[1] / distance)
+                .asin()
+                .to_degrees()
+                .clamp(MIN_PITCH_DEG, MAX_PITCH_DEG);
+        }
+    }
+
+    /// Drop the active timeline. Returns whether anything was active; callers
+    /// decide whether to touch revision. If an entity is controlled, the user owns
+    /// the camera: discard the saved reservation and keep the current camera/view
+    /// byte-for-byte (no stop or source-unload may steal possession). Otherwise
+    /// restore the reserved pre-play camera/view and revalidate it.
+    fn stop_cutscene_internal(&mut self) -> bool {
+        let Some(active) = self.active_cutscene.take() else {
+            return false;
+        };
+        if self.controlled.is_some() {
+            // The reservation is intentionally dropped, not restored: a later
+            // release must not silently resurrect a pre-play camera. `refresh_camera`
+            // is deliberately skipped so the possession camera/angles are unchanged.
+            return true;
+        }
+        self.camera = active.saved.camera;
+        self.view = active.saved.view;
+        // Revalidate restored follow/POV targets without discarding the saved orbit
+        // angles/distance (refresh recomputes them for the current scene). The empty
+        // scene fallback in scene_center_radius keeps this finite after a source
+        // unload removes the last model.
+        self.refresh_camera();
+        true
     }
 
     fn fail(&mut self, message: String) {

@@ -2,13 +2,21 @@
  * Plain-DOM cinematic dashboard composition.
  *
  * Layers:
- * 1. Static catalog built from raw universal JSON (works without wasm).
- * 2. Optional live engine (`loadEngine` injection): loads every model
- *    sequentially, polls `snapshot_json()` at ~5 Hz, and reconciles metrics.
+ * 1. Static catalog built from raw universal JSON (works without wasm). Every
+ *    source stays visible for browsing/searching; nothing is loaded eagerly.
+ * 2. Optional live engine (`loadEngine` injection): startup loads exactly one
+ *    deterministic default source (see `selectInitialModels`), then only the
+ *    sidebar load toggles call `load_model_json`/`unload_model`. It polls
+ *    `snapshot_json()` at ~5 Hz and reconciles active-model metrics.
  * 3. Static simulation: selection, source inspection and camera-mode buttons
  *    keep working with no wasm, clearly labelled "Static preview". Engine-owned
  *    actions (select/take control/release/orbit/zoom) stay disabled without a
  *    live engine; the UI never claims control of a nonexistent entity.
+ *
+ * Loading policy: the dashboard does NOT render every model at startup. The raw
+ * sources still exist in the catalog, but only the checked/loaded rows are in the
+ * Rust core catalog (snapshots only report active models). Header/canvas metrics
+ * therefore describe the loaded subset, never the full source list.
  *
  * All listeners are bound through one AbortController and all timers are tracked,
  * so `dispose()` is deterministic for SPA/HMR/tests. The DOM is built with
@@ -35,6 +43,10 @@ import {
     type EngineInputFeed
 } from '../../src/tools/controls';
 import type { CinematicEngineApi, EngineMetadata, LoadedEngine } from '../../src/tools/engine';
+import {
+    CUTSCENE_REBUILD_MESSAGE,
+    hasCutsceneTransport
+} from '../../src/tools/engine';
 import { formatJsonSource } from '../../src/tools/json';
 import {
     CAMERA_VIEWS,
@@ -42,6 +54,7 @@ import {
     parseLoadSummary,
     parseSnapshotJson,
     type CameraView,
+    type CutsceneStatus,
     type EngineEntity,
     type EngineModelMetrics,
     type EngineSnapshot,
@@ -50,12 +63,47 @@ import {
 
 export type RuntimeStatus = 'initializing' | 'ready' | 'degraded' | 'error';
 export type InspectorTab = 'json' | 'scene';
-type ModelLoadState = 'idle' | 'loading' | 'loaded' | 'error';
+type ModelLoadState = 'unloaded' | 'loading' | 'loaded' | 'error';
 
 interface ModelRuntimeState {
     status: ModelLoadState;
     error: string | null;
     summary: ModelLoadSummary | null;
+    /**
+     * Exact runtime root entity id returned by `load_model_json`'s summary
+     * (`architecture.relay-spire`, not the catalog folder path). This is the only
+     * id passed to `select`/`take_control`/`unload_model` once a model is live.
+     * Cleared on unload so stale ids can never target a removed root.
+     */
+    entityId: string | null;
+}
+
+/**
+ * Startup policy: exactly one deterministic source is loaded live. This keeps
+ * startup cheap and the scene intentional; every other source stays available in
+ * the sidebar and is loaded only by an explicit toggle. Keep this a named policy
+ * (not an implicit `catalog[0]` buried in initialize) so tests can pin it.
+ */
+export const DEFAULT_INITIAL_MODEL_COUNT = 1;
+
+/**
+ * Deterministic startup selection: the first N parseable entries of the already
+ * sorted catalog (catalog.ts sorts by groupLabel, title, id). Malformed sources
+ * remain visible in the sidebar but are never auto-fed to Rust. No catalog or no
+ * parseable source returns an empty list — an empty scene is valid, not fatal.
+ */
+export function selectInitialModels(
+    catalog: readonly CatalogModel[],
+    count: number = DEFAULT_INITIAL_MODEL_COUNT
+): CatalogModel[] {
+    if (count <= 0) return [];
+    const selected: CatalogModel[] = [];
+    for (const model of catalog) {
+        if (model.parseError) continue;
+        selected.push(model);
+        if (selected.length >= count) break;
+    }
+    return selected;
 }
 
 export interface DashboardOptions {
@@ -176,6 +224,16 @@ function formatVector(position: { x: number; y: number; z: number } | null): str
     return `${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)}`;
 }
 
+// Human-readable timeline position ("00:03 / 00:24"). Floors whole seconds so a
+// snapshot time of 3.9s reads 00:03, matching the playhead's elapsed seconds and
+// never rounding a duration up past the authored length.
+export function formatTimelineSeconds(value: number): string {
+    const total = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
 // Only print metrics the source/engine actually reports. Procedural universal
 // models often expose parts but no vertices/triangles until Rust generates them,
 // so suppressing zero counts avoids claiming "0 tris".
@@ -193,6 +251,304 @@ function metricsSummary(
 function viewLabel(view: CameraView): string {
     return view === 'follow' ? 'CHASE' : view.toUpperCase();
 }
+
+// ---------------------------------------------------------- cutscene transport
+// Two transport instances share this DOM/state helper:
+// - "selection": the selected loaded/loadable film source. Owns Play and, while
+//   its own clip is the active snapshot timeline, Pause/Resume/Stop/seek.
+// - "active": the snapshot's active timeline when it belongs to another source
+//   (or the selection is not a film). Owns Pause/Resume/Stop/seek only.
+// All values rendered here come from the Rust snapshot or authored JSON; the UI
+// never advances time, invents a duration or queues a local playback state.
+type CutsceneTransportKind = 'selection' | 'active';
+
+// Timeline seconds within this distance are treated as the same rendered instant.
+// Keeps a range input's input+change pair deduped without blocking a later seek
+// back to the same value once playback moves the clock (or the clip stops/restarts).
+const CUTSCENE_SEEK_EPSILON = 0.001;
+
+interface CutsceneTransportUi {
+    kind: CutsceneTransportKind;
+    root: HTMLElement;
+    title: HTMLElement;
+    status: HTMLElement;
+    time: HTMLElement;
+    loop: HTMLElement;
+    targets: HTMLElement;
+    note: HTMLElement;
+    hint: HTMLElement;
+    actions: HTMLElement;
+    /** Persistent transport children; appended only while the strip is visible. */
+    content: HTMLElement[];
+    play: HTMLButtonElement;
+    pause: HTMLButtonElement;
+    resume: HTMLButtonElement;
+    stop: HTMLButtonElement;
+    seek: HTMLInputElement;
+    /** True while the user drags/keys the range; poll updates must not fight it. */
+    seeking: boolean;
+    /** Clip id the transport currently renders; resets seek dedupe across clips. */
+    clipId: string | null;
+    /**
+     * Seconds value successfully sent, so the input + change pair of one gesture
+     * does not double-call Rust. Cleared by the next snapshot once the timeline has
+     * advanced (or stopped/restarted) away from it; a failed seek never sets it.
+     */
+    lastSeekValue: number | null;
+    /** Visible action order; avoids DOM churn while preserving unique selectors. */
+    actionKey: string;
+}
+
+interface CutsceneTransportView {
+    visible: boolean;
+    title: string;
+    status: CutsceneStatus;
+    /** Actual snapshot time (0 when this clip is not the active timeline). */
+    time: number;
+    /** Snapshot duration when active, otherwise authored JSON duration. */
+    duration: number;
+    loop: boolean;
+    /** Snapshot unresolved targets for the active clip only. */
+    targets: string[];
+    active: boolean;
+    controlled: boolean;
+    loaded: boolean;
+    clipId: string | null;
+    transportReady: boolean;
+    /** Selection transport shows Play; active transport never restarts a clip. */
+    showPlay: boolean;
+}
+
+function createCutsceneTransport(doc: Document, kind: CutsceneTransportKind): CutsceneTransportUi {
+    const title = el(doc, 'span', {
+        className: 'cutscene-title',
+        attrs: { 'data-role': 'cutscene-title' },
+        text: 'Cutscene'
+    });
+    const status = el(doc, 'span', {
+        className: 'cutscene-status',
+        dataset: { status: 'idle' },
+        attrs: { 'data-role': 'cutscene-status' },
+        text: 'idle'
+    });
+    const play = el(doc, 'button', {
+        className: 'cutscene-button',
+        attrs: { type: 'button', 'data-action': 'cutscene-play' },
+        text: 'Play'
+    });
+    const pause = el(doc, 'button', {
+        className: 'cutscene-button',
+        attrs: { type: 'button', 'data-action': 'cutscene-pause' },
+        text: 'Pause'
+    });
+    const resume = el(doc, 'button', {
+        className: 'cutscene-button',
+        attrs: { type: 'button', 'data-action': 'cutscene-resume' },
+        text: 'Resume'
+    });
+    const stop = el(doc, 'button', {
+        className: 'cutscene-button',
+        attrs: { type: 'button', 'data-action': 'cutscene-stop' },
+        text: 'Stop'
+    });
+    const seek = el(doc, 'input', {
+        className: 'cutscene-seek',
+        attrs: {
+            type: 'range',
+            min: 0,
+            max: 0,
+            step: '0.01',
+            value: '0',
+            'data-role': 'cutscene-seek',
+            'aria-label': 'Seek cutscene timeline'
+        }
+    });
+    const time = el(doc, 'span', {
+        className: 'cutscene-time',
+        attrs: { 'data-role': 'cutscene-time' },
+        text: '00:00 / 00:00'
+    });
+    const loop = el(doc, 'span', {
+        className: 'cutscene-loop',
+        attrs: { 'data-role': 'cutscene-loop' },
+        text: 'LOOP'
+    });
+    const targets = el(doc, 'span', {
+        className: 'cutscene-targets',
+        attrs: { 'data-role': 'cutscene-targets', role: 'status', 'aria-live': 'polite' }
+    });
+    const note = el(doc, 'span', {
+        className: 'cutscene-note',
+        attrs: { 'data-role': 'cutscene-note', role: 'note' }
+    });
+    const hint = el(doc, 'span', {
+        className: 'cutscene-hint',
+        attrs: { 'data-role': 'cutscene-hint' }
+    });
+    const actions = el(doc, 'div', {
+        className: 'cutscene-actions',
+        attrs: { role: 'group', 'aria-label': 'Cutscene transport controls' },
+        children: [play, pause, resume, stop]
+    });
+    const root = el(doc, 'section', {
+        className: 'cutscene-transport',
+        attrs: {
+            'data-role': kind === 'selection' ? 'cutscene-transport' : 'cutscene-active',
+            'data-transport': kind,
+            'aria-label':
+                kind === 'selection'
+                    ? 'Cutscene transport for selected source'
+                    : 'Active cutscene transport'
+        },
+        dataset: { transport: kind },
+        // Children are appended only while the strip is visible; hidden strips
+        // keep no action/seek nodes in the DOM, so browser automation can use
+        // unscoped `[data-action="cutscene-*"]` / seek selectors without strict
+        // duplicate matches from the other transport.
+        children: []
+    });
+    root.hidden = true;
+    return {
+        kind,
+        root,
+        title,
+        status,
+        time,
+        loop,
+        targets,
+        note,
+        hint,
+        actions,
+        content: [title, status, actions, seek, time, loop, targets, note, hint],
+        play,
+        pause,
+        resume,
+        stop,
+        seek,
+        seeking: false,
+        clipId: null,
+        lastSeekValue: null,
+        actionKey: ''
+    };
+}
+
+// Render one transport from a snapshot/authored-JSON view. Every disabled state
+// carries an explanatory title; a stale wasm package shows the rebuild message
+// instead of silently ignoring clicks.
+function renderCutsceneTransport(ui: CutsceneTransportUi, view: CutsceneTransportView): void {
+    ui.root.hidden = !view.visible;
+    if (!view.visible) {
+        // Detach the whole strip content so hidden transports contribute no
+        // duplicate role/action/seek selectors to the document.
+        if (ui.root.hasChildNodes()) ui.root.replaceChildren();
+        ui.actions.replaceChildren();
+        ui.actionKey = '';
+        return;
+    }
+    if (!ui.root.hasChildNodes()) ui.root.append(...ui.content);
+    if (ui.clipId !== view.clipId) {
+        // A different clip has a different timeline; allow seeking to the same
+        // numeric second again on the new clip.
+        ui.clipId = view.clipId;
+        ui.lastSeekValue = null;
+    }
+    // Release the one-gesture dedupe as soon as the authoritative snapshot shows a
+    // different instant (timeline advanced) or the clip is no longer active
+    // (stopped/finished). Assigning seek.value below never dispatches input, so this
+    // cannot create a seek feedback loop; the next user drag/change is a new seek.
+    if (
+        ui.lastSeekValue !== null &&
+        (!view.active || Math.abs(view.time - ui.lastSeekValue) > CUTSCENE_SEEK_EPSILON)
+    ) {
+        ui.lastSeekValue = null;
+    }
+    ui.title.textContent = view.title;
+    ui.title.title = view.title;
+    ui.status.dataset.status = view.status;
+    ui.status.textContent = view.status;
+    ui.time.textContent = `${formatTimelineSeconds(view.time)} / ${formatTimelineSeconds(view.duration)}`;
+    ui.loop.hidden = !view.loop;
+    // Unresolved targets are a property of the active Rust timeline only; never
+    // attach another clip's warning to the selected source transport.
+    ui.targets.hidden = view.targets.length === 0;
+    ui.targets.textContent =
+        view.targets.length > 0 ? `Unresolved targets: ${view.targets.join(', ')}` : '';
+    ui.note.hidden = view.transportReady;
+    ui.note.textContent = view.transportReady ? '' : CUTSCENE_REBUILD_MESSAGE;
+    // Visible control stays honest without hover: taking control pauses playback
+    // in Rust, and release never auto-resumes.
+    ui.hint.hidden = view.controlled;
+    ui.hint.textContent = view.controlled ? '' : 'Taking control pauses playback';
+
+    const canPlay =
+        view.showPlay &&
+        view.transportReady &&
+        view.loaded &&
+        view.clipId !== null &&
+        !view.controlled;
+    ui.play.hidden = !view.showPlay;
+    ui.play.disabled = !canPlay;
+    ui.play.setAttribute('aria-label', `Play cutscene ${view.title}`);
+    ui.play.title = canPlay
+        ? `Play cutscene ${view.title}`
+        : !view.transportReady
+          ? CUTSCENE_REBUILD_MESSAGE
+          : !view.clipId
+            ? 'Cutscene source has no id'
+            : !view.loaded
+              ? 'Load this asset to play its cutscene'
+              : view.controlled
+                ? 'Release control before playing a cutscene'
+                : 'Cutscene cannot start';
+
+    // Pause/Resume are status-driven; Resume intentionally remains visible while
+    // paused under control so the locked state explains itself.
+    ui.pause.hidden = !view.active || view.status !== 'playing';
+    ui.pause.disabled = !view.transportReady;
+    ui.pause.title = view.transportReady ? 'Pause cutscene' : CUTSCENE_REBUILD_MESSAGE;
+    ui.resume.hidden = !view.active || view.status !== 'paused';
+    ui.resume.disabled = !view.transportReady || view.controlled;
+    ui.resume.title = !view.transportReady
+        ? CUTSCENE_REBUILD_MESSAGE
+        : view.controlled
+          ? 'Release control before resuming playback'
+          : 'Resume cutscene';
+    ui.stop.hidden = !view.active || view.status === 'idle';
+    ui.stop.disabled = !view.transportReady;
+    ui.stop.title = view.transportReady
+        ? 'Stop cutscene and restore the previous camera'
+        : CUTSCENE_REBUILD_MESSAGE;
+
+    const seekable = view.active && view.transportReady && view.duration > 0;
+    ui.seek.max = String(view.duration);
+    ui.seek.disabled = !seekable;
+    ui.seek.title = !view.transportReady
+        ? CUTSCENE_REBUILD_MESSAGE
+        : !view.active
+          ? 'Play a cutscene to seek'
+          : 'Seek the active cutscene timeline';
+    // Poll updates must never stomp an in-progress drag, and assigning value does
+    // not dispatch input, so this cannot cause a seek feedback loop.
+    if (!ui.seeking) {
+        const next = view.active ? view.time : 0;
+        const current = Number(ui.seek.value);
+        if (!Number.isFinite(current) || Math.abs(current - next) > 0.001) {
+            ui.seek.value = String(next);
+        }
+    }
+    // Only currently applicable actions stay in the DOM. This keeps generic
+    // browser selectors unambiguous when the selection strip (Play) and the
+    // active foreign strip (Pause/Resume/Stop) are visible at the same time.
+    const actionButtons = [ui.play, ui.pause, ui.resume, ui.stop].filter(
+        (button) => !button.hidden
+    );
+    const actionKey = actionButtons.map((button) => button.dataset.action ?? '').join(',');
+    if (actionKey !== ui.actionKey) {
+        ui.actionKey = actionKey;
+        ui.actions.replaceChildren(...actionButtons);
+    }
+}
+
 
 // Unique DOM ids per mounted dashboard; avoids collisions in tests/HMR.
 let appInstance = 0;
@@ -213,7 +569,9 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     const loadEngine = options.loadEngine;
 
     const modelStates = new Map<string, ModelRuntimeState>();
-    for (const model of catalog) modelStates.set(model.id, { status: 'idle', error: null, summary: null });
+    for (const model of catalog) {
+        modelStates.set(model.id, { status: 'unloaded', error: null, summary: null, entityId: null });
+    }
 
     let disposed = false;
     let engine: CinematicEngineApi | null = null;
@@ -225,6 +583,10 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         : 'Static preview · no wasm loader attached';
     let engineFailure: string | null = null;
     let actionMessage: string | null = null;
+    // Persistent command failure (e.g. unload/model rejection) that snapshot
+    // polling must NOT erase; a later successful command clears it. Transient
+    // progress messages stay in `actionMessage`.
+    let actionError: string | null = null;
     let snapshot = createEmptySnapshot();
     let selectedId: string | null = null;
     let schemaSelected = false;
@@ -477,6 +839,16 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         attrs: { 'data-role': 'control-hint' },
         text: controlHint({ live: Boolean(loadEngine), controlled: false, feed: 'none' })
     });
+    // Two independent timelines can be relevant at once: the selected film's
+    // Play affordance and an active clip owned by another source. They share CSS
+    // and action names but keep distinct roots for unambiguous selectors/tests.
+    const selectionTransport = createCutsceneTransport(doc, 'selection');
+    const activeTransport = createCutsceneTransport(doc, 'active');
+    const cutsceneBar = el(doc, 'div', {
+        className: 'cutscene-bar',
+        attrs: { 'data-role': 'cutscene-bar' },
+        children: [selectionTransport.root, activeTransport.root]
+    });
 
     const selectionTitle = el(doc, 'h2', {
         attrs: { 'data-role': 'selection-title' },
@@ -519,13 +891,14 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     resetButton
                 ]
             }),
+            cutsceneBar,
             el(doc, 'section', {
                 className: 'selection-panel',
                 attrs: { 'aria-label': 'Selected asset' },
                 children: [
                     el(doc, 'div', {
                         className: 'selection-copy',
-                        children: [el(doc, 'span', { className: 'eyebrow', text: 'Selection' }), selectionTitle, selectionMeta]
+                        children: [el(doc, 'span', { className: 'eyebrow', text: 'Selected source' }), selectionTitle, selectionMeta]
                     }),
                     el(doc, 'div', {
                         className: 'selection-actions',
@@ -639,15 +1012,52 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     }
 
     function modelState(modelId: string): ModelRuntimeState {
-        return modelStates.get(modelId) ?? { status: 'idle', error: null, summary: null };
+        return (
+            modelStates.get(modelId) ?? {
+                status: 'unloaded',
+                error: null,
+                summary: null,
+                entityId: null
+            }
+        );
     }
 
+    // Engine reconciliation only applies to models this dashboard has actually
+    // loaded. The Rust catalog is active-model-only, so an unloaded source must
+    // never inherit live metrics/entities from another row or a previous summary.
     function currentEntityFor(model: CatalogModel): EngineEntity | null {
+        const state = modelState(model.id);
+        if (state.status !== 'loaded') return null;
+        // Prefer the exact authored root id from the load summary; the existing
+        // token matcher remains the alias fallback for snapshots that omit it.
+        if (state.entityId) {
+            const exact = snapshot.entities.find((entity) => entity.id === state.entityId);
+            if (exact) return exact;
+        }
         return matchEntityToModel(model, snapshot.entities);
     }
 
     function currentMetricsFor(model: CatalogModel): EngineModelMetrics | null {
+        const state = modelState(model.id);
+        if (state.status !== 'loaded') return null;
+        if (state.entityId) {
+            const exact = snapshot.models.find(
+                (entry) => entry.id === state.entityId || entry.name === state.entityId
+            );
+            if (exact) return exact;
+        }
         return matchMetricsToModel(model, snapshot.models);
+    }
+
+    // Exact engine target for a live model: the stored runtime entity id first
+    // (available immediately after a synchronous load, before the next snapshot),
+    // then an entity matched from the current snapshot. An unloaded source returns
+    // null so no UI action can call select/take_control with a folder path.
+    function engineTargetFor(model: CatalogModel): string | null {
+        const state = modelState(model.id);
+        if (state.status !== 'loaded') return null;
+        const entity = currentEntityFor(model);
+        return entity?.id ?? state.entityId;
     }
 
     function loadedCount(): number {
@@ -680,6 +1090,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     function reportRuntimeProblem(cause: unknown, label: string): void {
         const message = `${label}: ${errorMessage(cause)}`;
         actionMessage = message;
+        // Newest runtime problem wins over an older persisted command error.
+        actionError = null;
         if (!warnedRuntime) {
             warnedRuntime = true;
             // One warning only: polling failures can repeat every 200 ms and must
@@ -738,13 +1150,19 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         );
         stageState.dataset.status = runtime;
         const detail =
+            actionError ??
             actionMessage ??
             (live
                 ? snapshot.error ?? snapshot.status ?? runtimeDetail
                 : runtimeDetail);
         setText(stageMessage, detail);
         setText(stageMode, viewLabel(currentView));
-        setText(stageControl, controlled ? 'DIRECT' : 'OBSERVE');
+        // Cutscene camera authority wins over DIRECT/OBSERVE while Rust reports
+        // cameraActive; the transport/status still come from the same snapshot.
+        setText(
+            stageControl,
+            snapshot.cutscene.cameraActive ? 'CUTSCENE' : controlled ? 'DIRECT' : 'OBSERVE'
+        );
         fallbackCard.hidden = live;
         if (!live) {
             setText(
@@ -780,6 +1198,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             selectButton.disabled = true;
             takeControlButton.disabled = true;
             releaseButton.disabled = !live || (snapshot.controlledId === null && requestedControlId === null);
+            // Clear titles left over from a previous selection so a disabled action
+            // never claims "load this asset" while nothing is selected.
+            selectButton.title = live ? 'Select a loaded asset first' : 'Requires the live wasm runtime';
+            takeControlButton.title = live
+                ? 'Select a loaded asset first'
+                : 'Requires the live wasm runtime';
+            releaseButton.title = live ? '' : 'Requires the live wasm runtime';
             renderViewControls();
             renderStage();
             return;
@@ -787,11 +1212,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         const state = modelState(model.id);
         const entity = currentEntityFor(model);
         const engineModel = currentMetricsFor(model);
+        const target = engineTargetFor(model);
+        const hasCachedSummary = state.status === 'loaded' && state.summary !== null;
         // Track whether the displayed numbers are authored source estimates. Live
         // snapshot/load-summary metrics must never be labelled with the estimate
         // suffix, but the selection line needs the same honesty as catalog cards
-        // whenever it falls back to model.metrics.
-        const sourceEstimate = !engineModel && !entity && !state.summary && model.metrics !== null;
+        // whenever it falls back to model.metrics (including unloaded sources).
+        const sourceEstimate = !engineModel && !entity && !hasCachedSummary && model.metrics !== null;
         const metrics = engineModel
             ? {
                   vertices: engineModel.vertices,
@@ -800,7 +1227,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
               }
             : entity
               ? { vertices: entity.vertices, triangles: entity.triangles, parts: entity.parts }
-              : state.summary
+              : hasCachedSummary && state.summary
                 ? {
                       vertices: state.summary.vertices,
                       triangles: state.summary.triangles,
@@ -821,37 +1248,137 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         if (metricsText) metaParts.push(metricsText);
         if (state.status === 'error') metaParts.push('load error');
         if (state.status === 'loading') metaParts.push('loading');
+        // Unloaded inspection is local/informational only; say so instead of
+        // pretending the source exists in the active Rust catalog.
+        if (live && state.status === 'unloaded') metaParts.push('unloaded');
         selectionMeta.textContent = metaParts.join(' · ');
-        selectButton.disabled = !live;
-        takeControlButton.disabled = !live;
+        // Engine actions need a live root. An unloaded source may still be
+        // inspected (raw JSON, source metrics), but focus/select/take control stay
+        // disabled and no folder path is ever sent to the engine.
+        selectButton.disabled = !live || target === null;
+        takeControlButton.disabled = !live || target === null;
         releaseButton.disabled = !live || (snapshot.controlledId === null && requestedControlId === null);
-        selectButton.title = live ? '' : 'Requires the live wasm runtime';
-        takeControlButton.title = live ? '' : 'Requires the live wasm runtime';
+        selectButton.title = !live
+            ? 'Requires the live wasm runtime'
+            : target === null
+              ? 'Load this asset before focusing/selecting it'
+              : '';
+        takeControlButton.title = !live
+            ? 'Requires the live wasm runtime'
+            : target === null
+              ? 'Load this asset before taking control'
+              : '';
         releaseButton.title = live ? '' : 'Requires the live wasm runtime';
-        if (entity) {
-            takeControlButton.title = live ? `Take control of engine entity ${entity.id}` : takeControlButton.title;
+        if (target) {
+            // Taking control pauses an active cutscene in Rust; surface that before
+            // the click instead of letting playback disappear unexplained.
+            takeControlButton.title = live
+                ? `Take control of engine entity ${target} · taking control pauses any cutscene`
+                : takeControlButton.title;
         }
         renderViewControls();
         renderStage();
     }
 
+    // Derive both transport views exclusively from the last snapshot/authored
+    // catalog. There is no client-side cutscene clock or optimistic status.
+    function renderCutscene(): void {
+        const live = Boolean(engine);
+        const active = snapshot.cutscene;
+        const model = selectedModel();
+        const cutscene = model?.cutscene ?? null;
+        const selectedLoaded = model ? modelState(model.id).status === 'loaded' : false;
+        const transportReady = live && engine !== null && hasCutsceneTransport(engine);
+        // Pending take-control also counts as controlled for transport affordances;
+        // the stage label still follows the snapshot's actual camera authority.
+        const controlled = snapshot.controlledId !== null || requestedControlId !== null;
+        const activeId = active.id;
+        // A selection owns the transport for its own active clip (avoid duplicate
+        // controls); any other active clip gets the independent strip. An idle id
+        // with a stale value is not treated as playback.
+        const selectionActive =
+            activeId !== null &&
+            active.status !== 'idle' &&
+            cutscene !== null &&
+            cutscene.id !== null &&
+            cutscene.id === activeId;
+        const selectionView: CutsceneTransportView = {
+            // Live only: static preview has no cutscene commands. An inspected but
+            // unloaded film still shows the transport with Play disabled.
+            visible: live && cutscene !== null,
+            title: cutscene?.label ?? 'Cutscene',
+            status: selectionActive ? active.status : 'idle',
+            time: selectionActive ? active.time : 0,
+            duration: selectionActive ? active.duration : cutscene?.duration ?? 0,
+            loop: cutscene?.loop ?? false,
+            targets: selectionActive ? active.unresolvedTargets : [],
+            active: selectionActive,
+            controlled,
+            loaded: selectedLoaded,
+            clipId: cutscene?.id ?? null,
+            transportReady,
+            showPlay: true
+        };
+        renderCutsceneTransport(selectionTransport, selectionView);
+
+        const activeModel = activeId
+            ? catalog.find((entry) => entry.cutscene?.id === activeId) ?? null
+            : null;
+        const activeCutscene = activeModel?.cutscene ?? null;
+        const activeVisible =
+            live &&
+            activeId !== null &&
+            active.status !== 'idle' &&
+            !(selectionView.visible && selectionActive);
+        renderCutsceneTransport(activeTransport, {
+            visible: activeVisible,
+            title: activeCutscene?.label ?? activeId ?? 'Cutscene',
+            status: active.status,
+            time: active.time,
+            duration: active.duration,
+            loop: activeCutscene?.loop ?? false,
+            targets: active.unresolvedTargets,
+            active: true,
+            controlled,
+            loaded: true,
+            clipId: activeId,
+            transportReady,
+            showPlay: false
+        });
+    }
+
+    // Locate the catalog source that authored the active clip; used only for a
+    // friendlier label/loop badge, never to infer timing.
+    function activeCutsceneLabel(): string | null {
+        const id = snapshot.cutscene.id;
+        if (!id) return null;
+        return catalog.find((entry) => entry.cutscene?.id === id)?.cutscene?.label ?? id;
+    }
+
     function catalogMetricsText(model: CatalogModel): string | null {
-        const engineModel = currentMetricsFor(model);
-        const entity = currentEntityFor(model);
         const state = modelState(model.id);
-        if (engineModel) {
-            const text = metricsSummary(engineModel);
-            if (text) return text;
-        }
-        if (entity) {
-            const text = metricsSummary(entity);
-            if (text) return text;
-        }
-        if (state.summary) {
-            const text = metricsSummary(state.summary);
-            if (text) return text;
+        // Live metrics/cached summaries are only valid while the dashboard believes
+        // the model is loaded. After an unload the summary is cleared, so a removed
+        // root can never leave stale numbers in the list.
+        if (state.status === 'loaded') {
+            const engineModel = currentMetricsFor(model);
+            if (engineModel) {
+                const text = metricsSummary(engineModel);
+                if (text) return text;
+            }
+            const entity = currentEntityFor(model);
+            if (entity) {
+                const text = metricsSummary(entity);
+                if (text) return text;
+            }
+            if (state.summary) {
+                const text = metricsSummary(state.summary);
+                if (text) return text;
+            }
         }
         if (model.metrics) {
+            // Source estimates are display-only: they are never fed to the engine
+            // and are explicitly suffixed so loaded subset totals stay honest.
             const text = metricsSummary(model.metrics, ' source est.');
             if (text) return text;
         }
@@ -862,7 +1389,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         if (state.status === 'loading') return 'loading';
         if (state.status === 'loaded') return 'loaded';
         if (state.status === 'error') return 'error';
-        return engine ? 'queued' : 'source';
+        return engine ? 'unloaded' : 'source';
     }
 
     function catalogRenderKey(): string {
@@ -871,7 +1398,18 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             selectedId,
             schemaSelected,
             engine: Boolean(engine),
-            states: catalog.map((model) => [model.id, modelState(model.id).status, modelState(model.id).error]),
+            states: catalog.map((model) => {
+                const state = modelState(model.id);
+                return [
+                    model.id,
+                    state.status,
+                    state.error,
+                    state.entityId,
+                    state.summary?.vertices ?? null,
+                    state.summary?.triangles ?? null,
+                    state.summary?.parts ?? null
+                ];
+            }),
             snapshot: {
                 entities: snapshot.entities.map((entity) => [
                     entity.id,
@@ -893,7 +1431,10 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     function renderCatalog(): void {
         const key = catalogRenderKey();
         const loaded = loadedCount();
-        catalogCount.textContent = `${catalog.length} asset${catalog.length === 1 ? '' : 's'} · ${loaded} loaded`;
+        // Available sources vs actually loaded roots: "4 sources · 1 / 4 loaded".
+        // Source estimates remain visible per row, but the loaded numerator only
+        // counts roots this dashboard has loaded (Rust snapshots are active-only).
+        catalogCount.textContent = `${catalog.length} source${catalog.length === 1 ? '' : 's'} · ${loaded} / ${catalog.length} loaded`;
         if (key === lastCatalogKey) return;
         lastCatalogKey = key;
         catalogList.replaceChildren();
@@ -938,41 +1479,124 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 const state = modelState(model.id);
                 const metrics = catalogMetricsText(model);
                 const isSelected = model.id === selectedId && !schemaSelected;
+                const loaded = state.status === 'loaded';
                 // A malformed source is an error even before the engine attempts
                 // loading; keep that visible in the sidebar's static mode too.
-                const effectiveState = model.parseError && state.status === 'idle' ? 'error' : state.status;
-                const stateBadge =
-                    effectiveState !== 'idle' || !engine
-                        ? el(doc, 'span', {
-                              className: 'model-state',
-                              dataset: { state: effectiveState },
-                              attrs: {
-                                  'aria-label': `Model state: ${
-                                      model.parseError && state.status === 'idle' ? 'error' : modelStateLabel(state)
-                                  }`
-                              },
-                              text: model.parseError && state.status === 'idle' ? 'error' : modelStateLabel(state)
-                          })
-                        : null;
-                const item = el(doc, 'button', {
-                    className: 'catalog-item',
+                const effectiveState =
+                    model.parseError && state.status === 'unloaded'
+                        ? 'error'
+                        : state.status === 'unloaded' && !engine
+                          ? 'source'
+                          : state.status;
+                const stateLabel =
+                    model.parseError && state.status === 'unloaded' ? 'error' : modelStateLabel(state);
+                // Full list always shows a state chip: "unloaded" is a first-class
+                // state now that startup deliberately loads only one source.
+                const stateBadge = el(doc, 'span', {
+                    className: 'model-state',
+                    dataset: { state: effectiveState },
+                    attrs: { 'aria-label': `Model state: ${stateLabel}` },
+                    text: stateLabel
+                });
+                // The unload target must be the exact runtime root id from the
+                // load summary; when absent, fall back to the snapshot match (still
+                // an engine id, never the catalog folder path).
+                const removalTarget = loaded
+                    ? state.entityId ?? currentEntityFor(model)?.id ?? null
+                    : null;
+                // Lock the checkbox while a load is pending: prevents duplicate
+                // load calls and stale toggle direction during synchronous wasm
+                // generation. Unloaded rows stay clickable when the engine exists.
+                const canToggle =
+                    Boolean(engine) &&
+                    !model.parseError &&
+                    state.status !== 'loading' &&
+                    (!loaded || removalTarget !== null);
+                const toggleTitle = !engine
+                    ? 'Requires the live wasm runtime'
+                    : model.parseError
+                      ? 'Invalid JSON cannot be loaded'
+                      : state.status === 'loading'
+                        ? 'Model load in progress'
+                        : loaded && removalTarget === null
+                          ? 'Engine did not report an entity id for this root'
+                          : loaded
+                            ? `Unload ${model.title}`
+                            : `Load ${model.title}`;
+                const toggleLabel = loaded ? `Unload ${model.title}` : `Load ${model.title}`;
+                const checkbox = el(doc, 'input', {
+                    className: 'catalog-checkbox',
+                    attrs: {
+                        type: 'checkbox',
+                        'data-action': 'toggle-model',
+                        'data-model-id': model.id,
+                        'aria-label': toggleLabel,
+                        'aria-checked': loaded ? 'true' : 'false',
+                        disabled: !canToggle
+                    }
+                });
+                // Native checkbox state mirrors the runtime state; aria-checked is
+                // kept explicitly for stable UI selectors/tests.
+                checkbox.checked = loaded;
+                const loadControl = el(doc, 'label', {
+                    className: 'catalog-toggle',
+                    attrs: { title: toggleTitle },
+                    children: [
+                        checkbox,
+                        el(doc, 'span', {
+                            className: 'catalog-toggle-text',
+                            text: loaded ? 'Loaded' : 'Load'
+                        })
+                    ]
+                });
+                // Inspection is a separate action from loading. It highlights the
+                // row (warm) without implying the source is live in Rust; engine
+                // selection is only sent for loaded targets.
+                const inspectButton = el(doc, 'button', {
+                    className: 'catalog-inspect',
                     attrs: {
                         type: 'button',
+                        'data-action': 'inspect-model',
                         'data-model-id': model.id,
                         'aria-pressed': isSelected ? 'true' : 'false',
-                        title: model.parseError ? `Invalid JSON: ${model.parseError}` : model.description || model.title
+                        'aria-current': isSelected ? 'true' : 'false',
+                        title: `Inspect ${model.title}`
                     },
+                    text: 'Inspect'
+                });
+                const item = el(doc, 'article', {
+                    className: 'catalog-item',
+                    attrs: {
+                        'data-model-id': model.id,
+                        'data-selected': isSelected ? 'true' : 'false',
+                        title: model.parseError
+                            ? `Invalid JSON: ${model.parseError}`
+                            : model.description || model.title
+                    },
+                    dataset: { status: effectiveState, loaded: loaded ? 'true' : 'false' },
                     children: [
-                        el(doc, 'span', {
+                        el(doc, 'div', {
                             className: 'catalog-item-head',
                             children: [
                                 el(doc, 'span', { className: 'catalog-item-title', text: model.title }),
                                 stateBadge
                             ]
                         }),
-                        el(doc, 'span', {
+                        el(doc, 'div', {
                             className: 'catalog-item-meta',
                             children: [
+                                model.cutscene
+                                    ? el(doc, 'span', {
+                                          className: 'catalog-film-badge',
+                                          attrs: {
+                                              'data-role': 'catalog-film-badge',
+                                              title: `Cutscene · ${model.cutscene.label}${
+                                                  model.cutscene.id ? ` (${model.cutscene.id})` : ''
+                                              }`
+                                          },
+                                          text: 'FILM'
+                                      })
+                                    : null,
                                 el(doc, 'span', { className: 'catalog-type', text: model.type }),
                                 metrics ? el(doc, 'span', { className: 'catalog-metrics', text: metrics }) : null
                             ]
@@ -984,7 +1608,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                             ? el(doc, 'span', { className: 'catalog-error', text: state.error })
                             : model.parseError
                               ? el(doc, 'span', { className: 'catalog-error', text: model.parseError })
-                              : null
+                              : null,
+                        el(doc, 'div', {
+                            className: 'catalog-item-actions',
+                            children: [loadControl, inspectButton]
+                        })
                     ]
                 });
                 if (state.status === 'error' || model.parseError) item.dataset.status = 'error';
@@ -1075,8 +1703,25 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         const badgeNodes: HTMLElement[] = [
             badge(engine ? 'LIVE' : 'STATIC', engine ? 'live' : 'static'),
             badge(viewLabel(currentView), 'camera'),
-            badge(snapshot.controlledId ? 'DIRECT' : 'OBSERVE', snapshot.controlledId ? 'direct' : 'observe')
+            badge(
+                snapshot.cutscene.cameraActive
+                    ? 'CUTSCENE'
+                    : snapshot.controlledId
+                      ? 'DIRECT'
+                      : 'OBSERVE',
+                snapshot.cutscene.cameraActive
+                    ? 'cutscene'
+                    : snapshot.controlledId
+                      ? 'direct'
+                      : 'observe'
+            )
         ];
+        // Film/loop badges come from authored JSON, independent of engine state;
+        // the camera badge above is the only snapshot-derived cutscene claim.
+        if (model?.cutscene) {
+            badgeNodes.push(badge('FILM', 'film'));
+            badgeNodes.push(badge(model.cutscene.loop ? 'LOOP' : 'ONE-SHOT', 'loop'));
+        }
         sceneBadges.replaceChildren(...badgeNodes);
 
         const rows: HTMLElement[] = [];
@@ -1088,6 +1733,28 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             rows.push(detailRow('Group', model.groupLabel));
             if (model.description) rows.push(detailRow('Description', model.description));
             if (model.parseError) rows.push(detailRow('Source error', model.parseError));
+            if (model.cutscene) {
+                // Authored cutscene metadata: name/id/duration/loop are source data,
+                // while live status/time remain snapshot-owned rows below.
+                rows.push(detailRow('Cutscene', model.cutscene.name ?? model.cutscene.label));
+                rows.push(detailRow('Cutscene ID', model.cutscene.id ?? '—'));
+                rows.push(
+                    detailRow(
+                        'Cutscene duration',
+                        `${formatTimelineSeconds(model.cutscene.duration)} · ${
+                            model.cutscene.loop ? 'loop' : 'one-shot'
+                        }`
+                    )
+                );
+                rows.push(
+                    detailRow(
+                        'Cutscene keys',
+                        `${formatCount(model.cutscene.cameraKeys)} camera · ${formatCount(
+                            model.cutscene.tracks
+                        )} tracks`
+                    )
+                );
+            }
             if (state?.error) rows.push(detailRow('Engine load', `error · ${state.error}`));
             else if (state) rows.push(detailRow('Engine load', modelStateLabel(state)));
             if (model.metrics) {
@@ -1099,7 +1766,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     )
                 );
             }
-            if (state?.summary) {
+            if (state?.summary && state.status === 'loaded') {
                 const summaryMetrics = metricsSummary(state.summary);
                 rows.push(
                     detailRow(
@@ -1113,17 +1780,51 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 rows.push(detailRow('Entity metrics', metricsSummary(entity) || '—'));
                 rows.push(detailRow('Entity position', formatVector(entity.position)));
             } else if (engine) {
-                rows.push(detailRow('Engine entity', 'not present in current snapshot'));
+                rows.push(
+                    detailRow(
+                        'Engine entity',
+                        state?.status === 'loaded'
+                            ? 'not present in current snapshot'
+                            : 'unloaded · not in the active engine catalog'
+                    )
+                );
             }
         } else {
             rows.push(detailRow('Asset', schemaSelected ? 'Schema v1' : 'No asset selected'));
         }
+        // Surface the latest failed/successful UI command inside the inspector too;
+        // a failed unload must not only live in the transient stage overlay. Errors
+        // persist across polling until a later command succeeds.
+        if (actionError) rows.push(detailRow('Last action', actionError));
+        else if (actionMessage) rows.push(detailRow('Last action', actionMessage));
         rows.push(detailRow('Snapshot status', snapshot.ready ? 'ready' : 'not ready'));
         rows.push(detailRow('Engine message', snapshot.status || runtimeDetail || '—'));
         rows.push(detailRow('Engine selected', snapshot.selectedId ?? '—'));
         rows.push(detailRow('Engine controlled', snapshot.controlledId ?? requestedControlId ?? '—'));
         rows.push(detailRow('Snapshot camera', viewLabel(snapshot.cameraView)));
         rows.push(detailRow('Controlled position', formatVector(snapshot.position)));
+        // Live transport state is snapshot-authoritative; the label is enriched by
+        // the matching authored source when one is in the catalog.
+        const activeLabel = activeCutsceneLabel();
+        rows.push(
+            detailRow(
+                'Snapshot cutscene',
+                [
+                    activeLabel ?? 'no active clip',
+                    snapshot.cutscene.status,
+                    `${formatTimelineSeconds(snapshot.cutscene.time)} / ${formatTimelineSeconds(
+                        snapshot.cutscene.duration
+                    )}`
+                ].join(' · ')
+            )
+        );
+        // Unresolved target references are a Rust warning only: the dashboard
+        // never auto-loads the missing entity files.
+        if (snapshot.cutscene.unresolvedTargets.length > 0) {
+            rows.push(
+                detailRow('Unresolved targets', snapshot.cutscene.unresolvedTargets.join(', '))
+            );
+        }
         if (snapshot.state) rows.push(detailRow('Control state', snapshot.state));
         rows.push(detailRow('Entities', formatCount(snapshot.entities.length)));
         rows.push(detailRow('Model metrics', formatCount(snapshot.models.length)));
@@ -1140,6 +1841,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         renderRuntime();
         renderCatalog();
         renderSelection();
+        renderCutscene();
         renderViewControls();
         renderStage();
         renderInspector();
@@ -1156,6 +1858,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         // Engine camera state is authoritative once reported.
         currentView = next.cameraView;
         if (requestedControlId && next.controlledId) requestedControlId = null;
+        // Polling clears transient progress; persistent command errors survive until
+        // a later successful action so the inspector can still explain the failure.
         actionMessage = null;
     }
 
@@ -1185,35 +1889,154 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         }, pollIntervalMs);
     }
 
-    function loadAllModels(): void {
-        for (const model of catalog) {
-            if (disposed || !engine) return;
-            // Malformed source is a UI-visible parse error; do not ask Rust to
-            // generate an asset that cannot be parsed, but keep it in the catalog.
-            if (model.parseError) {
-                modelStates.set(model.id, { status: 'error', error: model.parseError, summary: null });
-                continue;
-            }
-            modelStates.set(model.id, { status: 'loading', error: null, summary: null });
-            try {
-                const summaryText = engine.load_model_json(model.raw);
-                const summary = parseLoadSummary(summaryText);
+    // Load one catalog source through the engine. Startup uses this too; sidebar
+    // toggles call it for any other source. The checkbox is locked while loading
+    // so a double click cannot request the same root twice.
+    function loadModelSource(model: CatalogModel): void {
+        if (disposed || !engine) return;
+        const state = modelState(model.id);
+        // Already loaded/loading is a no-op: no duplicate generation or duplicate
+        // Rust catalog entry. Only an explicit unload clears the loaded flag.
+        if (state.status === 'loading' || state.status === 'loaded') return;
+        if (model.parseError) {
+            modelStates.set(model.id, {
+                status: 'error',
+                error: model.parseError,
+                summary: null,
+                entityId: null
+            });
+            renderAll();
+            return;
+        }
+        modelStates.set(model.id, { status: 'loading', error: null, summary: null, entityId: null });
+        // Show the lock/pending state before the synchronous wasm call; hosts with
+        // a slower (async) binding still get a coherent in-flight card.
+        renderAll();
+        try {
+            // Synchronous by contract. The summary carries the exact authored root
+            // id used for later select/take_control/unload_model calls.
+            const summary = parseLoadSummary(engine.load_model_json(model.raw));
+            if (summary.ok) {
                 modelStates.set(model.id, {
-                    status: summary.ok ? 'loaded' : 'error',
-                    error: summary.ok ? null : summary.message || 'Engine rejected the model',
-                    summary
+                    status: 'loaded',
+                    error: null,
+                    summary,
+                    // Contract guarantees `.id`; if a build omits it we keep the
+                    // loaded state but the unload control stays disabled (never guess
+                    // a folder path or reload into a duplicate root).
+                    entityId: summary.id
                 });
-            } catch (cause) {
+                // A successful load supersedes an older command failure or success
+                // message; the inspector must not keep showing the stale text.
+                actionMessage = null;
+                actionError = null;
+            } else {
                 modelStates.set(model.id, {
                     status: 'error',
-                    error: errorMessage(cause),
-                    summary: null
+                    error: summary.message || 'Engine rejected the model',
+                    summary: null,
+                    entityId: null
                 });
             }
-            renderCatalog();
-            renderRuntime();
-            renderSelection();
+        } catch (cause) {
+            // A failed source stays visible and unloaded/error; another source can
+            // still be tried. Never roll the whole dashboard into a fatal state.
+            modelStates.set(model.id, {
+                status: 'error',
+                error: errorMessage(cause),
+                summary: null,
+                entityId: null
+            });
         }
+        // Reconcile active entity/metric counts immediately (the first Bevy tick is
+        // asynchronous); pollSnapshot renders the full dashboard.
+        pollSnapshot();
+        renderAll();
+    }
+
+    // Remove one loaded source from the live scene by its exact runtime entity id.
+    // Never filters the catalog: the row stays visible as an unloaded source.
+    function unloadModelSource(model: CatalogModel): void {
+        if (disposed || !engine) return;
+        const state = modelState(model.id);
+        if (state.status !== 'loaded') return;
+        // Exact store id first; the snapshot match remains an engine id fallback,
+        // never the folder-relative catalog id.
+        const target = state.entityId ?? currentEntityFor(model)?.id ?? null;
+        if (!target) {
+            actionMessage = `Unload failed: the engine did not report an entity id for ${model.title}`;
+            actionError = actionMessage;
+            renderAll();
+            return;
+        }
+        const releasingControl =
+            snapshot.controlledId === target || requestedControlId === target;
+        // Stop held movement before the removal request; even a failed unload must
+        // not leave the analog feed driving the entity from a stale keydown.
+        if (releasingControl) inputFeed.reset();
+        try {
+            engine.unload_model(target);
+        } catch (cause) {
+            // Rust is authoritative: a failed removal means the root is still live,
+            // so keep the card loaded/checked and surface the error in stage+inspector.
+            actionMessage = `Unload failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+            renderAll();
+            return;
+        }
+        // Synchronous removal succeeded: clear the local summary/id so the next load
+        // starts from scratch and stale metrics can never leak into the sidebar.
+        modelStates.set(model.id, {
+            status: 'unloaded',
+            error: null,
+            summary: null,
+            entityId: null
+        });
+        if (releasingControl) {
+            requestedControlId = null;
+            wasControlled = false;
+        }
+        // Local scrub of the removed root only; the next snapshot remains the
+        // authority for selection/control/camera. This keeps a failed poll from
+        // painting a removed root as DIRECT/SELECTED in the meantime.
+        if (snapshot.controlledId === target || snapshot.selectedId === target) {
+            snapshot = {
+                ...snapshot,
+                selectedId: snapshot.selectedId === target ? null : snapshot.selectedId,
+                controlledId: snapshot.controlledId === target ? null : snapshot.controlledId
+            };
+        }
+        // Drop inspector selection when its root was removed. Choosing "none" is the
+        // honest state (the smoke requires OBSERVE/no selected); any remaining loaded
+        // source is still one Inspect click away. Source-only inspection would work,
+        // but deliberately deselecting avoids a selected card whose actions are all
+        // disabled by a stale entity id.
+        if (selectedId === model.id) {
+            selectedId = null;
+            schemaSelected = false;
+            schemaButton.setAttribute('aria-pressed', 'false');
+        }
+        actionMessage = `${model.title} unloaded`;
+        actionError = null;
+        // Follow the authoritative core snapshot immediately instead of inventing a
+        // post-unload camera/control state in the UI.
+        pollSnapshot();
+        renderAll();
+    }
+
+    // One entry point for the sidebar checkbox: direction is derived from the
+    // requested checked state, but an in-flight load wins (no stale toggle races).
+    function setModelLoaded(model: CatalogModel, shouldLoad: boolean): void {
+        if (modelState(model.id).status === 'loading') return;
+        if (shouldLoad) loadModelSource(model);
+        else unloadModelSource(model);
+    }
+
+    // Startup loads exactly the deterministic default (first parseable sorted
+    // source). All other sources remain unloaded until toggled; nothing is loaded
+    // then hidden, and an empty/failed default never blocks the rest of the UI.
+    function loadInitialModels(): void {
+        for (const model of selectInitialModels(catalog)) loadModelSource(model);
     }
 
     async function initialize(): Promise<void> {
@@ -1232,16 +2055,17 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             engine = loaded.engine;
             metadata = loaded.metadata;
             inputFeed = createEngineInputFeed(engine);
-            runtimeDetail = 'Engine linked · loading model catalog';
+            runtimeDetail = 'Engine linked · loading default model';
             renderRuntime();
             // Initial snapshot before loading: gives Rust a chance to report ready
             // status and any startup/WebGL error. Snapshot poll is manual here.
             pollSnapshot();
-            loadAllModels();
+            loadInitialModels();
             startPolling();
-            // One final poll so counts appear immediately after sequential loads.
+            // One final poll so active counts appear immediately after the default
+            // load; remaining sources stay unloaded until their toggles are used.
             pollSnapshot();
-            runtimeDetail = `Engine linked · ${loadedCount()} / ${catalog.length} models loaded`;
+            runtimeDetail = `Engine linked · ${loadedCount()} / ${catalog.length} sources loaded`;
             settleRuntimeStatus();
             renderAll();
         } catch (cause) {
@@ -1268,12 +2092,22 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         activeTab = 'json';
         setActiveTab('json');
         if (engine) {
-            const entity = currentEntityFor(model);
-            try {
-                engine.select(entity?.id ?? model.id);
-                actionMessage = null;
-            } catch (cause) {
-                actionMessage = `Selection failed: ${errorMessage(cause)}`;
+            const target = engineTargetFor(model);
+            // Unloaded sources are inspectable locally, but no engine select is sent
+            // for them (no folder-path guesses, no throw, no pretend-loaded state).
+            if (target) {
+                try {
+                    engine.select(target);
+                    actionMessage = null;
+                    actionError = null;
+                    // Reflect the authoritative engine selection immediately (the
+                    // polling timer may be disabled in tests/hosts).
+                    pollSnapshot();
+                } catch (cause) {
+                    actionMessage = `Selection failed: ${errorMessage(cause)}`;
+                    actionError = actionMessage;
+                    inputFeed.reset();
+                }
             }
         }
         renderAll();
@@ -1282,18 +2116,21 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     function takeControl(): void {
         const model = selectedModel();
         if (!engine || !model) return;
-        const entity = currentEntityFor(model);
-        const target = entity?.id ?? model.id;
+        const target = engineTargetFor(model);
+        if (!target) return;
         try {
             engine.take_control(target);
             requestedControlId = target;
             actionMessage = `Control requested for ${model.title}`;
+            actionError = null;
             // Immediate poll resolves the requested/actual state without waiting a
             // full interval. Do not assume success before the snapshot says so.
             pollSnapshot();
         } catch (cause) {
             requestedControlId = null;
+            inputFeed.reset();
             actionMessage = `Take control failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
         }
         renderAll();
     }
@@ -1306,9 +2143,12 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             requestedControlId = null;
             wasControlled = false;
             actionMessage = 'Control released';
+            actionError = null;
             pollSnapshot();
         } catch (cause) {
+            inputFeed.reset();
             actionMessage = `Release failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
         }
         renderAll();
     }
@@ -1322,11 +2162,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 engine.set_view(view);
                 currentView = view;
                 actionMessage = null;
+                actionError = null;
             } catch (cause) {
                 // The last snapshot is the authoritative pre-request camera; roll
                 // back to it rather than inventing a previous mode.
                 currentView = snapshot.cameraView;
                 actionMessage = `View change failed: ${errorMessage(cause)}`;
+                actionError = actionMessage;
             }
         } else {
             // Static preview deliberately simulates camera modes without an engine.
@@ -1344,9 +2186,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 engine.set_view('orbit');
                 currentView = 'orbit';
                 actionMessage = null;
+                actionError = null;
             } catch (cause) {
                 currentView = snapshot.cameraView;
                 actionMessage = `Reset failed: ${errorMessage(cause)}`;
+                actionError = actionMessage;
             }
         } else {
             currentView = 'orbit';
@@ -1356,14 +2200,141 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         renderScene();
     }
 
+    // ---- Cutscene transport actions --------------------------------------
+    // All commands are synchronous by contract and followed by an immediate
+    // snapshot poll; the UI never sets time/status/camera locally.
+    function reportCutsceneUnavailable(): void {
+        actionMessage = CUTSCENE_REBUILD_MESSAGE;
+        actionError = CUTSCENE_REBUILD_MESSAGE;
+        renderAll();
+    }
+
+    function playSelectedCutscene(): void {
+        const model = selectedModel();
+        const cutscene = model?.cutscene ?? null;
+        if (!engine || !model || !cutscene) return;
+        if (typeof engine.play_cutscene !== 'function') {
+            reportCutsceneUnavailable();
+            return;
+        }
+        // Disabled UI guards: unloaded sources and controlled entities cannot
+        // start playback. No folder path is ever used as a cutscene id.
+        if (modelState(model.id).status !== 'loaded' || !cutscene.id) return;
+        if (snapshot.controlledId !== null) return;
+        try {
+            engine.play_cutscene(cutscene.id);
+            actionMessage = `Playing cutscene ${cutscene.label}`;
+            actionError = null;
+            pollSnapshot();
+        } catch (cause) {
+            actionMessage = `Play cutscene failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+        }
+        renderAll();
+    }
+
+    function pauseCutscene(): void {
+        if (!engine || !snapshot.cutscene.id) return;
+        if (typeof engine.pause_cutscene !== 'function') {
+            reportCutsceneUnavailable();
+            return;
+        }
+        try {
+            engine.pause_cutscene();
+            actionMessage = 'Cutscene paused';
+            actionError = null;
+            pollSnapshot();
+        } catch (cause) {
+            actionMessage = `Pause cutscene failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+        }
+        renderAll();
+    }
+
+    function resumeCutscene(): void {
+        if (!engine || !snapshot.cutscene.id) return;
+        if (typeof engine.resume_cutscene !== 'function') {
+            reportCutsceneUnavailable();
+            return;
+        }
+        // Rust rejects controlled resume; the button is disabled, and this guard
+        // prevents a programmatic click from surfacing a confusing throw.
+        if (snapshot.controlledId !== null) return;
+        try {
+            engine.resume_cutscene();
+            actionMessage = 'Cutscene resumed';
+            actionError = null;
+            pollSnapshot();
+        } catch (cause) {
+            actionMessage = `Resume cutscene failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+        }
+        renderAll();
+    }
+
+    function stopCutscene(): void {
+        if (!engine || !snapshot.cutscene.id) return;
+        if (typeof engine.stop_cutscene !== 'function') {
+            reportCutsceneUnavailable();
+            return;
+        }
+        try {
+            // Rust stops playback; with no controlled entity it restores the
+            // pre-cutscene camera, while a controlled entity keeps its possession
+            // camera. The UI follows the snapshot instead of inventing a view.
+            engine.stop_cutscene();
+            actionMessage = 'Cutscene stopped';
+            actionError = null;
+            pollSnapshot();
+        } catch (cause) {
+            actionMessage = `Stop cutscene failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+        }
+        renderAll();
+    }
+
+    function seekCutscene(transport: CutsceneTransportUi): void {
+        if (!engine || !snapshot.cutscene.id) return;
+        if (typeof engine.seek_cutscene !== 'function') {
+            reportCutsceneUnavailable();
+            return;
+        }
+        const duration = snapshot.cutscene.duration;
+        if (duration <= 0) return;
+        const raw = transport.seek.valueAsNumber;
+        if (!Number.isFinite(raw)) return;
+        // Bound to the actual snapshot timeline; never use a locally invented
+        // duration or send NaN/Infinity (Rust rejects those).
+        const seconds = Math.min(Math.max(raw, 0), duration);
+        // Native range controls fire input continuously and change on release;
+        // both route here, so dedupe the identical final value of one gesture.
+        // Only a successful call records the value: a thrown seek must not poison a
+        // deliberate retry, and the next snapshot clears this latch when playback
+        // moves the timeline (see renderCutsceneTransport).
+        if (seconds === transport.lastSeekValue) return;
+        try {
+            engine.seek_cutscene(seconds);
+            transport.lastSeekValue = seconds;
+            actionError = null;
+            actionMessage = null;
+            pollSnapshot();
+        } catch (cause) {
+            actionMessage = `Seek failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
+        }
+        renderAll();
+    }
+
     async function copySource(): Promise<void> {
         const source = sourceContext();
         if (!source || typeof navigator === 'undefined' || !navigator.clipboard) return;
         try {
             await navigator.clipboard.writeText(source.raw);
             actionMessage = 'Source copied to clipboard';
+            actionError = null;
         } catch (cause) {
             actionMessage = `Copy failed: ${errorMessage(cause)}`;
+            actionError = actionMessage;
         }
         renderStage();
     }
@@ -1508,9 +2479,30 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         (event) => {
             const target = event.target;
             if (!(target instanceof Element)) return;
-            const button = target.closest<HTMLButtonElement>('[data-model-id]');
-            if (!button?.dataset.modelId) return;
-            selectModel(button.dataset.modelId);
+            const action = target.closest<HTMLElement>('[data-action][data-model-id]');
+            if (!action?.dataset.modelId) return;
+            const modelId = action.dataset.modelId;
+            if (action.dataset.action === 'toggle-model') {
+                // Loading is not selection: stop the event so a checkbox click can
+                // never bubble into the inspect/engine-select path or other UI.
+                event.stopPropagation();
+                const model = findCatalogModel(catalog, modelId);
+                if (!model) return;
+                // The native checkbox already flipped; reconcile from runtime state
+                // so a stale/in-flight click cannot load the wrong direction twice.
+                const shouldLoad = modelState(model.id).status !== 'loaded';
+                // Force a catalog rebuild even when the runtime state does not
+                // change (failed unload/load): the native checkbox must snap back
+                // to the authoritative loaded flag instead of lying.
+                lastCatalogKey = '';
+                setModelLoaded(model, shouldLoad);
+                return;
+            }
+            if (action.dataset.action === 'inspect-model') {
+                // Inspect works for loaded AND unloaded sources; selectModel only
+                // talks to the engine when a live target exists.
+                selectModel(modelId);
+            }
         },
         { signal }
     );
@@ -1540,18 +2532,74 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     });
     resetButton.addEventListener('click', resetView, { signal });
 
+    // Cutscene transport listeners. Pause/Resume/Stop/seek are global commands
+    // (they act on the single active snapshot timeline), so both transport
+    // instances bind them; only the selection transport owns Play.
+    selectionTransport.play.addEventListener('click', playSelectedCutscene, { signal });
+    for (const transport of [selectionTransport, activeTransport]) {
+        transport.pause.addEventListener('click', pauseCutscene, { signal });
+        transport.resume.addEventListener('click', resumeCutscene, { signal });
+        transport.stop.addEventListener('click', stopCutscene, { signal });
+        transport.seek.addEventListener('input', () => seekCutscene(transport), { signal });
+        // Some hosts only emit change on keyboard/release; input and change share
+        // the same bounded seek handler and dedupe the identical final value.
+        transport.seek.addEventListener('change', () => seekCutscene(transport), { signal });
+        // Track an active drag/key interaction so 4–8 Hz snapshot polls never
+        // overwrite the thumb mid-seek; assigning .value never dispatches input.
+        transport.seek.addEventListener(
+            'pointerdown',
+            () => {
+                transport.seeking = true;
+            },
+            { signal }
+        );
+        transport.seek.addEventListener(
+            'change',
+            () => {
+                transport.seeking = false;
+            },
+            { signal }
+        );
+        transport.seek.addEventListener(
+            'blur',
+            () => {
+                transport.seeking = false;
+            },
+            { signal }
+        );
+        window.addEventListener(
+            'pointerup',
+            () => {
+                transport.seeking = false;
+            },
+            { signal }
+        );
+        window.addEventListener(
+            'pointercancel',
+            () => {
+                transport.seeking = false;
+            },
+            { signal }
+        );
+    }
+
     selectButton.addEventListener(
         'click',
         () => {
             const model = selectedModel();
             if (!engine || !model) return;
-            const entity = currentEntityFor(model);
+            const target = engineTargetFor(model);
+            if (!target) return;
             try {
-                if (entity && typeof engine.focus === 'function') engine.focus(entity.id);
-                else engine.select(entity?.id ?? model.id);
+                if (typeof engine.focus === 'function') engine.focus(target);
+                else engine.select(target);
                 actionMessage = `Selection requested for ${model.title}`;
+                actionError = null;
+                // Pull the selected entity id back from the snapshot immediately.
+                pollSnapshot();
             } catch (cause) {
                 actionMessage = `Selection failed: ${errorMessage(cause)}`;
+                inputFeed.reset();
             }
             renderAll();
         },
