@@ -35,14 +35,19 @@ interface BrowserAssetInput {
     name: string;
     /** Local Temp path of the exact bytes served at `uri`. */
     glb: string;
+    /** Optional manifest bounds (rest union animated envelope) for this asset. */
+    declaredBounds?: { min: number[]; max: number[] } | null;
 }
 
 interface BrowserInput {
     appDir: string;
     evidenceDir: string;
     workspace: string;
+    variantId?: string;
     recipePath: string;
     assets: BrowserAssetInput[];
+    /** Clip the animated evidence phase plays (resolved to an index by name). */
+    animationClip?: string;
     timeoutMs?: number;
 }
 
@@ -261,18 +266,46 @@ async function run(): Promise<void> {
     const timeout = input.timeoutMs ?? 240_000;
     mkdirSync(input.evidenceDir, { recursive: true });
     assert(input.assets.length >= 4, `expected combined + three components, got ${input.assets.length}`);
-    const recipe = readJson<Recipe>(input.recipePath);
+    const recipe = readJson<Recipe & { animation?: { clips?: Array<{ name: string; durationS: number; loop: boolean }>; mapping?: { rootBone?: string; pelvisBone?: string } } }>(input.recipePath);
+    // Every component of a person carries the same ordered clip list; the harness
+    // inspects each served GLB against that schedule before handing it to the engine.
+    const animation = recipe.animation?.clips?.length
+        ? {
+              clips: recipe.animation.clips.map((clip) => ({ name: clip.name, durationS: clip.durationS, loop: clip.loop })),
+              rootBone: recipe.animation.mapping?.rootBone ?? 'Root',
+              pelvisBone: recipe.animation.mapping?.pelvisBone ?? 'pelvis',
+              requireAll: true
+          }
+        : undefined;
     // Inspect the exact local bytes that the static server will serve; the GLB
     // bounds declared to the engine come from this file, never from a guess.
+    // T34: the roster has 3-4 components per person (no armour for a plate-less
+    // variant), and every component carries the same clip list. Inspect the exact
+    // bytes the static server will serve so the declared bounds/clips come from the
+    // GLB, never from a guess.
+    const variantId = input.variantId ?? 'scarlet-knight';
     const prepared = input.assets.map((asset) => {
         const bytes = readFileSync(asset.glb);
         const sha256 = createHash('sha256').update(bytes).digest('hex');
-        const report = inspectGlb(asset.glb, recipe, asset.component);
-        return { ...asset, bytes: bytes.length, sha256, bounds: report.worldBounds, totals: report.totals };
+        const report = inspectGlb(asset.glb, recipe, asset.component, animation ? { animation } : {});
+        // The alignment phases must declare the *rest* bounds for every asset, otherwise
+        // the camera frames a different box per asset and the union pixel comparison is
+        // meaningless. The animated phase declares the manifest envelope instead.
+        const manifestBounds = asset.declaredBounds
+            ? {
+                  min: [asset.declaredBounds.min[0] ?? 0, asset.declaredBounds.min[1] ?? 0, asset.declaredBounds.min[2] ?? 0] as [number, number, number],
+                  max: [asset.declaredBounds.max[0] ?? 0, asset.declaredBounds.max[1] ?? 0, asset.declaredBounds.max[2] ?? 0] as [number, number, number]
+              }
+            : report.worldBounds;
+        return { ...asset, bytes: bytes.length, sha256, bounds: report.worldBounds, manifestBounds, totals: report.totals, clips: report.animations.map((clip) => clip.name) };
     });
     const combined = prepared.find((asset) => asset.component === 'combined');
     const components = prepared.filter((asset) => asset.component !== 'combined');
-    assert(combined !== undefined && components.length === 3, 'expected one combined asset and three components');
+    assert(combined !== undefined && components.length >= 2, `expected one combined asset and at least two components, got ${prepared.length}`);
+    // Clip index resolution: the manifest takes a glTF animation *index*, so the
+    // requested clip name must exist in the shipped list.
+    const clipIndex = combined.clips.indexOf(input.animationClip ?? combined.clips[0] ?? '');
+    assert(clipIndex >= 0 && combined.clips.length > 0, `animation clip ${input.animationClip} not present in ${combined.id}`);
     assert(existsSync(join(input.appDir, 'index.html')), 'browser dist missing; run the tracked vite build');
     assert(existsSync(join(input.appDir, 'pkg/cinematic_engine_bg.wasm')), 'browser dist wasm missing');
 
@@ -283,7 +316,8 @@ async function run(): Promise<void> {
     const pageErrors: string[] = [];
     const requests: Array<{ url: string; status: number; contentLength: string | null }> = [];
     const summary: Record<string, unknown> = {
-        assets: prepared.map(({ id, component, uri, bytes, sha256, bounds, totals }) => ({ id, component, uri, bytes, sha256, bounds, totals })),
+        variantId,
+        assets: prepared.map(({ id, component, uri, bytes, sha256, bounds, totals, clips }) => ({ id, component, uri, bytes, sha256, bounds, totals, clips })),
         status: 'failed'
     };
     const watchdog = setTimeout(() => {
@@ -354,7 +388,7 @@ async function run(): Promise<void> {
         // hard directional light, so the head/hair can cast a broad shadow over the
         // blouse chest. Capturing the body and armour without head/hair proves
         // whether a dark chest region is a cast shadow or corrupted texture/shading.
-        for (const component of ['body', 'armour']) {
+        for (const component of ['body', 'armour'].filter((name) => components.some((asset) => asset.component === name))) {
             const asset = components.find((candidate) => candidate.component === component);
             assert(asset !== undefined, `missing ${component} component`);
             await loadAsset(asset);
@@ -390,7 +424,10 @@ async function run(): Promise<void> {
             timeout
         );
         const componentsReadyMs = Date.now() - loadStart;
-        assert(componentsReady.entityCount === 3, `component phase entityCount ${componentsReady.entityCount} != 3`);
+        assert(
+            componentsReady.entityCount === components.length,
+            `component phase entityCount ${componentsReady.entityCount} != ${components.length}`
+        );
         for (const asset of components) {
             const entity = componentsReady.entities.find((candidate) => candidate.id === asset.id);
             assert(entity !== undefined, `component entity ${asset.id} missing`);
@@ -483,6 +520,65 @@ async function run(): Promise<void> {
         writeFileSync(join(input.evidenceDir, 'combined-orbit.png'), orbitPng);
         const orbitDiff = await diff(page, combinedPng, orbitPng);
         assert(orbitDiff.changedPixels > 1000, `orbit changed only ${orbitDiff.changedPixels} pixels`);
+
+        // ---------- Phase 3: animation through the production wasm ----------
+        // The engine's asset manifest selects a clip index; a missing clip fails the
+        // asset, so a "ready" entity here proves the shipped clip resolved. Play then
+        // pause proves pixel movement and a stable pause using the shipped API only.
+        const unloadCombined = async (): Promise<void> => {
+            await page.evaluate((id) => (window as unknown as WindowWithFacade).__t23?.unload(id), combined.id);
+            const cleared = await snapshot(page);
+            assert(cleared.entityCount === 0, `animation phase unload left ${cleared.entityCount} entities`);
+        };
+        const loadAnimated = async (autoplay: boolean): Promise<void> => {
+            const manifest = {
+                schema: 'cinematic.asset/v1',
+                id: combined.id,
+                name: `${combined.name} animated`,
+                source: { uri: combined.uri, scene: 0, animation: { clip: clipIndex, autoplay, repeat: true } },
+                bounds: combined.manifestBounds,
+                root: { transform: { translation: [0, 0, 0], rotation_deg: [0, 0, 0], scale: [1, 1, 1] } }
+            };
+            const pending = await page.evaluate((json) => {
+                const facade = (window as unknown as WindowWithFacade).__t23;
+                if (!facade) throw new Error('window.__t23 not ready');
+                return facade.loadAsset(json);
+            }, JSON.stringify(manifest));
+            assert(pending.id === combined.id, `animated pending id ${pending.id} != ${combined.id}`);
+            await waitFor(
+                page,
+                'animated-ready',
+                `(snapshot) => snapshot.entities.some((entity) => entity.id === '${combined.id}' && entity.asset?.status === 'ready')`,
+                timeout
+            );
+            await page.evaluate(() => {
+                const facade = (window as unknown as WindowWithFacade).__t23;
+                facade?.resetCamera();
+                facade?.zoom(4);
+            });
+        };
+        await unloadCombined();
+        await loadAnimated(true);
+        await page.waitForTimeout(1500);
+        const animStart = await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
+        writeFileSync(join(input.evidenceDir, 'animation-start.png'), animStart);
+        await page.waitForTimeout(900);
+        const animMoved = await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
+        writeFileSync(join(input.evidenceDir, 'animation-moved.png'), animMoved);
+        const playDiff = await diff(page, animStart, animMoved);
+        await unloadCombined();
+        await loadAnimated(false);
+        await page.waitForTimeout(1500);
+        const pausedA = await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
+        writeFileSync(join(input.evidenceDir, 'animation-paused-a.png'), pausedA);
+        await page.waitForTimeout(900);
+        const pausedB = await page.locator('#cinematic-canvas').screenshot({ type: 'png' });
+        writeFileSync(join(input.evidenceDir, 'animation-paused-b.png'), pausedB);
+        const pauseDiff = await diff(page, pausedA, pausedB);
+        console.log(`[character-authoring] animation clip=${combined.clips[clipIndex]} play=${playDiff.changedPixels} paused=${pauseDiff.changedPixels}`);
+        assert(playDiff.changedPixels > 500, `animated clip moved only ${playDiff.changedPixels} pixels`);
+        assert(pauseDiff.changedPixels < 200, `paused clip still moved ${pauseDiff.changedPixels} pixels`);
+        summary.animation = { clip: combined.clips[clipIndex], clipIndex, playDiff, pauseDiff };
 
         summary.pending = {
             components: components.map((asset) => asset.id),

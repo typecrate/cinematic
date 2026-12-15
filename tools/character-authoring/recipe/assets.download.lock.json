@@ -1,13 +1,14 @@
 {
     "schema": "typecrate.character-authoring.downloads/v1",
-    "lockId": "knight-base-female-v1",
+    "lockId": "knight-base-female-v2-ual1",
     "updated": "2026-12-15",
     "approvedHosts": [
         "download.blender.org",
         "extensions.blender.org",
         "files.makehumancommunity.org",
         "ambientcg.com",
-        "dl.polyhaven.org"
+        "dl.polyhaven.org",
+        "raw.githubusercontent.com"
     ],
     "notes": [
         "Only these artifacts are fetched by the tracked base pipeline. No asset family outside this lock is allowed.",
@@ -15,7 +16,8 @@
         "Temp/t21 archives are reusable immutable seeds. They are hard-linked into the pipeline cache when present so no bytes are downloaded twice.",
         "Metal009 (2K JPG) is the one T25 addition: it supplies the knight plate baseColor/normal/roughness/metalness maps. ambientCG publishes no checksum for it, so the SHA-256 here is computed from the exact 16,660,145 B archive T22/T25 verified.",
         "Fabric019, skirts01 and the terrain materials remain deliberately absent: the recipe does not use them.",
-        "Blender and MPFB are GPL tooling and are never redistributed; MakeHuman/ambientCG/Poly Haven assets are CC0."
+        "Blender and MPFB are GPL tooling and are never redistributed; MakeHuman/ambientCG/Poly Haven assets are CC0.",
+        "T34 adds one artifact: the CC0 Universal Animation Library 1 Standard GLB (43 clips) used as the shared human animation source. It is fetched only from the approved raw.githubusercontent.com mirror of the official CC0 release; the official project page is recorded in provenance, and the exact mirror bytes are pinned by size and SHA-256."
     ],
     "artifacts": [
         {
@@ -297,6 +299,20 @@
             "publishedMd5": "94613807db9da499643913b0d40eb16c",
             "license": "CC0-1.0",
             "provenance": "Poly Haven terlenka 1K packed ambient-roughness-metallic map; R=AO, G=roughness, B=metallic"
+        },
+        {
+            "id": "ual1-standard",
+            "kind": "glb",
+            "filename": "UAL1_Standard.glb",
+            "url": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+            "bytes": 7618436,
+            "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
+            "publishedMd5": null,
+            "license": "CC0-1.0",
+            "provenance": "Universal Animation Library 1 Standard, CC0-1.0. Official source/project page: https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender (Universal Animation Library[Standard] / Unreal-Godot / UAL1_Standard.glb); the pinned mirror URL above serves those exact bytes. 43 hand-keyed (not mocap) clips, 65-joint UE-style skeleton, 30 fps, in-place. Verified: 7,618,436 B, SHA-256 69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997.",
+            "seeds": [
+                "Temp/t34/seeds/UAL1_Standard.glb"
+            ]
         }
     ],
     "excluded": [

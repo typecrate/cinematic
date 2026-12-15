@@ -328,6 +328,9 @@ def render_file(entry):
         if max(armour_proof.get("maxDisplacementM", {}).values() or [0]) < 0.01:
             fail(f"{entry['id']}: imported armour does not deform with upperarm_l")
 
+    if entry.get("animated"):
+        render_animation(entry, armatures[0], camera, scene, center, distance)
+
     if entry.get("posedJoints", False):
         # Posed joint evidence: arm, thigh and knee simultaneously. This is the
         # visual companion to the per-bone displacement measurements and shows the
@@ -354,6 +357,91 @@ def render_file(entry):
         for pose_bone in applied:
             pose_bone.rotation_euler = (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()
+
+
+def find_action(armature, clip_name):
+    """Locate the imported glTF animation action for one clip name."""
+    for action in bpy.data.actions:
+        if action.name == clip_name or action.name.startswith(clip_name + "."):
+            return action
+    for action in bpy.data.actions:
+        if clip_name in action.name:
+            return action
+    return None
+
+
+def pose_sample(armature, bone_names):
+    """World-space bone-head positions, used to prove a clip actually poses the rig."""
+    positions = {}
+    for name in bone_names:
+        pose_bone = armature.pose.bones.get(name)
+        if pose_bone is not None:
+            positions[name] = armature.matrix_world @ pose_bone.matrix.translation
+    return positions
+
+
+def render_animation(entry, armature, camera, scene, center, distance):
+    """Render the shipped clips from the re-imported GLB (T34 animated evidence).
+
+    The importer recreates every glTF animation as an action (and an NLA track).
+    Assigning the action directly and stepping the scene frame plays the exact
+    shipped keys, so the stills prove what the component GLB contains rather than
+    what the authoring scene looked like.
+    """
+    animated = entry.get("animated") or []
+    if not animated:
+        return
+    if armature.animation_data is None:
+        armature.animation_data_create()
+    for track in armature.animation_data.nla_tracks:
+        track.mute = True
+    contact_clip = entry.get("animationContactClip")
+    movement = {}
+    data = {"clips": [], "contactClip": contact_clip}
+    for item in animated:
+        clip = item["clip"]
+        action = find_action(armature, clip)
+        if action is None:
+            fail(f"{entry['id']}: imported GLB has no animation action for {clip}")
+        armature.animation_data.action = action
+        start, end = int(action.frame_range[0]), int(action.frame_range[1])
+        frame = max(start, min(end, int(item.get("frame", (start + end) // 2))))
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        first = pose_sample(armature, ("hand_l", "hand_r", "foot_l", "foot_r", "head"))
+        scene.frame_set(start)
+        bpy.context.view_layer.update()
+        rest = pose_sample(armature, ("hand_l", "hand_r", "foot_l", "foot_r", "head"))
+        scene.frame_set(frame)
+        bpy.context.view_layer.update()
+        moved = {name: round((position - rest[name]).length, 6) for name, position in first.items() if name in rest}
+        max_moved = max(moved.values() or [0.0])
+        data["clips"].append(
+            {
+                "clip": clip,
+                "action": action.name,
+                "frameRange": [start, end],
+                "frame": frame,
+                "boneDisplacementFromStartM": moved,
+                "maxBoneDisplacementM": max_moved,
+            }
+        )
+        movement[clip] = max_moved
+        if max_moved < 0.005:
+            fail(f"{entry['id']}: clip {clip} does not move the imported rig ({max_moved:.4f} m)")
+        aim(camera, (0, FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+        render_to(scene, f"{entry['id']}-{clip}-front.png", 720, 1000)
+        aim(camera, (-distance * 0.62, FRONT_SIGN * distance * 0.78, center.z + 0.05), (0, 0, center.z), 65)
+        render_to(scene, f"{entry['id']}-{clip}-three-quarter.png", 720, 1000)
+        if clip == contact_clip:
+            aim(camera, (0, -FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+            render_to(scene, f"{entry['id']}-{clip}-back.png", 720, 1000)
+            aim(camera, (0, FRONT_SIGN * distance * 1.6, 0.12), (0, 0, 0.06), 62)
+            render_to(scene, f"{entry['id']}-{clip}-contact.png", 720, 480)
+    armature.animation_data.action = None
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    REPORT.setdefault("animation", {})[entry["id"]] = data
 
 
 def render_assembled(entry):

@@ -76,13 +76,58 @@ type Gltf = {
     bufferViews?: BufferView[];
     buffers?: Array<{ byteLength: number; uri?: string }>;
     cameras?: unknown[];
-    animations?: unknown[];
+    animations?: Animation[];
     extensionsUsed?: string[];
     extensionsRequired?: string[];
 };
 
+type Animation = {
+    name?: string;
+    channels: Array<{ sampler: number; target: { node?: number; path: string } }>;
+    samplers: Array<{ input: number; output: number; interpolation?: string }>;
+};
+
 type Vec3 = [number, number, number];
 type Mat4 = number[];
+
+/**
+ * Per-component animation contract (T34). Every component of a variant is exported
+ * from one armature with one NLA track per clip, so each file must carry exactly
+ * this ordered clip list with these durations.
+ */
+export type AnimationExpectation = {
+    clips: Array<{ name: string; durationS: number; loop: boolean }>;
+    rootBone: string;
+    /** The one bone allowed to carry a varying translation (root bob/sway). */
+    pelvisBone: string;
+    requireAll: boolean;
+};
+
+export type AnimationRow = {
+    index: number;
+    name: string;
+    durationS: number;
+    channels: number;
+    samplers: number;
+    paths: string[];
+    firstTimeS: number;
+    lastTimeS: number;
+    targets: string[];
+    jointChannels: { rotation: number; translation: number; scale: number };
+    rootAnimated: boolean;
+    /** Largest first-vs-last-keyframe quaternion angle (deg) over all rotation channels. */
+    loopSeamDeg: number;
+    /** Largest first-vs-last translation delta (metres) over all translation channels. */
+    translationSeamM: number;
+    /** True when every sampler input/output value is finite. */
+    finite: boolean;
+    /**
+     * Translation channels whose value actually changes over the clip. Forced
+     * sampling writes a constant translation for every bone (the bind offset); only
+     * the pelvis is allowed to vary, which is the copied bob/sway.
+     */
+    varyingTranslationTargets: string[];
+};
 
 export type ImageRow = {
     index: number;
@@ -175,6 +220,8 @@ export type GlbReport = {
     vramBytesUncompressed: number;
     bufferBytes: number[];
     totals: { vertices: number; triangles: number };
+    /** Parsed animation clips (T34); empty for an unanimated component. */
+    animations: AnimationRow[];
     /**
      * Geometry-only fingerprint: for every mesh (sorted by name) and material, the
      * multiset of its triangles as sorted rounded position triples. Blender's glTF
@@ -184,6 +231,13 @@ export type GlbReport = {
      * produce the same structuralSha256.
      */
     structuralSha256: string;
+    /**
+     * Same triangle/multiset fingerprint at 1 mm precision. The 0.1 mm fingerprint
+     * is sensitive to last-bit BVH/float differences between hosts (the T26 set was
+     * certified on one machine), while 1 mm still catches any real geometry change.
+     * This is the fingerprint used to compare a fresh build with the published set.
+     */
+    coarseStructuralSha256: string;
 };
 
 
@@ -229,6 +283,141 @@ export function canonicalizeGlbTangents(path: string): { accessors: number; comp
     }
     writeFileSync(path, bytes);
     return { accessors: tangentAccessors.size, components, decimals: 2 };
+}
+
+/**
+ * Rebuild a GLB with a new JSON chunk and the original BIN chunk untouched.
+ * The JSON chunk is padded with spaces to a 4-byte boundary (glTF spec) and the
+ * container header length is recomputed, so a post-processed file stays valid.
+ */
+function writeJsonChunk(path: string, gltf: Gltf, bin: Buffer): void {
+    const json = Buffer.from(JSON.stringify(gltf), 'utf8');
+    const padded = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 0x20)]);
+    const binPadded = Buffer.concat([bin, Buffer.alloc((4 - (bin.length % 4)) % 4, 0)]);
+    const total = 12 + 8 + padded.length + 8 + binPadded.length;
+    const header = Buffer.alloc(12);
+    header.writeUInt32LE(GLB_MAGIC, 0);
+    header.writeUInt32LE(2, 4);
+    header.writeUInt32LE(total, 8);
+    const jsonHeader = Buffer.alloc(8);
+    jsonHeader.writeUInt32LE(padded.length, 0);
+    jsonHeader.writeUInt32LE(CHUNK_JSON, 4);
+    const binHeader = Buffer.alloc(8);
+    binHeader.writeUInt32LE(binPadded.length, 0);
+    binHeader.writeUInt32LE(CHUNK_BIN, 4);
+    writeFileSync(path, Buffer.concat([header, jsonHeader, padded, binHeader, binPadded]));
+}
+
+/**
+ * Enforce the assembly animation contract on a GLB's channel list (T34).
+ *
+ * Blender's forced per-frame sampling writes translation+rotation+scale for every
+ * bone, including the object/root bone. The contract is:
+ *   - no scale channels (scale is constant 1 and retarget never touches it);
+ *   - no channel may target the root bone, so the assembly keeps an identity,
+ *     unanimated root and the character cannot drift at the object level.
+ * Only channels are removed; the samplers/accessors stay in the buffer because
+ * re-indexing accessors would risk corrupting the skin, and glTF permits unused
+ * accessors (a few kB per file).
+ */
+export function stripAnimationChannels(path: string, rootNodeName: string): { animations: number; removedScaleChannels: number; removedRootChannels: number } {
+    const { gltf, bin } = parseGlb(path);
+    const animations = gltf.animations ?? [];
+    const nodes = gltf.nodes ?? [];
+    let removedScale = 0;
+    let removedRoot = 0;
+    for (const animation of animations) {
+        const before = animation.channels.length;
+        animation.channels = animation.channels.filter((channel) => {
+            const name = channel.target.node === undefined ? '' : nodes[channel.target.node]?.name ?? '';
+            if (channel.target.path === 'scale') {
+                removedScale += 1;
+                return false;
+            }
+            if (name === rootNodeName) {
+                removedRoot += 1;
+                return false;
+            }
+            return true;
+        });
+        if (before === animation.channels.length) continue;
+    }
+    if (removedScale + removedRoot > 0) writeJsonChunk(path, gltf, bin);
+    return { animations: animations.length, removedScaleChannels: removedScale, removedRootChannels: removedRoot };
+}
+
+function quaternionAngleDegrees(a: number[], b: number[]): number {
+    // glTF stores quaternions as (x, y, z, w); the angle between two orientations
+    // is 2*acos(|dot|), which is stable for the near-identical seam quaternions.
+    const dot = Math.abs((a[0] ?? 0) * (b[0] ?? 0) + (a[1] ?? 0) * (b[1] ?? 0) + (a[2] ?? 0) * (b[2] ?? 0) + (a[3] ?? 1) * (b[3] ?? 1));
+    return (2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI;
+}
+
+/** Parse and measure one GLB's animation clips without trusting the exporter. */
+function readAnimations(gltf: Gltf, bin: Buffer, nodes: Node[]): AnimationRow[] {
+    return (gltf.animations ?? []).map((animation, index) => {
+        const rotationChannels = animation.channels.filter((channel) => channel.target.path === 'rotation');
+        const translationChannels = animation.channels.filter((channel) => channel.target.path === 'translation');
+        const scaleChannels = animation.channels.filter((channel) => channel.target.path === 'scale');
+        const nodeName = (nodeIndex: number | undefined): string => (nodeIndex === undefined ? '<none>' : nodes[nodeIndex]?.name ?? `node${nodeIndex}`);
+        let duration = 0;
+        let first = Number.POSITIVE_INFINITY;
+        let finite = true;
+        const targets = new Set<string>();
+        for (const channel of animation.channels) {
+            targets.add(nodeName(channel.target.node));
+            const sampler = animation.samplers[channel.sampler];
+            if (sampler === undefined) continue;
+            const times = readAccessor(gltf, bin, sampler.input);
+            const values = readAccessor(gltf, bin, sampler.output);
+            if (times.length > 0) {
+                first = Math.min(first, times[0][0] ?? 0);
+                duration = Math.max(duration, times[times.length - 1][0] ?? 0);
+            }
+            for (const row of values) {
+                for (const value of row) if (!Number.isFinite(value)) finite = false;
+            }
+        }
+        let seam = 0;
+        for (const channel of rotationChannels) {
+            const sampler = animation.samplers[channel.sampler];
+            if (sampler === undefined) continue;
+            const values = readAccessor(gltf, bin, sampler.output);
+            if (values.length < 2) continue;
+            seam = Math.max(seam, quaternionAngleDegrees(values[0], values[values.length - 1]));
+        }
+        let translationSeam = 0;
+        const varyingTranslationTargets = new Set<string>();
+        for (const channel of translationChannels) {
+            const sampler = animation.samplers[channel.sampler];
+            if (sampler === undefined) continue;
+            const values = readAccessor(gltf, bin, sampler.output);
+            if (values.length < 2) continue;
+            const a = values[0];
+            const b = values[values.length - 1];
+            translationSeam = Math.max(translationSeam, Math.hypot((a[0] ?? 0) - (b[0] ?? 0), (a[1] ?? 0) - (b[1] ?? 0), (a[2] ?? 0) - (b[2] ?? 0)));
+            const base = values[0];
+            const varies = values.some((row) => Math.abs((row[0] ?? 0) - (base[0] ?? 0)) > 1e-5 || Math.abs((row[1] ?? 0) - (base[1] ?? 0)) > 1e-5 || Math.abs((row[2] ?? 0) - (base[2] ?? 0)) > 1e-5);
+            if (varies) varyingTranslationTargets.add(nodeName(channel.target.node));
+        }
+        return {
+            index,
+            name: animation.name ?? `animation${index}`,
+            durationS: Number(duration.toFixed(6)),
+            channels: animation.channels.length,
+            samplers: animation.samplers.length,
+            paths: [...new Set(animation.channels.map((channel) => channel.target.path))].sort(),
+            firstTimeS: Number((Number.isFinite(first) ? first : 0).toFixed(6)),
+            lastTimeS: Number(duration.toFixed(6)),
+            targets: [...targets],
+            jointChannels: { rotation: rotationChannels.length, translation: translationChannels.length, scale: scaleChannels.length },
+            rootAnimated: targets.has('Root'),
+            loopSeamDeg: Number(seam.toFixed(5)),
+            translationSeamM: Number(translationSeam.toFixed(6)),
+            finite,
+            varyingTranslationTargets: [...varyingTranslationTargets].sort()
+        };
+    });
 }
 
 function assertComponent(condition: unknown, component: string, message: string): asserts condition {
@@ -431,7 +620,7 @@ function isIdentityNode(node: Node | undefined): boolean {
     );
 }
 
-function structuralFingerprint(gltf: Gltf, bin: Buffer): string {
+function structuralFingerprint(gltf: Gltf, bin: Buffer, decimals = 10000): string {
     const hash = createHash('sha256');
     const meshes = [...(gltf.meshes ?? [])].sort((left, right) => (left.name ?? '').localeCompare(right.name ?? ''));
     for (const mesh of meshes) {
@@ -446,7 +635,7 @@ function structuralFingerprint(gltf: Gltf, bin: Buffer): string {
             for (let at = 0; at + 2 < indices.length; at += 3) {
                 const corners = [indices[at][0], indices[at + 1][0], indices[at + 2][0]].map((index) => {
                     const point = positions[index];
-                    return [Math.round(point[0] * 10000) / 10000, Math.round(point[1] * 10000) / 10000, Math.round(point[2] * 10000) / 10000];
+                    return [Math.round(point[0] * decimals) / decimals, Math.round(point[1] * decimals) / decimals, Math.round(point[2] * decimals) / decimals];
                 });
                 corners.sort((left, right) => left[0] - right[0] || left[1] - right[1] || left[2] - right[2]);
                 triangles.push(`${material}|${JSON.stringify(corners)}`);
@@ -464,7 +653,7 @@ function structuralFingerprint(gltf: Gltf, bin: Buffer): string {
  * to start at the neck and extend down the long hair, while the combined base
  * must have feet at y=0 and a ~1.7 m height.
  */
-export function inspectGlb(path: string, recipe: Recipe, component: string): GlbReport {
+export function inspectGlb(path: string, recipe: Recipe, component: string, options: { animation?: AnimationExpectation } = {}): GlbReport {
     const { bytes, gltf, bin, chunks } = parseGlb(path);
     const nodes = gltf.nodes ?? [];
     const world = worldMatrices(gltf);
@@ -613,6 +802,12 @@ export function inspectGlb(path: string, recipe: Recipe, component: string): Glb
 
     const meshNodeNames = meshRows.flatMap((mesh) => mesh.nodeNames);
     const rootNode = rootNodeIndices.length === 1 ? nodes[rootNodeIndices[0]] : undefined;
+    // Animation parsing is measurement, not trust: durations, channel paths, seam
+    // angles and finiteness all come from the shipped accessor bytes.
+    const animationRows = readAnimations(gltf, bin, nodes).map((row) => ({
+        ...row,
+        rootAnimated: row.targets.includes(options.animation?.rootBone ?? 'Root')
+    }));
 
     const report: GlbReport = {
         path,
@@ -630,7 +825,7 @@ export function inspectGlb(path: string, recipe: Recipe, component: string): Glb
             textures: textureRows.length,
             images: imageRows.length,
             cameras: gltf.cameras?.length ?? 0,
-            animations: gltf.animations?.length ?? 0
+            animations: animationRows.length
         },
         hierarchy,
         rootNodes: rootNodeIndices.map((index) => nodes[index]?.name ?? `node${index}`),
@@ -664,17 +859,77 @@ export function inspectGlb(path: string, recipe: Recipe, component: string): Glb
             vertices: meshRows.reduce((total, mesh) => total + mesh.primitives.reduce((sum, primitive) => sum + primitive.vertexCount, 0), 0),
             triangles: meshRows.reduce((total, mesh) => total + mesh.primitives.reduce((sum, primitive) => sum + (primitive.triangles ?? 0), 0), 0)
         },
-        structuralSha256: structuralFingerprint(gltf, bin)
+        structuralSha256: structuralFingerprint(gltf, bin),
+        coarseStructuralSha256: structuralFingerprint(gltf, bin, 1000),
+        animations: animationRows
     };
 
     // --- Assertions ----------------------------------------------------------
     assertComponent(gltf.asset.version === '2.0', component, `glTF version ${gltf.asset.version}`);
     assertComponent(report.counts.scenes === 1, component, `expected 1 scene, got ${report.counts.scenes}`);
     assertComponent(report.counts.cameras === 0, component, 'GLB contains cameras');
-    assertComponent(report.counts.animations === 0, component, 'GLB contains animations');
+    // Animation contract (T34). A component either carries exactly the variant's
+    // ordered clip list (all components of one person are exported from one NLA
+    // track set) or no clips at all when the caller asks for a static set.
+    const expectedAnimations = options.animation;
+    if (expectedAnimations === undefined) {
+        assertComponent(report.counts.animations === 0, component, 'GLB contains animations');
+    } else {
+        assertComponent(
+            report.counts.animations === expectedAnimations.clips.length,
+            component,
+            `expected ${expectedAnimations.clips.length} animations, got ${report.counts.animations}`
+        );
+        const jointNames = new Set(report.skins[0]?.jointNames ?? []);
+        for (const [index, clip] of expectedAnimations.clips.entries()) {
+            const row = report.animations[index];
+            assertComponent(row !== undefined, component, `animation ${index} missing`);
+            assertComponent(row.name === clip.name, component, `animation ${index} is ${row.name}, expected ${clip.name}`);
+            assertComponent(
+                Math.abs(row.durationS - clip.durationS) <= 0.002,
+                component,
+                `animation ${row.name} duration ${row.durationS}s != ${clip.durationS}s`
+            );
+            assertComponent(row.channels > 0, component, `animation ${row.name} has no channels`);
+            assertComponent(row.jointChannels.scale === 0, component, `animation ${row.name} still has ${row.jointChannels.scale} scale channels`);
+            assertComponent(row.paths.every((path) => path === 'rotation' || path === 'translation'), component, `animation ${row.name} has path ${row.paths.join(',')}`);
+            assertComponent(row.rootAnimated === false, component, `animation ${row.name} animates the root bone`);
+            assertComponent(row.finite, component, `animation ${row.name} contains non-finite values`);
+            assertComponent(Math.abs(row.firstTimeS) <= 0.002, component, `animation ${row.name} does not start at t=0 (${row.firstTimeS})`);
+            assertComponent(
+                Math.abs(row.lastTimeS - clip.durationS) <= 0.002,
+                component,
+                `animation ${row.name} ends at ${row.lastTimeS}s, expected ${clip.durationS}s`
+            );
+            if (clip.loop) {
+                assertComponent(row.loopSeamDeg <= 0.7, component, `animation ${row.name} loop seam ${row.loopSeamDeg} deg > 0.7`);
+            }
+            // Complete bone coverage: every skin joint except the root must have a
+            // rotation channel, otherwise a component would ship a partially posed
+            // actor when the runtime starts the group.
+            for (const joint of jointNames) {
+                if (joint === expectedAnimations.rootBone) continue;
+                assertComponent(
+                    row.targets.includes(joint),
+                    component,
+                    `animation ${row.name} has no channel for joint ${joint}`
+                );
+            }
+            // Only the pelvis may carry a varying translation (the copied bob/sway).
+            // A varying translation on any other bone would mean bone offsets were
+            // retargeted, which silently changes limb lengths between characters.
+            const varyingTranslations = row.varyingTranslationTargets.filter((target) => target !== expectedAnimations.pelvisBone);
+            assertComponent(
+                varyingTranslations.length === 0,
+                component,
+                `animation ${row.name} translates ${varyingTranslations.join(',')} (only ${expectedAnimations.pelvisBone} may vary)`
+            );
+        }
+    }
     assertComponent(!report.extensionsUsed.includes('KHR_lights_punctual'), component, 'GLB contains punctual lights');
     assertComponent(report.rootNodes.length === 1, component, `expected 1 root node, got ${report.rootNodes.join(', ')}`);
-    assertComponent(report.rootNodes[0] === 'KnightBase', component, `root node is ${report.rootNodes[0]}, expected KnightBase`);
+    const rootName = (recipe.prefix as string | undefined) ?? 'KnightBase';
+    assertComponent(report.rootNodes[0] === rootName, component, `root node is ${report.rootNodes[0]}, expected ${rootName}`);
     assertComponent(report.rootNodeIsIdentity, component, 'root node transform is not identity');
     assertComponent(report.counts.skins === 1, component, `expected 1 skin, got ${report.counts.skins}`);
     assertComponent(report.skins[0].joints === recipe.character.rig.expectedJoints, component, `expected ${recipe.character.rig.expectedJoints} joints, got ${report.skins[0].joints}`);
@@ -761,7 +1016,16 @@ export function inspectGlb(path: string, recipe: Recipe, component: string): Glb
         // The gorget is authored to tuck under the neck split (+ground shift), so a
         // 10 mm allowance above the recipe cut is expected rather than a leak.
         assertComponent(worldBounds.max[1] < recipe.split.neckCutZ + 0.01, component, `armour crosses the neck cut: ${worldBounds.max[1]}`);
-        assertComponent(worldBounds.max[1] > 1.2, component, `armour is missing the torso: ${worldBounds.max[1]}`);
+        // A variant may ship a restrained armour component (the ranger's leather
+        // bracers) instead of a cuirass, so the torso reach is only required when the
+        // recipe actually enables a torso piece.
+        const pieces = (recipe.armour?.config as { pieces?: Record<string, boolean> } | undefined)?.pieces ?? {};
+        const torsoPiece = Boolean(pieces.breastplate || pieces.backplate || pieces.gorget);
+        assertComponent(
+            torsoPiece ? worldBounds.max[1] > 1.2 : worldBounds.max[1] > 0.6,
+            component,
+            torsoPiece ? `armour is missing the torso: ${worldBounds.max[1]}` : `armour is empty: ${worldBounds.max[1]}`
+        );
     }
     assertComponent(Math.abs(worldBounds.min[0] + worldBounds.max[0]) < 0.02, component, 'character is not X-centred');
     assertComponent(worldBounds.max[0] - worldBounds.min[0] < 1.4, component, 'width is not human-scale');
@@ -804,23 +1068,25 @@ export function validateComponentAssemblies(
     combined: GlbReport,
     head: GlbReport,
     body: GlbReport,
-    armour: GlbReport,
-    recipe: Recipe
+    recipe: Recipe,
+    armour?: GlbReport
 ): void {
     const combinedMap = new Map(combined.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
     const headMap = new Map(head.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
     const bodyMap = new Map(body.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
-    const armourMap = new Map(armour.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
+    // Armour is optional in the T34 roster (the forest ranger ships leather bracers
+    // as an armour component, but a variant without plate must still validate).
+    const armourMap = new Map((armour?.meshes ?? []).map((mesh) => [mesh.nodeNames[0], mesh]));
+    const parts = [headMap, bodyMap, ...(armourMap.size > 0 ? [armourMap] : [])];
     const union = [...headMap.keys(), ...bodyMap.keys(), ...armourMap.keys()];
     assert(union.length === combinedMap.size, `head+body+armour mesh count ${union.length} != combined ${combinedMap.size}`);
     for (const name of union) {
         assert(combinedMap.has(name), `combined is missing component mesh ${name}`);
-        const owners =
-            Number(headMap.has(name)) + Number(bodyMap.has(name)) + Number(armourMap.has(name));
+        const owners = parts.filter((part) => part.has(name)).length;
         assert(owners === 1, `mesh ${name} is in ${owners} components`);
     }
     // The armour file must not smuggle the body in, and the body must not carry plate.
-    const armourNodes = new Set(recipe.components.armour.nodes);
+    const armourNodes = new Set(recipe.components.armour?.nodes ?? []);
     for (const name of armourMap.keys()) assert(armourNodes.has(name), `armour file contains non-armour mesh ${name}`);
     for (const name of [...headMap.keys(), ...bodyMap.keys()]) assert(!armourNodes.has(name), `body/head file contains armour mesh ${name}`);
 
@@ -846,20 +1112,24 @@ export function validateComponentAssemblies(
             `${name}: skin binding changed across files`
         );
     }
-    assert(
-        combined.totals.vertices === head.totals.vertices + body.totals.vertices + armour.totals.vertices,
-        `vertex totals do not add up: ${combined.totals.vertices} != ${head.totals.vertices} + ${body.totals.vertices} + ${armour.totals.vertices}`
-    );
-    assert(
-        combined.totals.triangles === head.totals.triangles + body.totals.triangles + armour.totals.triangles,
-        `triangle totals do not add up: ${combined.totals.triangles} != ${head.totals.triangles} + ${body.totals.triangles} + ${armour.totals.triangles}`
-    );
-    for (const [label, report] of Object.entries({ head, body, armour })) {
+    const componentReports = [head, body, ...(armour === undefined ? [] : [armour])];
+    const vertexTotal = componentReports.reduce((total, report) => total + report.totals.vertices, 0);
+    const triangleTotal = componentReports.reduce((total, report) => total + report.totals.triangles, 0);
+    assert(combined.totals.vertices === vertexTotal, `vertex totals do not add up: ${combined.totals.vertices} != ${vertexTotal}`);
+    assert(combined.totals.triangles === triangleTotal, `triangle totals do not add up: ${combined.totals.triangles} != ${triangleTotal}`);
+    for (const [label, report] of [['head', head], ['body', body], ...(armour === undefined ? [] : [['armour', armour]])] as Array<[string, GlbReport]>) {
         assert(combined.skins[0].ibmSha256 === report.skins[0].ibmSha256, `${label} inverse bind matrices differ from combined`);
         assert(
             JSON.stringify(combined.skins[0].jointNames) === JSON.stringify(report.skins[0].jointNames),
             `${label} joint order differs from combined`
         );
         assert(report.rootNodeIsIdentity, `${label} root node is not identity`);
+        // Clip lists must match exactly across components: same names, order and
+        // durations, which is what allows a synchronised animation group.
+        assert(
+            JSON.stringify(combined.animations.map((clip) => `${clip.name}:${clip.durationS}`)) ===
+                JSON.stringify(report.animations.map((clip) => `${clip.name}:${clip.durationS}`)),
+            `${label} clip list differs from combined`
+        );
     }
 }

@@ -18,9 +18,18 @@ export type Recipe = {
     schema: string;
     recipeId: string;
     displayName: string;
+    /**
+     * Stable node/material name stem for this character (T34). Every variant owns
+     * one (`KnightBase`, `Ranger`, `Warden`) so components from different people
+     * can never collide in one assembly.
+     */
+    prefix?: string;
+    variantId?: string;
     character: {
         bodyHeightM: number;
         maxTotalHeightM: number;
+        sex?: string;
+        ageBand?: string;
         macros: Record<string, unknown>;
         rig: { name: string; expectedJoints: number; jointNames: string[] };
         skin: { sourceMhmat: string; roughness: number; sourceLicense: string; sourcePage: string };
@@ -30,6 +39,8 @@ export type Recipe = {
         textureSources: Record<string, TextureSource>;
         items: AssetItem[];
     };
+    /** Data-driven offline texture pipeline (T34): map id -> processing rule. */
+    texturePipeline?: Record<string, TextureRule>;
     garments: Record<string, Record<string, unknown>>;
     hair: Record<string, unknown>;
     teeth: Record<string, unknown>;
@@ -38,7 +49,7 @@ export type Recipe = {
     components: Record<string, { nodes: string[]; description: string }>;
     nodeMaterials?: Record<string, string>;
     export: Record<string, unknown>;
-    armourInterface: Record<string, unknown>;
+    armourInterface?: Record<string, unknown>;
     quality: Record<string, unknown>;
     // T25 additions. `componentMaterials` lists every material an armour mesh may
     // use (plate steel + solidified rim + rivet/bead + leather strap); the base
@@ -59,6 +70,33 @@ export type Recipe = {
 export type TextureSource =
     | { source: 'pack'; pack: string; relativePath: string; license: string; author: string }
     | { source: 'artifact'; artifact: string; license: string; author: string };
+
+/**
+ * One offline texture step. `source` picks where the bytes come from (a resolved
+ * texture source key); `mode` is the processing rule implemented by
+ * scripts/generate_character.py. Keeping this as data is what lets a variant swap
+ * hair tint, garment tint or a whole material family without touching Python.
+ */
+export type TextureRule = {
+    mode: 'source' | 'tint' | 'nonColor' | 'constantOrm' | 'roughnessOrm' | 'aoOrm' | 'steelOrm' | 'scaledColor' | 'generatedFringe' | 'alias';
+    source?: string;
+    /** Size in pixels; `source` mode ignores it and embeds the original bytes. */
+    size?: number;
+    tint?: string | null;
+    fillBackground?: boolean;
+    /** `scaledColor`/`alias` source map id and factor. */
+    from?: string;
+    factor?: number;
+    /** `steelOrm` texture-source keys for the two grayscale inputs. */
+    roughnessSource?: string;
+    metalnessSource?: string;
+    roughness?: number;
+    lift?: number;
+    format?: 'png' | 'jpeg';
+    quality?: number;
+    /** Color space for an embedded `source` map (normal/ORM maps are Non-Color). */
+    colorspace?: 'sRGB' | 'Non-Color';
+};
 
 export type AssetItem = {
     slot: string;
@@ -90,7 +128,7 @@ export type MaterialDefinition = {
 
 export type LockArtifact = {
     id: string;
-    kind: 'tar.xz' | 'zip' | 'image' | 'sidecar' | 'zip-member';
+    kind: 'tar.xz' | 'zip' | 'image' | 'sidecar' | 'zip-member' | 'glb';
     filename: string;
     url: string;
     bytes: number;
@@ -148,75 +186,90 @@ export function compareRecipeAndLock(recipePath = RECIPE_PATH, lockPath = LOCK_P
  * Structural validation for the recipe. These checks are cheap and catch the
  * mistakes that would otherwise only surface as a confusing Blender traceback
  * (missing component node, wrong joint count, alpha policy drift, etc.).
+ *
+ * T34: the same validator runs on every *resolved* variant, so `prefix` is an
+ * argument rather than a hardcoded `KnightBase`. Armour is optional (the forest
+ * ranger ships no plate); head/body/combined are not.
  */
-export function validateRecipe(recipe: Recipe): void {
-    assert(recipe.schema === 'typecrate.character-authoring.recipe/v1', `unexpected recipe schema: ${recipe.schema}`);
+export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'KnightBase'): void {
+    assert(/typecrate\.character-authoring\.recipe\/v[12]$/.test(recipe.schema), `unexpected recipe schema: ${recipe.schema}`);
     assert(recipe.recipeId.length > 0, 'recipeId is required');
     assert(recipe.character.bodyHeightM > 1.5 && recipe.character.bodyHeightM < 1.9, 'bodyHeightM outside human range');
     assert(recipe.character.rig.expectedJoints === 53, 'this recipe is pinned to the 53-joint game_engine rig');
     assert(recipe.character.rig.jointNames.length === 53, 'jointNames must contain exactly 53 entries');
     assert(new Set(recipe.character.rig.jointNames).size === 53, 'jointNames contains duplicates');
-    assert(recipe.split.neckCutZ > 1.45 && recipe.split.neckCutZ < 1.6, 'neckCutZ must sit at the neck');
+    // The neck cut is anatomical, so it scales with the character: 0.80-0.92 of
+    // body height keeps it at the neck for both the 1.66 m ranger and the 1.8 m
+    // warden instead of pinning the T26 knight's absolute 1.47 m.
+    const cutRatio = recipe.split.neckCutZ / recipe.character.bodyHeightM;
+    assert(cutRatio > 0.8 && cutRatio < 0.92, `neckCutZ ratio ${cutRatio.toFixed(3)} is not at the neck`);
     assert(recipe.components.combined.nodes.length > 0, 'combined component has no meshes');
     assert(recipe.components.head.nodes.length > 0, 'head component has no meshes');
     assert(recipe.components.body.nodes.length > 0, 'body component has no meshes');
-    assert(recipe.components.armour.nodes.length > 0, 'armour component has no meshes');
+    const hasArmour = recipe.components.armour !== undefined;
+    const baseComponents = hasArmour ? ['head', 'body', 'armour'] : ['head', 'body'];
 
     // The four final files must partition one another exactly: the combined actor
-    // is head + body + armour, and no mesh may appear in two components. This is
+    // is head + body (+ armour), and no mesh may appear in two components. This is
     // what makes "component union == combined" a structural, not visual, claim.
     const combined = new Set(recipe.components.combined.nodes);
-    const head = new Set(recipe.components.head.nodes);
-    const body = new Set(recipe.components.body.nodes);
-    const armour = new Set(recipe.components.armour.nodes);
+    const parts = Object.fromEntries(baseComponents.map((name) => [name, new Set(recipe.components[name].nodes)])) as Record<string, Set<string>>;
     for (const name of combined) {
-        const owners = [head.has(name), body.has(name), armour.has(name)].filter(Boolean).length;
+        const owners = baseComponents.filter((component) => parts[component].has(name)).length;
         assert(owners === 1, `combined node ${name} belongs to ${owners} components`);
     }
-    for (const [component, names] of Object.entries({ head, body, armour })) {
+    for (const [component, names] of Object.entries(parts)) {
         for (const name of names) assert(combined.has(name), `${component} node ${name} is absent from combined`);
+        for (const name of names) assert(name.startsWith(`${prefix}_`), `${component} node ${name} lacks prefix ${prefix}_`);
     }
     assert(
-        combined.size === head.size + body.size + armour.size,
+        combined.size === Object.values(parts).reduce((total, names) => total + names.size, 0),
         'head+body+armour node counts do not add up to combined'
     );
 
     // Armour nodes are generated by T24, so the recipe pins their exact stable
     // names (no wildcard) and the prefix used by the adapter rename.
     const armourNodes = recipe.armourNodes;
-    assert(armourNodes !== undefined, 'armourNodes is required');
-    const prefix = armourNodes.prefix;
-    assert(prefix !== undefined, 'armourNodes.prefix is required');
-    assert(armourNodes.count === armour.size, `armourNodes.count ${armourNodes.count} != ${armour.size}`);
-    for (const name of armour) assert(name.startsWith(prefix), `armour node ${name} lacks prefix ${prefix}`);
+    if (hasArmour) {
+        assert(armourNodes !== undefined, 'armourNodes is required when an armour component exists');
+        assert(recipe.components.armour.nodes.length > 0, 'armour component has no meshes');
+        assert(armourNodes.count === recipe.components.armour.nodes.length, `armourNodes.count ${armourNodes.count} != ${recipe.components.armour.nodes.length}`);
+        for (const name of recipe.components.armour.nodes) assert(name.startsWith(armourNodes.prefix), `armour node ${name} lacks prefix ${armourNodes.prefix}`);
+    } else {
+        assert(recipe.armour === null || recipe.armour === undefined, 'recipe declares armour config but no armour component');
+    }
 
     const nodeMaterials = recipe.nodeMaterials;
     assert(nodeMaterials !== undefined, 'nodeMaterials is required');
-    for (const name of [...head, ...body]) {
-        assert(nodeMaterials[name] !== undefined, `base node ${name} has no nodeMaterials entry`);
-        assert(
-            Object.values(recipe.materials).some((material) => material.materialName === nodeMaterials[name]),
-            `node ${name} points at unknown material ${nodeMaterials[name]}`
-        );
+    for (const component of ['head', 'body']) {
+        for (const name of recipe.components[component].nodes) {
+            assert(nodeMaterials[name] !== undefined, `base node ${name} has no nodeMaterials entry`);
+            assert(
+                Object.values(recipe.materials).some((material) => material.materialName === nodeMaterials[name]),
+                `node ${name} points at unknown material ${nodeMaterials[name]}`
+            );
+        }
     }
     // Armour meshes carry 1-2 primitives (plate + dark solidified rim), so they use
     // an allow-list instead of the one-material-per-node rule.
-    const armourMaterials = recipe.componentMaterials?.armour;
-    assert(armourMaterials !== undefined && armourMaterials.length > 0, 'componentMaterials.armour is required');
-    for (const materialName of armourMaterials) {
-        assert(
-            Object.values(recipe.materials).some((material) => material.materialName === materialName),
-            `componentMaterials.armour references unknown material ${materialName}`
-        );
-    }
-    for (const materialName of Object.values(recipe.armour?.materials ?? {})) {
-        assert(armourMaterials.includes(materialName), `armour material ${materialName} is not in componentMaterials.armour`);
+    if (hasArmour) {
+        const armourMaterials = recipe.componentMaterials?.armour;
+        assert(armourMaterials !== undefined && armourMaterials.length > 0, 'componentMaterials.armour is required');
+        for (const materialName of armourMaterials) {
+            assert(
+                Object.values(recipe.materials).some((material) => material.materialName === materialName),
+                `componentMaterials.armour references unknown material ${materialName}`
+            );
+        }
+        for (const materialName of Object.values(recipe.armour?.materials ?? {})) {
+            assert(armourMaterials.includes(materialName), `armour material ${materialName} is not in componentMaterials.armour`);
+        }
     }
 
     // Every asset item must map onto its declared component and stable node.
     const itemNames = new Set(recipe.assets.items.map((item) => item.nodeName));
     for (const item of recipe.assets.items) {
-        assert(item.nodeName.startsWith('KnightBase_'), `unstable node name: ${item.nodeName}`);
+        assert(item.nodeName.startsWith(`${prefix}_`), `unstable node name: ${item.nodeName}`);
         assert(
             recipe.components[item.component].nodes.includes(item.nodeName),
             `${item.nodeName} is not in the ${item.component} component`
@@ -224,11 +277,22 @@ export function validateRecipe(recipe: Recipe): void {
         assert(item.sourceLicense.includes('CC0'), `${item.nodeName} is not CC0: ${item.sourceLicense}`);
     }
     assert(recipe.assets.items.length === itemNames.size, 'duplicate asset node names');
+    // Every declared mesh node must be produced by either an asset item, the
+    // generated skirt/fringe or the head/body split; an unmatched node would only
+    // fail later inside Blender with a confusing message.
+    const generated = new Set(['Head', 'Body', 'Skirt', 'Fringe']);
+    for (const component of ['head', 'body']) {
+        for (const name of recipe.components[component].nodes) {
+            if (itemNames.has(name)) continue;
+            const short = name.slice(prefix.length + 1);
+            assert(generated.has(short), `mesh node ${name} has no asset item and is not generated`);
+        }
+    }
 
     // Alpha policy is a T21 workaround promoted into a hard rule: only hair,
     // fringe and eyelashes may be BLEND; every other material must be OPAQUE.
     for (const [key, material] of Object.entries(recipe.materials)) {
-        assert(material.materialName.startsWith('KnightBase_'), `unstable material name: ${material.materialName}`);
+        assert(material.materialName.startsWith(`${prefix}_`), `unstable material name: ${material.materialName}`);
         const transparent = key === 'hair' || key === 'fringe' || key === 'eyelashes';
         assert(
             material.alphaMode === (transparent ? 'BLEND' : 'OPAQUE'),
@@ -241,6 +305,46 @@ export function validateRecipe(recipe: Recipe): void {
         assert(mapId.length > 0, 'empty texture source key');
         if (source.source === 'pack') assert(source.relativePath.length > 0, `texture ${mapId} has no path`);
         if (source.source === 'artifact') assert(source.artifact.length > 0, `texture ${mapId} has no artifact`);
+    }
+
+    // T34 offline texture pipeline. Every material map reference must resolve to a
+    // pipeline rule, and every rule must resolve to a declared texture source, so
+    // a variant cannot ship a material whose map was never generated.
+    const pipeline = recipe.texturePipeline;
+    if (pipeline !== undefined) {
+        const modes = new Set(['source', 'tint', 'nonColor', 'constantOrm', 'roughnessOrm', 'aoOrm', 'steelOrm', 'scaledColor', 'generatedFringe', 'alias']);
+        const textureSources = recipe.assets.textureSources;
+        for (const [mapId, rule] of Object.entries(pipeline)) {
+            assert(modes.has(rule.mode), `texture ${mapId} uses unknown mode ${rule.mode}`);
+            if (rule.mode === 'constantOrm' || rule.mode === 'aoOrm') assert(typeof rule.roughness === 'number', `texture ${mapId} needs roughness`);
+            if (rule.mode === 'generatedFringe') assert(typeof rule.tint === 'string', `texture ${mapId} needs a tint`);
+            if (rule.mode === 'scaledColor' || rule.mode === 'alias') {
+                assert(rule.from !== undefined && pipeline[rule.from] !== undefined, `texture ${mapId} needs a pipeline 'from'`);
+            }
+            if (rule.mode === 'steelOrm') {
+                assert(
+                    rule.roughnessSource !== undefined && textureSources[rule.roughnessSource] !== undefined,
+                    `texture ${mapId} references unknown roughnessSource ${rule.roughnessSource}`
+                );
+                assert(
+                    rule.metalnessSource !== undefined && textureSources[rule.metalnessSource] !== undefined,
+                    `texture ${mapId} references unknown metalnessSource ${rule.metalnessSource}`
+                );
+            }
+            if (rule.mode === 'tint' || rule.mode === 'nonColor' || rule.mode === 'roughnessOrm' || rule.mode === 'aoOrm') {
+                assert(rule.source !== undefined && textureSources[rule.source] !== undefined, `texture ${mapId} references unknown texture source ${rule.source}`);
+            }
+            if (rule.mode === 'source') {
+                assert(rule.source !== undefined && textureSources[rule.source] !== undefined, `texture ${mapId} references unknown texture source ${rule.source}`);
+            }
+        }
+        for (const material of Object.values(recipe.materials)) {
+            for (const key of ['baseColorMap', 'normalMap', 'ormMap'] as const) {
+                const mapId = material[key];
+                if (mapId === null || mapId === undefined) continue;
+                assert(pipeline[mapId] !== undefined, `material ${material.materialName} references ${mapId} missing from texturePipeline`);
+            }
+        }
     }
 }
 
@@ -335,8 +439,11 @@ export function resolveInputs(
         assert(assets[item.slot].length > 0, `resolved empty path for ${item.slot}`);
     }
     // Skin is not an asset item because it is a .mhmat over the basemesh, not a
-    // child mesh. It lives in the skins01 pack.
-    assets.skin = join(packExtractionPath(cacheRoot, artifactById(lock, 'skins01').id), recipe.character.skin.sourceMhmat);
+    // child mesh. `sourcePack` selects the pack root: the knight/ranger skins live
+    // in skins01, the warden's weathered male skin is a MakeHuman system asset.
+    const skinPack = (recipe.character.skin as { sourcePack?: string }).sourcePack ?? 'skins01';
+    const skinRoot = skinPack === 'makehumanSystem' ? mpfbData : packExtractionPath(cacheRoot, artifactById(lock, skinPack).id);
+    assets.skin = join(skinRoot, recipe.character.skin.sourceMhmat);
 
     const textures: Record<string, string> = {};
     for (const [mapId, source] of Object.entries(recipe.assets.textureSources)) {

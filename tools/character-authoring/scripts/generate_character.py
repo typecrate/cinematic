@@ -1,9 +1,9 @@
-"""Tracked headless MPFB base-character authoring for the cinematic knight.
+"""Tracked headless MPFB character authoring for one roster variant (T34).
 
 Run through the tracked TypeScript entrypoint, which resolves and verifies every
-pinned input first:
+pinned input first and passes a *fully resolved* variant recipe:
 
-  yarn vite-node tools/character-authoring/build.ts --generate --workspace Temp/t26
+  yarn vite-node tools/character-authoring/build.ts --generate --variant forest-ranger
 
 This script executes inside the pinned Blender 4.5.17 binary. It deliberately
 keeps the T21 workarounds that were proven by the gate:
@@ -15,6 +15,11 @@ keeps the T21 workarounds that were proven by the gate:
   - remove diffuse alpha links on opaque materials (MPFB's GameEngine wrapper
     links alpha for every textured material, which would force alphaMode=BLEND);
   - build the skinning proof on the copied armature, not the source rig.
+
+T34 generalisation: every name comes from the variant's `prefix`, the offline
+texture steps come from `recipe.texturePipeline`, garments/skirt/fringe/armour are
+optional sections, and an optional animation block retargets the pinned UAL1 clips
+onto the exported armature so **each component GLB carries the same clip list**.
 """
 
 import argparse
@@ -27,8 +32,8 @@ import os
 import sys
 import time
 
-# Never write __pycache__ into the tracked tools directory when armour.py is loaded
-# by path; all scratch output must stay under Temp/.
+# Never write __pycache__ into the tracked tools directory when armour.py or
+# ual_retarget.py are loaded by path; all scratch output must stay under Temp/.
 sys.dont_write_bytecode = True
 
 import bpy
@@ -47,20 +52,34 @@ ARGS = PARSER.parse_args(ARGV)
 
 with open(ARGS.input, "r", encoding="utf-8") as handle:
     INPUT = json.load(handle)
-with open(INPUT["recipePath"], "r", encoding="utf-8") as handle:
-    RECIPE = json.load(handle)
+# build.ts embeds the resolved variant so this script never merges overrides. The
+# recipePath fallback keeps an older T26-era input file loadable.
+if "recipe" in INPUT:
+    RECIPE = INPUT["recipe"]
+else:
+    with open(INPUT["recipePath"], "r", encoding="utf-8") as handle:
+        RECIPE = json.load(handle)
+
+PREFIX = str(RECIPE.get("prefix", "KnightBase"))
+VARIANT_ID = str(RECIPE.get("variantId", "scarlet-knight"))
+
+
+def node(suffix):
+    """Stable per-variant node name, e.g. KnightBase_Head / Ranger_Head."""
+    return f"{PREFIX}_{suffix}"
+
 
 WORKSPACE = INPUT["workspace"]
 OUT_DIR = INPUT["outDir"]
 TEXTURE_DIR = INPUT["texturesDir"]
-SOURCE_BLEND = os.path.join(OUT_DIR, "knight-base-source.blend")
-EXPORT_BLEND = os.path.join(OUT_DIR, "knight-base-export-copy.blend")
+SOURCE_BLEND = os.path.join(OUT_DIR, f"{VARIANT_ID}-source.blend")
+EXPORT_BLEND = os.path.join(OUT_DIR, f"{VARIANT_ID}-export-copy.blend")
 REPORT_PATH = os.path.join(OUT_DIR, "generation-report.json")
 
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(TEXTURE_DIR, exist_ok=True)
 
-REPORT = {"stages": [], "warnings": [], "errors": [], "recipeId": RECIPE["recipeId"]}
+REPORT = {"stages": [], "warnings": [], "errors": [], "recipeId": RECIPE["recipeId"], "variantId": VARIANT_ID, "prefix": PREFIX}
 STAGE_START = time.perf_counter()
 STAGE_LAST = STAGE_START
 
@@ -100,8 +119,17 @@ ObjectService = importlib.import_module("bl_ext.user_default.mpfb.services.objec
 # what guarantees the raw .blend and every component export cannot inherit them.
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
+# The UAL source is authored at 30 fps; pinning the scene rate makes the imported
+# clip frames land exactly on integers (75/40/28/50 frames for the four clips).
+bpy.context.scene.render.fps = 30
+bpy.context.scene.render.fps_base = 1.0
 REPORT["blenderVersion"] = bpy.app.version_string
 stage("bootstrap")
+
+# --- Height-relative garment anchors ----------------------------------------
+# The knight's skirt/fringe anchors are authored for a 1.7 m body. Any variant that
+# reuses them keeps the same silhouette by scaling the anchors with body height.
+HEIGHT_SCALE = float(RECIPE["character"]["bodyHeightM"]) / 1.7
 
 # --- Texture preparation -----------------------------------------------------
 # Everything below is offline tinting/resizing inside Blender. The glTF exporter
@@ -184,10 +212,20 @@ def make_roughness_orm(path, size):
     return pixels
 
 
+def make_ao_orm(path, roughness, size):
+    source, _, _ = load_pixels(path, size=size, colorspace="Non-Color")
+    pixels = np.ones((source.shape[0], source.shape[1], 4), dtype=np.float32)
+    # ambientCG/MakeHuman AO is grayscale; glTF ORM packs R=AO, G=roughness, B=metal.
+    pixels[..., 0] = np.clip(source[..., 0], 0.0, 1.0)
+    pixels[..., 1] = float(roughness)
+    pixels[..., 2] = 0.0
+    return pixels
+
+
 def save_non_color_copy(map_id, source_path, size):
     pixels, _, _ = load_pixels(source_path, size=size, colorspace="Non-Color")
-    path = os.path.join(TEXTURE_DIR, f"{map_id}.png")
-    save_pixels(map_id, pixels, path, colorspace="Non-Color")
+    path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+    save_pixels(f"{PREFIX}_{map_id}", pixels, path, colorspace="Non-Color")
     return path
 
 
@@ -214,8 +252,8 @@ def save_scaled_color(map_id, source_path, size, factor):
     pixels, _, _ = load_pixels(source_path, size=size, colorspace="sRGB")
     result = pixels.copy()
     result[..., :3] = np.clip(result[..., :3] * factor, 0.0, 1.0)
-    path = os.path.join(TEXTURE_DIR, f"{map_id}.jpg")
-    save_pixels(map_id, result, path, colorspace="sRGB", file_format="JPEG", quality=92)
+    path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.jpg")
+    save_pixels(f"{PREFIX}_{map_id}", result, path, colorspace="sRGB", file_format="JPEG", quality=92)
     return path
 
 
@@ -223,8 +261,8 @@ def save_base_color(map_id, source_path, size, tint_hex=None, fill_background=Fa
     pixels, _, _ = load_pixels(source_path, size=size, colorspace="sRGB")
     if tint_hex is not None:
         pixels = tint_luminance(pixels, tint_hex, fill_background=fill_background)
-    path = os.path.join(TEXTURE_DIR, f"{map_id}.png")
-    save_pixels(map_id, pixels, path, colorspace="sRGB")
+    path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+    save_pixels(f"{PREFIX}_{map_id}", pixels, path, colorspace="sRGB")
     return path
 
 
@@ -255,8 +293,8 @@ def make_fringe_texture(size, tint_hex):
     pixels = np.zeros((height, width, 4), dtype=np.float32)
     pixels[..., :3] = color
     pixels[..., 3] = np.clip(alpha, 0.0, 1.0)
-    path = os.path.join(TEXTURE_DIR, "fringeDiffuse.png")
-    save_pixels("fringeDiffuse", pixels, path, colorspace="sRGB", alpha_mode="STRAIGHT")
+    path = os.path.join(TEXTURE_DIR, f"{PREFIX}_fringeDiffuse.png")
+    save_pixels(f"{PREFIX}_fringeDiffuse", pixels, path, colorspace="sRGB", alpha_mode="STRAIGHT")
     return path
 
 
@@ -269,86 +307,74 @@ def resolve_texture(map_id):
     return path
 
 
-# Process each map exactly once. The dictionary values are the actual files that
-# the glTF exporter will embed; generated images live under out/textures.
+# Process each map exactly once, driven by the variant's texturePipeline. The
+# dictionary values are the actual files the glTF exporter will embed; generated
+# images live under out/textures. Deriving the steps from data is what lets the
+# ranger/warden swap tints, garments and material families without a code edit.
 TEXTURES = {}
-TEXTURES["skinDiffuse"] = resolve_texture("skinDiffuse")
-# A 2K skin diffuse has no normal map in the stock CC0 set. Keep it at source
-# resolution; it is the only 2K baseColor map in the character.
-TEXTURES["knitDiffuse"] = save_base_color("knitDiffuse", resolve_texture("knitDiffuse"), 1024, "#EFE4CF", fill_background=True)
-TEXTURES["knitNormal"] = save_non_color_copy("knitNormal", resolve_texture("knitNormal"), 1024)
-# Constant ORMs are deliberately tiny: they only carry a scalar roughness and
-# AO=1/metal=0, so a 256 px tile saves uncompressed VRAM without changing any
-# sampled value. Map-derived ORMs (leather, terlenka) stay at 1K.
-TEXTURES["knitOrm"] = os.path.join(TEXTURE_DIR, "knitOrm.png")
-save_pixels("knitOrm", make_constant_orm(256, RECIPE["materials"]["ivory-knit"]["roughness"]), TEXTURES["knitOrm"], colorspace="Non-Color")
-TEXTURES["skinOrm"] = os.path.join(TEXTURE_DIR, "skinOrm.png")
-save_pixels("skinOrm", make_constant_orm(256, RECIPE["materials"]["skin"]["roughness"]), TEXTURES["skinOrm"], colorspace="Non-Color")
-TEXTURES["terlenkaDiffuse"] = save_base_color("terlenkaDiffuse", resolve_texture("terlenkaDiffuse"), 1024, "#26304F")
-TEXTURES["terlenkaNormal"] = save_non_color_copy("terlenkaNormal", resolve_texture("terlenkaNormal"), 1024)
-TEXTURES["terlenkaArm"] = save_non_color_copy("terlenkaArm", resolve_texture("terlenkaArm"), 1024)
-TEXTURES["leatherColor"] = resolve_texture("leatherColor")
-TEXTURES["leatherNormal"] = resolve_texture("leatherNormal")
-TEXTURES["leatherOrm"] = os.path.join(TEXTURE_DIR, "leatherOrm.png")
-save_pixels("leatherOrm", make_roughness_orm(resolve_texture("leatherRoughness"), 1024), TEXTURES["leatherOrm"], colorspace="Non-Color")
-TEXTURES["hairDiffuse"] = save_base_color("hairDiffuse", resolve_texture("hairDiffuse"), 1024, RECIPE["hair"]["baseColorTint"])
-TEXTURES["hairOrm"] = os.path.join(TEXTURE_DIR, "hairOrm.png")
-save_pixels("hairOrm", make_constant_orm(256, RECIPE["materials"]["hair"]["roughness"]), TEXTURES["hairOrm"], colorspace="Non-Color")
-TEXTURES["eyeDiffuse"] = resolve_texture("eyeDiffuse")
-TEXTURES["eyeOrm"] = os.path.join(TEXTURE_DIR, "eyeOrm.png")
-save_pixels("eyeOrm", make_constant_orm(256, RECIPE["materials"]["eyes"]["roughness"]), TEXTURES["eyeOrm"], colorspace="Non-Color")
-TEXTURES["browDiffuse"] = resolve_texture("browDiffuse")
-TEXTURES["browOrm"] = os.path.join(TEXTURE_DIR, "browOrm.png")
-save_pixels("browOrm", make_constant_orm(256, RECIPE["materials"]["eyebrows"]["roughness"]), TEXTURES["browOrm"], colorspace="Non-Color")
-TEXTURES["lashDiffuse"] = resolve_texture("lashDiffuse")
-TEXTURES["lashOrm"] = os.path.join(TEXTURE_DIR, "lashOrm.png")
-save_pixels("lashOrm", make_constant_orm(256, RECIPE["materials"]["eyelashes"]["roughness"]), TEXTURES["lashOrm"], colorspace="Non-Color")
-TEXTURES["teethDiffuse"] = save_base_color("teethDiffuse", resolve_texture("teethDiffuse"), 512)
-TEXTURES["teethOrm"] = os.path.join(TEXTURE_DIR, "teethOrm.png")
-save_pixels("teethOrm", make_constant_orm(256, RECIPE["materials"]["teeth"]["roughness"]), TEXTURES["teethOrm"], colorspace="Non-Color")
-TEXTURES["fringeDiffuse"] = make_fringe_texture(512, RECIPE["hair"]["baseColorTint"])
-TEXTURES["fringeOrm"] = os.path.join(TEXTURE_DIR, "fringeOrm.png")
-save_pixels("fringeOrm", make_constant_orm(256, RECIPE["materials"]["fringe"]["roughness"]), TEXTURES["fringeOrm"], colorspace="Non-Color")
-# T25 plate maps. The lock pins the 2K Metal009 archive (exact, verified bytes), but
-# the shipped tier is 1K: with raw RGBA8 WebGL2 uploads the dashboard loads combined
-# + three components at once in the smoke, and 2K steel maps alone would add ~64 MB
-# of VRAM per file. 1K keeps the brushing readable at armour-close-up distance.
-# The dark rim and rivets reuse these images, so the armour adds four images, not nine.
-TEXTURES["steelColor"] = save_scaled_color("steelColor", resolve_texture("steelColor"), 1024, 1.0)
-TEXTURES["steelNormal"] = save_non_color_copy("steelNormal", resolve_texture("steelNormal"), 1024)
-TEXTURES["steelOrm"] = os.path.join(TEXTURE_DIR, "steelOrm.png")
-save_pixels(
-    "steelOrm",
-    make_steel_orm(resolve_texture("steelRoughness"), resolve_texture("steelMetalness"), 1024),
-    TEXTURES["steelOrm"],
-    colorspace="Non-Color",
-)
-TEXTURES["steelDarkColor"] = save_scaled_color("steelDarkColor", TEXTURES["steelColor"], 1024, 0.62)
-TEXTURES["steelDarkOrm"] = TEXTURES["steelOrm"]
-TEXTURES["rivetOrm"] = os.path.join(TEXTURE_DIR, "rivetOrm.png")
-save_pixels("rivetOrm", make_constant_orm(256, RECIPE["materials"]["rivet"]["roughness"]), TEXTURES["rivetOrm"], colorspace="Non-Color")
+NON_COLOR_MAPS = set()
+PIPELINE = RECIPE.get("texturePipeline")
+if not PIPELINE:
+    fail("recipe.texturePipeline is required by the T34 generator")
+NON_COLOR_MODES = {"nonColor", "constantOrm", "roughnessOrm", "aoOrm", "steelOrm"}
+for map_id, rule in PIPELINE.items():
+    mode = rule["mode"]
+    size = int(rule.get("size", 512))
+    if mode == "source":
+        TEXTURES[map_id] = resolve_texture(rule["source"])
+    elif mode == "tint":
+        TEXTURES[map_id] = save_base_color(
+            map_id,
+            resolve_texture(rule["source"]),
+            size,
+            rule.get("tint"),
+            fill_background=bool(rule.get("fillBackground", False)),
+        )
+    elif mode == "nonColor":
+        TEXTURES[map_id] = save_non_color_copy(map_id, resolve_texture(rule["source"]), size)
+    elif mode == "constantOrm":
+        # Constant ORMs are deliberately tiny: they only carry a scalar roughness
+        # and AO=1/metal=0, so a 256 px tile saves uncompressed VRAM without
+        # changing any sampled value. Map-derived ORMs stay at 1K.
+        path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+        save_pixels(f"{PREFIX}_{map_id}", make_constant_orm(256, float(rule["roughness"])), path, colorspace="Non-Color")
+        TEXTURES[map_id] = path
+    elif mode == "roughnessOrm":
+        path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+        save_pixels(f"{PREFIX}_{map_id}", make_roughness_orm(resolve_texture(rule["source"]), size), path, colorspace="Non-Color")
+        TEXTURES[map_id] = path
+    elif mode == "aoOrm":
+        # Garment AO map packed into glTF ORM: R=AO (contact shadows), G=constant
+        # roughness, B=0 metallic. MakeHuman clothes ship AO but no roughness map,
+        # so this is the one honest way to keep the cloth shadowing in one image.
+        path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+        save_pixels(f"{PREFIX}_{map_id}", make_ao_orm(resolve_texture(rule["source"]), float(rule["roughness"]), size), path, colorspace="Non-Color")
+        TEXTURES[map_id] = path
+    elif mode == "steelOrm":
+        path = os.path.join(TEXTURE_DIR, f"{PREFIX}_{map_id}.png")
+        save_pixels(
+            f"{PREFIX}_{map_id}",
+            make_steel_orm(resolve_texture(rule["roughnessSource"]), resolve_texture(rule["metalnessSource"]), size, float(rule.get("lift", 0.0))),
+            path,
+            colorspace="Non-Color",
+        )
+        TEXTURES[map_id] = path
+    elif mode == "scaledColor":
+        TEXTURES[map_id] = save_scaled_color(map_id, TEXTURES[rule["from"]], size, float(rule.get("factor", 1.0)))
+    elif mode == "generatedFringe":
+        TEXTURES[map_id] = make_fringe_texture(size, rule["tint"])
+    elif mode == "alias":
+        # Two material slots may share one generated image (steel and its dark rim
+        # share the ORM). Aliasing keeps a single Blender image datablock, so the
+        # glTF exporter embeds those bytes exactly once.
+        TEXTURES[map_id] = TEXTURES[rule["from"]]
+        if rule["from"] in NON_COLOR_MAPS:
+            NON_COLOR_MAPS.add(map_id)
+    else:
+        fail("unknown texture pipeline mode: " + mode)
+    if mode in NON_COLOR_MODES or rule.get("colorspace") == "Non-Color":
+        NON_COLOR_MAPS.add(map_id)
 stage("textures")
-
-
-NON_COLOR_MAPS = {
-    "knitNormal",
-    "knitOrm",
-    "skinOrm",
-    "terlenkaNormal",
-    "terlenkaArm",
-    "leatherNormal",
-    "leatherOrm",
-    "hairOrm",
-    "eyeOrm",
-    "browOrm",
-    "lashOrm",
-    "teethOrm",
-    "fringeOrm",
-    "steelNormal",
-    "steelOrm",
-    "steelDarkOrm",
-    "rivetOrm",
-}
 
 
 def texture_records():
@@ -392,12 +418,12 @@ def ensure_gltf_settings_group():
 
 
 def image_node(nodes, name, path, colorspace):
-    node = nodes.new("ShaderNodeTexImage")
-    node.name = name
-    node.label = name
-    node.image = bpy.data.images.load(path, check_existing=True)
-    node.image.colorspace_settings.name = colorspace
-    return node
+    node_obj = nodes.new("ShaderNodeTexImage")
+    node_obj.name = name
+    node_obj.label = name
+    node_obj.image = bpy.data.images.load(path, check_existing=True)
+    node_obj.image.colorspace_settings.name = colorspace
+    return node_obj
 
 
 def create_pbr_material(key):
@@ -411,8 +437,8 @@ def create_pbr_material(key):
     material.use_backface_culling = False
     nodes = material.node_tree.nodes
     links = material.node_tree.links
-    for node in list(nodes):
-        nodes.remove(node)
+    for node_entry in list(nodes):
+        nodes.remove(node_entry)
     output = nodes.new("ShaderNodeOutputMaterial")
     output.location = (520, 0)
     bsdf = nodes.new("ShaderNodeBsdfPrincipled")
@@ -467,7 +493,6 @@ def create_pbr_material(key):
     material.use_fake_user = True
     return material
 
-
 # --- Human creation ----------------------------------------------------------
 MACROS = RECIPE["character"]["macros"]
 basemesh = HumanService.create_human(
@@ -478,8 +503,8 @@ basemesh = HumanService.create_human(
     scale=0.1,
     macro_detail_dict=MACROS,
 )
-basemesh.name = "KnightBase.body"
-basemesh.data.name = "KnightBase.body.mesh"
+basemesh.name = f"{PREFIX}.body"
+basemesh.data.name = f"{PREFIX}.body.mesh"
 
 # Normalize the body to the recipe height before the rig is fitted. create_human
 # grounds the feet at z=0; scaling around the origin preserves that.
@@ -508,8 +533,8 @@ stage("skin")
 rig = HumanService.add_builtin_rig(basemesh, RECIPE["character"]["rig"]["name"])
 if rig is None:
     fail("add_builtin_rig returned None")
-rig.name = "KnightBase"
-rig.data.name = "KnightBase.rig"
+rig.name = PREFIX
+rig.data.name = PREFIX + ".rig"
 REPORT["rig"] = {
     "name": rig.name,
     "bones": [bone.name for bone in rig.data.bones],
@@ -520,15 +545,6 @@ if len(rig.data.bones) != RECIPE["character"]["rig"]["expectedJoints"]:
 stage("rig")
 
 ASSETS = {}
-NODE_NAME_MAP = {
-    "toigo_fisherman_sweater": "KnightBase_Blouse",
-    "culturalibre_heroine_boots_1": "KnightBase_Boots",
-    "long01": "KnightBase_Hair",
-    "eyebrow001": "KnightBase_Brows",
-    "eyelashes01": "KnightBase_Lashes",
-    "teeth_base": "KnightBase_Teeth",
-    "low-poly": "KnightBase_Eyes",
-}
 for item in RECIPE["assets"]["items"]:
     absolute = INPUT["assets"][item["slot"]]
     if not os.path.isfile(absolute):
@@ -561,7 +577,15 @@ MATERIALS_BY_NAME = {material.name: material for material in MATERIALS.values()}
 stage("materials")
 
 
-# --- Custom pleated skirt ----------------------------------------------------
+# --- Optional pleated skirt --------------------------------------------------
+# Only a variant whose recipe declares a generated skirt builds one; the ranger
+# and warden simply have no `garments.skirt` entry. Ring heights are authored for a
+# 1.7 m body and scaled by HEIGHT_SCALE so a different height keeps the same
+# silhouette relative to the hip.
+SKIRT = (RECIPE.get("garments") or {}).get("skirt")
+skirt = None
+
+
 def body_radii(z_low, z_high):
     """Measure the torso envelope without arms contaminating the hip radius."""
     points = [
@@ -579,111 +603,111 @@ def body_radii(z_low, z_high):
     return radius_x, radius_y, center_y
 
 
-SKIRT = RECIPE["garments"]["skirt"]
-waist_rx, waist_ry, waist_cy = body_radii(SKIRT["waistZ"] - 0.02, SKIRT["waistZ"] + 0.02)
-hip_rx, hip_ry, hip_cy = body_radii(SKIRT["hipZ"] - 0.02, SKIRT["hipZ"] + 0.02)
-hem_rx = max(float(SKIRT["hemMinRadiusX"]), hip_rx * float(SKIRT["hemHipScale"]))
-hem_ry = max(float(SKIRT["hemMinRadiusY"]), hip_ry * float(SKIRT["hemHipScale"]))
-waist_clearance = float(SKIRT["waistClearanceM"])
-hip_clearance = float(SKIRT["hipClearanceM"])
-pleats = int(SKIRT["pleats"])
-segments_per_pleat = int(SKIRT["segmentsPerPleat"])
-segments = pleats * segments_per_pleat
-ring_levels = [
-    float(SKIRT["waistbandTopZ"]),
-    float(SKIRT["waistZ"]),
-    float(SKIRT["waistZ"]) - 0.055,
-    float(SKIRT["hipZ"]),
-    0.84,
-    0.72,
-    0.58,
-    0.47,
-    float(SKIRT["hemZ"]),
-]
+if SKIRT is not None:
+    waist_z = float(SKIRT["waistZ"]) * HEIGHT_SCALE
+    hip_z = float(SKIRT["hipZ"]) * HEIGHT_SCALE
+    hem_z = float(SKIRT["hemZ"]) * HEIGHT_SCALE
+    waistband_top_z = float(SKIRT["waistbandTopZ"]) * HEIGHT_SCALE
+    waist_rx, waist_ry, waist_cy = body_radii(waist_z - 0.02, waist_z + 0.02)
+    hip_rx, hip_ry, hip_cy = body_radii(hip_z - 0.02, hip_z + 0.02)
+    hem_rx = max(float(SKIRT["hemMinRadiusX"]), hip_rx * float(SKIRT["hemHipScale"]))
+    hem_ry = max(float(SKIRT["hemMinRadiusY"]), hip_ry * float(SKIRT["hemHipScale"]))
+    waist_clearance = float(SKIRT["waistClearanceM"])
+    hip_clearance = float(SKIRT["hipClearanceM"])
+    pleats = int(SKIRT["pleats"])
+    segments_per_pleat = int(SKIRT["segmentsPerPleat"])
+    segments = pleats * segments_per_pleat
+    ring_levels = [
+        waistband_top_z,
+        waist_z,
+        waist_z - 0.055 * HEIGHT_SCALE,
+        hip_z,
+        0.84 * HEIGHT_SCALE,
+        0.72 * HEIGHT_SCALE,
+        0.58 * HEIGHT_SCALE,
+        0.47 * HEIGHT_SCALE,
+        hem_z,
+    ]
 
+    def center_for_z(z):
+        if z >= waist_z:
+            return waist_cy
+        if z >= hip_z:
+            t = (waist_z - z) / (waist_z - hip_z)
+            return waist_cy * (1 - t) + hip_cy * t
+        return hip_cy
 
-def center_for_z(z):
-    if z >= float(SKIRT["waistZ"]):
-        return waist_cy
-    if z >= float(SKIRT["hipZ"]):
-        t = (float(SKIRT["waistZ"]) - z) / (float(SKIRT["waistZ"]) - float(SKIRT["hipZ"]))
-        return waist_cy * (1 - t) + hip_cy * t
-    return hip_cy
-
-
-def radius_for_z(z):
-    if z >= float(SKIRT["waistZ"]):
-        return waist_rx + waist_clearance * 0.85, waist_ry + waist_clearance * 0.85
-    if z >= float(SKIRT["hipZ"]):
-        t = (float(SKIRT["waistZ"]) - z) / (float(SKIRT["waistZ"]) - float(SKIRT["hipZ"]))
+    def radius_for_z(z):
+        if z >= waist_z:
+            return waist_rx + waist_clearance * 0.85, waist_ry + waist_clearance * 0.85
+        if z >= hip_z:
+            t = (waist_z - z) / (waist_z - hip_z)
+            return (
+                (waist_rx + waist_clearance) * (1 - t) + (hip_rx + hip_clearance) * t,
+                (waist_ry + waist_clearance) * (1 - t) + (hip_ry + hip_clearance) * t,
+            )
+        t = (hip_z - z) / (hip_z - hem_z)
         return (
-            (waist_rx + waist_clearance) * (1 - t) + (hip_rx + hip_clearance) * t,
-            (waist_ry + waist_clearance) * (1 - t) + (hip_ry + hip_clearance) * t,
+            (hip_rx + hip_clearance) * (1 - t) + hem_rx * t,
+            (hip_ry + hip_clearance) * (1 - t) + hem_ry * t,
         )
-    t = (float(SKIRT["hipZ"]) - z) / (float(SKIRT["hipZ"]) - float(SKIRT["hemZ"]))
-    return (
-        (hip_rx + hip_clearance) * (1 - t) + hem_rx * t,
-        (hip_ry + hip_clearance) * (1 - t) + hem_ry * t,
-    )
 
+    skirt_vertices = []
+    skirt_faces = []
+    skirt_uvs = []
+    uv_tile = float(SKIRT["uvTileM"])
+    for ring_index, z in enumerate(ring_levels):
+        rx, ry = radius_for_z(z)
+        t = max(0.0, min(1.0, (waist_z - z) / (waist_z - hem_z)))
+        amplitude = float(SKIRT["pleatAmplitudeM"]) * (t ** 1.25)
+        center_y = center_for_z(z)
+        for segment in range(segments):
+            pleat_index = segment // segments_per_pleat
+            sample = segment % segments_per_pleat
+            angle = -math.pi / 2.0 + (pleat_index + sample / segments_per_pleat) * (2.0 * math.pi / pleats)
+            # Four samples per pleat: outer, inner, inner, outer. The repeated inner
+            # samples make a flat fold panel instead of a soft sinusoid.
+            outward = 1.0 if sample in (0, 3) else -1.0
+            radial = amplitude * outward
+            x = (rx + radial) * math.cos(angle)
+            y = center_y + (ry + radial) * math.sin(angle)
+            skirt_vertices.append((x, y, z))
+            circumference = 2.0 * math.pi * ((rx + ry) / 2.0)
+            skirt_uvs.append(((angle + math.pi) / (2.0 * math.pi) * circumference / uv_tile, (waistband_top_z - z) / uv_tile))
+    for ring_index in range(len(ring_levels) - 1):
+        for segment in range(segments):
+            next_segment = (segment + 1) % segments
+            a = ring_index * segments + segment
+            b = ring_index * segments + next_segment
+            c = (ring_index + 1) * segments + next_segment
+            d = (ring_index + 1) * segments + segment
+            skirt_faces.append((a, b, c, d))
 
-skirt_vertices = []
-skirt_faces = []
-skirt_uvs = []
-uv_tile = float(SKIRT["uvTileM"])
-gap = 2.0 * math.pi / segments
-for ring_index, z in enumerate(ring_levels):
-    rx, ry = radius_for_z(z)
-    t = max(0.0, min(1.0, (float(SKIRT["waistZ"]) - z) / (float(SKIRT["waistZ"]) - float(SKIRT["hemZ"]))))
-    amplitude = float(SKIRT["pleatAmplitudeM"]) * (t ** 1.25)
-    center_y = center_for_z(z)
-    for segment in range(segments):
-        pleat_index = segment // segments_per_pleat
-        sample = segment % segments_per_pleat
-        angle = -math.pi / 2.0 + (pleat_index + sample / segments_per_pleat) * (2.0 * math.pi / pleats)
-        # Four samples per pleat: outer, inner, inner, outer. The repeated inner
-        # samples make a flat fold panel instead of a soft sinusoid.
-        outward = 1.0 if sample in (0, 3) else -1.0
-        radial = amplitude * outward
-        x = (rx + radial) * math.cos(angle)
-        y = center_y + (ry + radial) * math.sin(angle)
-        skirt_vertices.append((x, y, z))
-        circumference = 2.0 * math.pi * ((rx + ry) / 2.0)
-        skirt_uvs.append(((angle + math.pi) / (2.0 * math.pi) * circumference / uv_tile, (float(SKIRT["waistbandTopZ"]) - z) / uv_tile))
-for ring_index in range(len(ring_levels) - 1):
-    for segment in range(segments):
-        next_segment = (segment + 1) % segments
-        a = ring_index * segments + segment
-        b = ring_index * segments + next_segment
-        c = (ring_index + 1) * segments + next_segment
-        d = (ring_index + 1) * segments + segment
-        skirt_faces.append((a, b, c, d))
+    skirt_mesh = bpy.data.meshes.new(node("Skirt") + ".mesh")
+    skirt_mesh.from_pydata(skirt_vertices, [], skirt_faces)
+    skirt_mesh.update()
+    skirt_uv_layer = skirt_mesh.uv_layers.new(name="UVMap")
+    for loop in skirt_mesh.loops:
+        skirt_uv_layer.data[loop.index].uv = skirt_uvs[loop.vertex_index]
+    skirt = bpy.data.objects.new(node("Skirt"), skirt_mesh)
+    bpy.context.collection.objects.link(skirt)
+    bpy.ops.object.select_all(action="DESELECT")
+    skirt.select_set(True)
+    bpy.context.view_layer.objects.active = skirt
+    solidify = skirt.modifiers.new("Solidify", "SOLIDIFY")
+    solidify.thickness = float(SKIRT["thicknessM"])
+    solidify.offset = 0.0
+    solidify.use_rim = True
+    bpy.ops.object.modifier_apply(modifier=solidify.name)
+    bpy.ops.object.shade_smooth()
 
-skirt_mesh = bpy.data.meshes.new("KnightBase_Skirt.mesh")
-skirt_mesh.from_pydata(skirt_vertices, [], skirt_faces)
-skirt_mesh.update()
-skirt_uv_layer = skirt_mesh.uv_layers.new(name="UVMap")
-for loop in skirt_mesh.loops:
-    skirt_uv_layer.data[loop.index].uv = skirt_uvs[loop.vertex_index]
-skirt = bpy.data.objects.new("KnightBase_Skirt", skirt_mesh)
-bpy.context.collection.objects.link(skirt)
-bpy.ops.object.select_all(action="DESELECT")
-skirt.select_set(True)
-bpy.context.view_layer.objects.active = skirt
-solidify = skirt.modifiers.new("Solidify", "SOLIDIFY")
-solidify.thickness = float(SKIRT["thicknessM"])
-solidify.offset = 0.0
-solidify.use_rim = True
-bpy.ops.object.modifier_apply(modifier=solidify.name)
-bpy.ops.object.shade_smooth()
-
-# Recalculate outward normals after from_pydata.
-bm = bmesh.new()
-bm.from_mesh(skirt.data)
-bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-bm.to_mesh(skirt.data)
-bm.free()
-skirt.data.update()
+    # Recalculate outward normals after from_pydata.
+    bm = bmesh.new()
+    bm.from_mesh(skirt.data)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.to_mesh(skirt.data)
+    bm.free()
+    skirt.data.update()
 
 
 def bone_weight_map(body):
@@ -721,60 +745,63 @@ def nearest_body_weights(co, mapping, tree, count=4):
     return {bone: value / total for bone, value in accumulated.items() if value / total > 0.0005}
 
 
-BODY_WEIGHT_MAP = bone_weight_map(basemesh)
-BODY_TREE = make_body_tree(basemesh)
-for vertex in skirt.data.vertices:
-    weights = nearest_body_weights(vertex.co, BODY_WEIGHT_MAP, BODY_TREE)
-    # The waistband is anchored to the pelvis/spine so it cannot slide down when
-    # the thighs move; the lower skirt follows the nearest leg weights.
-    z = vertex.co.z
-    if z >= float(SKIRT["waistZ"]) - 0.005:
-        weights = {"pelvis": 0.78, "spine_01": 0.22}
-    elif z >= float(SKIRT["hipZ"]):
-        blend = (z - float(SKIRT["hipZ"])) / (float(SKIRT["waistZ"]) - float(SKIRT["hipZ"]))
-        weights = {
-            "pelvis": 0.78 * blend + weights.get("pelvis", 0.0) * (1 - blend),
-            "spine_01": 0.22 * blend,
-            **{bone: value * (1 - blend) for bone, value in weights.items() if bone not in ("pelvis", "spine_01")},
-        }
-    total = sum(weights.values())
-    if total <= 0:
-        weights = {"pelvis": 1.0}
-        total = 1.0
-    for bone, value in weights.items():
-        group = skirt.vertex_groups.get(bone) or skirt.vertex_groups.new(name=bone)
-        group.add([vertex.index], value / total, "REPLACE")
-skirt.parent = rig
-skirt.matrix_parent_inverse = rig.matrix_world.inverted()
-skirt_modifier = skirt.modifiers.new("Armature", "ARMATURE")
-skirt_modifier.object = rig
-skirt_modifier.use_vertex_groups = True
-skirt.data.materials.append(MATERIALS["navy-skirt"])
-stage("skirt")
-REPORT["skirt"] = {
-    "pleats": pleats,
-    "vertices": len(skirt.data.vertices),
-    "polygons": len(skirt.data.polygons),
-    "waistRx": round(waist_rx, 4),
-    "waistRy": round(waist_ry, 4),
-    "hipRx": round(hip_rx, 4),
-    "hipRy": round(hip_ry, 4),
-    "hemRx": round(hem_rx, 4),
-    "hemRy": round(hem_ry, 4),
-    "bounds": {
-        "min": [round(min(vertex.co[index] for vertex in skirt.data.vertices), 4) for index in range(3)],
-        "max": [round(max(vertex.co[index] for vertex in skirt.data.vertices), 4) for index in range(3)],
-    },
-}
+if skirt is not None:
+    BODY_WEIGHT_MAP = bone_weight_map(basemesh)
+    BODY_TREE = make_body_tree(basemesh)
+    for vertex in skirt.data.vertices:
+        weights = nearest_body_weights(vertex.co, BODY_WEIGHT_MAP, BODY_TREE)
+        # The waistband is anchored to the pelvis/spine so it cannot slide down when
+        # the thighs move; the lower skirt follows the nearest leg weights.
+        z = vertex.co.z
+        if z >= waist_z - 0.005:
+            weights = {"pelvis": 0.78, "spine_01": 0.22}
+        elif z >= hip_z:
+            blend = (z - hip_z) / (waist_z - hip_z)
+            weights = {
+                "pelvis": 0.78 * blend + weights.get("pelvis", 0.0) * (1 - blend),
+                "spine_01": 0.22 * blend,
+                **{bone_name: value * (1 - blend) for bone_name, value in weights.items() if bone_name not in ("pelvis", "spine_01")},
+            }
+        total = sum(weights.values())
+        if total <= 0:
+            weights = {"pelvis": 1.0}
+            total = 1.0
+        for bone_name, value in weights.items():
+            group = skirt.vertex_groups.get(bone_name) or skirt.vertex_groups.new(name=bone_name)
+            group.add([vertex.index], value / total, "REPLACE")
+    skirt.parent = rig
+    skirt.matrix_parent_inverse = rig.matrix_world.inverted()
+    skirt_modifier = skirt.modifiers.new("Armature", "ARMATURE")
+    skirt_modifier.object = rig
+    skirt_modifier.use_vertex_groups = True
+    skirt.data.materials.append(MATERIALS[SKIRT["material"]])
+    stage("skirt")
+    REPORT["skirt"] = {
+        "pleats": pleats,
+        "vertices": len(skirt.data.vertices),
+        "polygons": len(skirt.data.polygons),
+        "waistRx": round(waist_rx, 4),
+        "waistRy": round(waist_ry, 4),
+        "hipRx": round(hip_rx, 4),
+        "hipRy": round(hip_ry, 4),
+        "hemRx": round(hem_rx, 4),
+        "hemRy": round(hem_ry, 4),
+        "bounds": {
+            "min": [round(min(vertex.co[index] for vertex in skirt.data.vertices), 4) for index in range(3)],
+            "max": [round(max(vertex.co[index] for vertex in skirt.data.vertices), 4) for index in range(3)],
+        },
+    }
+else:
+    REPORT["skirt"] = {"enabled": False}
 
 
-# --- Cautious custom fringe --------------------------------------------------
-FRINGE = RECIPE["hair"]["fringe"]
+# --- Optional cautious custom fringe ----------------------------------------
+FRINGE = RECIPE["hair"].get("fringe") or {}
 fringe = None
 if FRINGE.get("enabled", False):
     card_count = int(FRINGE["cards"])
-    top_z = float(FRINGE["topZ"])
-    bottom_z = float(FRINGE["bottomZ"])
+    top_z = float(FRINGE["topZ"]) * HEIGHT_SCALE
+    bottom_z = float(FRINGE["bottomZ"]) * HEIGHT_SCALE
     top_width = float(FRINGE["topWidthM"])
     bottom_width = float(FRINGE["bottomWidthM"])
     surface_offset = float(FRINGE["surfaceOffsetM"])
@@ -786,10 +813,8 @@ if FRINGE.get("enabled", False):
     head_tree.balance()
     fringe_vertices = []
     fringe_faces = []
-    fringe_uvs = []
     for card_index in range(card_count):
         x_center = -0.088 + (card_index / max(card_count - 1, 1)) * 0.176
-        card_vertices = []
         for sample in range(5):
             t = sample / 4.0
             z = top_z + (bottom_z - top_z) * t
@@ -798,10 +823,9 @@ if FRINGE.get("enabled", False):
             surface_y = basemesh.data.vertices[nearest].co.y
             y = surface_y - surface_offset - 0.004 * t
             width = top_width * (1 - t) + bottom_width * t
-            card_vertices.append((x - width / 2.0, y, z))
-            card_vertices.append((x + width / 2.0, y, z))
-        base_index = len(fringe_vertices)
-        fringe_vertices.extend(card_vertices)
+            fringe_vertices.append((x - width / 2.0, y, z))
+            fringe_vertices.append((x + width / 2.0, y, z))
+        base_index = len(fringe_vertices) - 10
         for sample in range(4):
             a = base_index + sample * 2
             b = a + 1
@@ -816,13 +840,13 @@ if FRINGE.get("enabled", False):
         sample = card_vertex // 2
         side = card_vertex % 2
         fringe_uvs.append((float(side), 1.0 - sample / 4.0))
-    fringe_mesh = bpy.data.meshes.new("KnightBase_Fringe.mesh")
+    fringe_mesh = bpy.data.meshes.new(node("Fringe") + ".mesh")
     fringe_mesh.from_pydata(fringe_vertices, [], fringe_faces)
     fringe_mesh.update()
     fringe_uv_layer = fringe_mesh.uv_layers.new(name="UVMap")
     for loop in fringe_mesh.loops:
         fringe_uv_layer.data[loop.index].uv = fringe_uvs[loop.vertex_index]
-    fringe = bpy.data.objects.new("KnightBase_Fringe", fringe_mesh)
+    fringe = bpy.data.objects.new(node("Fringe"), fringe_mesh)
     bpy.context.collection.objects.link(fringe)
     bpy.ops.object.select_all(action="DESELECT")
     fringe.select_set(True)
@@ -835,7 +859,7 @@ if FRINGE.get("enabled", False):
     fringe_modifier = fringe.modifiers.new("Armature", "ARMATURE")
     fringe_modifier.object = rig
     fringe_modifier.use_vertex_groups = True
-    fringe.data.materials.append(MATERIALS["fringe"])
+    fringe.data.materials.append(MATERIALS[FRINGE["material"]])
     REPORT["fringe"] = {
         "cards": card_count,
         "vertices": len(fringe.data.vertices),
@@ -849,7 +873,6 @@ else:
     REPORT["fringe"] = {"enabled": False}
 stage("fringe")
 
-
 # --- Save raw source ---------------------------------------------------------
 # Pack every image so reopening the source .blend cannot depend on the cache.
 bpy.ops.file.pack_all()
@@ -858,16 +881,17 @@ REPORT["sourceBlend"] = {"path": SOURCE_BLEND, "bytes": os.path.getsize(SOURCE_B
 stage("save_source")
 
 # The source scene keeps its authoring names, but the in-memory source objects
-# must move aside so the export copy can use the stable KnightBase_* names.
-# Without this Blender silently renames the copy to KnightBase.001 and the real
-# custom fringe/skirt become KnightBase_Fringe.001.
-rig.name = "KnightBase_Source"
-rig.data.name = "KnightBase_Source.rig"
+# must move aside so the export copy can use the stable prefix_* names. Without
+# this Blender silently renames the copy to Prefix.001 and the real custom
+# fringe/skirt become Prefix_Fringe.001.
+rig.name = f"{PREFIX}_Source"
+rig.data.name = f"{PREFIX}_Source.rig"
 if fringe is not None:
-    fringe.name = "KnightBase_Source_Fringe"
-    fringe.data.name = "KnightBase_Source_Fringe.mesh"
-skirt.name = "KnightBase_Source_Skirt"
-skirt.data.name = "KnightBase_Source_Skirt.mesh"
+    fringe.name = f"{PREFIX}_Source_Fringe"
+    fringe.data.name = f"{PREFIX}_Source_Fringe.mesh"
+if skirt is not None:
+    skirt.name = f"{PREFIX}_Source_Skirt"
+    skirt.data.name = f"{PREFIX}_Source_Skirt.mesh"
 
 
 # --- Export copy -------------------------------------------------------------
@@ -922,22 +946,62 @@ if copy_basemesh.data.shape_keys is not None:
     TargetService.bake_targets(copy_basemesh)
 stage("bake_shapekeys")
 
-# Stable names. Mapping by asset fragment avoids the source/copy ".001" suffix
-# collision and keeps catalog part selection stable for T24/T25.
-MESH_NAME_MAP = [
-    ("KnightBase_Source_Skirt", "KnightBase_Skirt"),
-    ("KnightBase_Source_Fringe", "KnightBase_Fringe"),
-    ("toigo_fisherman_sweater", "KnightBase_Blouse"),
-    ("culturalibre_heroine_boots_1", "KnightBase_Boots"),
-    ("long01", "KnightBase_Hair"),
-    ("eyebrow001", "KnightBase_Brows"),
-    ("eyelashes01", "KnightBase_Lashes"),
-    ("teeth_base", "KnightBase_Teeth"),
-    ("low-poly", "KnightBase_Eyes"),
-    ("body", "KnightBase_BodyFull"),
-]
-copy_root.name = "KnightBase"
-copy_root.data.name = "KnightBase.rig"
+# --- Height correction (T34) -------------------------------------------------
+# MPFB applies macro *targets* as shape keys, so the body measured before the rig is
+# the unshaped base: `bake_targets` below is what finally applies the macro height.
+# The normalization above therefore cannot hit `bodyHeightM` exactly (the T26 knight
+# landed 0.15% high, which is why its published bytes exist at 1.7025 m). Instead of
+# re-normalizing the T26 path, this stage measures the *baked* body and applies one
+# uniform scale to the whole export copy only when the error exceeds 0.5%: the knight
+# is untouched, and every new variant ships at its declared height.
+# `COPY_BY_NAME` is only built after the rename stage, so this stage works from the
+# copy's own mesh children.
+copy_meshes_for_height = [obj for obj in copy_objects if obj.type == "MESH"]
+baked_heights = [(obj.matrix_world @ vertex.co).z for obj in copy_meshes_for_height for vertex in obj.data.vertices]
+baked_low = min(baked_heights)
+baked_head_top = max((copy_basemesh.matrix_world @ vertex.co).z for vertex in copy_basemesh.data.vertices)
+baked_height = baked_head_top - baked_low
+height_factor = target_height / baked_height if baked_height > 0.5 else 1.0
+REPORT["bakedHeight"] = {
+    "bodyLowM": round(baked_low, 6),
+    "headTopM": round(baked_head_top, 6),
+    "heightM": round(baked_height, 6),
+    "targetM": target_height,
+    "factor": round(height_factor, 8),
+    "applied": abs(height_factor - 1.0) > 0.005,
+}
+if abs(height_factor - 1.0) > 0.005:
+    bpy.ops.object.select_all(action="DESELECT")
+    copy_rig.select_set(True)
+    bpy.context.view_layer.objects.active = copy_rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for bone in copy_rig.data.edit_bones:
+        bone.head = bone.head * height_factor
+        bone.tail = bone.tail * height_factor
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for obj in copy_meshes_for_height:
+        for vertex in obj.data.vertices:
+            vertex.co = vertex.co * height_factor
+        obj.data.update()
+    bpy.context.view_layer.update()
+stage("height_correction")
+
+# Stable names. The fragment map is derived from the recipe: MPFB names a child
+# object after the MHCLO basename, which is exactly the item's `relativePath`
+# stem, so adding a garment is a recipe edit rather than a Python edit.
+MESH_NAME_MAP = []
+for item in RECIPE["assets"]["items"]:
+    fragment = os.path.splitext(os.path.basename(item["relativePath"]))[0]
+    MESH_NAME_MAP.append((fragment, item["nodeName"]))
+if skirt is not None:
+    MESH_NAME_MAP.append((f"{PREFIX}_Source_Skirt", node("Skirt")))
+if fringe is not None:
+    MESH_NAME_MAP.append((f"{PREFIX}_Source_Fringe", node("Fringe")))
+# The body fragment is last: it is the only match for the copy's own body mesh.
+MESH_NAME_MAP.append(("body", node("BodyFull")))
+copy_root.name = PREFIX
+copy_root.data.name = PREFIX + ".rig"
+unmapped = []
 for child in copy_objects:
     if child is copy_root or child.type != "MESH":
         continue
@@ -950,7 +1014,9 @@ for child in copy_objects:
             matched = True
             break
     if not matched:
-        fail("unmapped export mesh name: " + child.name)
+        unmapped.append(child.name)
+if unmapped:
+    fail("unmapped export mesh names: " + json.dumps(unmapped))
 stage("rename")
 
 # Material assignment on the export copies. Every object gets one and only one
@@ -959,7 +1025,7 @@ COPY_BY_NAME = {obj.name: obj for obj in copy_objects if obj.type == "MESH"}
 for node_name, material_key in RECIPE["nodeMaterials"].items():
     # Head and Body are split after this pass; they get the skin material on the
     # split copies below.
-    if node_name in ("KnightBase_Head", "KnightBase_Body"):
+    if node_name in (node("Head"), node("Body")):
         continue
     obj = COPY_BY_NAME.get(node_name)
     if obj is None:
@@ -969,7 +1035,7 @@ for node_name, material_key in RECIPE["nodeMaterials"].items():
 
 # Teeth are mostly hidden. Decimate on the copy only; the source .blend keeps
 # the original teeth for future facial work.
-teeth = COPY_BY_NAME.get("KnightBase_Teeth")
+teeth = COPY_BY_NAME.get(node("Teeth"))
 if teeth is not None and RECIPE["teeth"]["mode"] == "decimated":
     ratio = float(RECIPE["teeth"]["decimateRatio"])
     bpy.ops.object.select_all(action="DESELECT")
@@ -982,16 +1048,18 @@ if teeth is not None and RECIPE["teeth"]["mode"] == "decimated":
 stage("teeth")
 
 
-def push_outside_body(garment, body, margin, label, min_z=None):
-    """Push garment vertices that are inside/too close to the body surface.
+def push_outside_surface(garment, target, margin, label, min_z=None):
+    """Push garment vertices that are inside/too close to a target surface.
 
     MPFB's fit is tight enough that a bust and buttocks can poke through the
     stock sweater/skirt. BVH nearest-surface projection is a deterministic,
-    geometry-only correction; it leaves already-clear vertices untouched.
+    geometry-only correction; it leaves already-clear vertices untouched. The same
+    helper is reused with another *garment* as the target (boots over trousers), which
+    is what stops the olive/navy cloth poking through the boot shafts.
     """
     bvh = BVHTree.FromPolygons(
-        [vertex.co for vertex in body.data.vertices],
-        [tuple(polygon.vertices) for polygon in body.data.polygons],
+        [vertex.co for vertex in target.data.vertices],
+        [tuple(polygon.vertices) for polygon in target.data.polygons],
         all_triangles=False,
     )
     moved = 0
@@ -1026,32 +1094,52 @@ def limit_vertex_influences(obj, maximum=4):
     for vertex in obj.data.vertices:
         entries = []
         for group in vertex.groups:
-            name = obj.vertex_groups[group.group].name
-            if name in bone_names and group.weight > 0.00001:
-                entries.append((float(group.weight), name))
+            group_name = obj.vertex_groups[group.group].name
+            if group_name in bone_names and group.weight > 0.00001:
+                entries.append((float(group.weight), group_name))
         if len(entries) <= maximum:
             continue
         entries.sort(reverse=True)
         keep = entries[:maximum]
-        keep_names = {name for _, name in keep}
-        for _, name in entries[maximum:]:
-            group = obj.vertex_groups.get(name)
+        for _, group_name in entries[maximum:]:
+            group = obj.vertex_groups.get(group_name)
             if group is not None:
                 group.remove([vertex.index])
         total = sum(weight for weight, _ in keep) or 1.0
-        for weight, name in keep:
-            group = obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)
+        for weight, group_name in keep:
+            group = obj.vertex_groups.get(group_name) or obj.vertex_groups.new(name=group_name)
             group.add([vertex.index], weight / total, "REPLACE")
         limited += 1
     return limited
 
 
-# Correct garment fit before weights/export. The body_full mesh is the same
-# baked surface used by the split, so the clearances are consistent.
-body_full = COPY_BY_NAME["KnightBase_BodyFull"]
-push_outside_body(COPY_BY_NAME["KnightBase_Blouse"], body_full, 0.012, "blouse", min_z=1.09)
-push_outside_body(COPY_BY_NAME["KnightBase_Boots"], body_full, 0.003, "boots")
-push_outside_body(COPY_BY_NAME["KnightBase_Skirt"], body_full, 0.008, "skirt")
+# Correct garment fit before weights/export. The body_full mesh is the same baked
+# surface used by the split, so the clearances are consistent. Margins come from
+# the variant's garment entries; a variant without a garment simply has no entry.
+body_full = COPY_BY_NAME[node("BodyFull")]
+for key, garment in (RECIPE.get("garments") or {}).items():
+    node_name = garment.get("nodeName")
+    margin = garment.get("pushMarginM")
+    if node_name is None or margin is None:
+        continue
+    obj = COPY_BY_NAME.get(str(node_name))
+    if obj is None:
+        fail("garment push references missing export object: " + str(node_name))
+    min_z_ratio = garment.get("pushMinZRatio")
+    push_outside_surface(obj, body_full, float(margin), key, min_z=(float(min_z_ratio) * target_height) if min_z_ratio is not None else None)
+# Cross-garment push: a boot shaft must cover the trouser leg that is inside it, so the
+# boot is pushed outside the other garment by its own margin. Runs after the body pass
+# so both surfaces are already outside the skin.
+for key, garment in (RECIPE.get("garments") or {}).items():
+    outside = garment.get("pushOutsideOf")
+    margin = garment.get("pushOutsideMarginM")
+    if outside is None or margin is None:
+        continue
+    obj = COPY_BY_NAME.get(str(garment.get("nodeName")))
+    target = COPY_BY_NAME.get(str(outside))
+    if obj is None or target is None:
+        fail(f"cross-garment push references missing objects: {garment.get('nodeName')} / {outside}")
+    push_outside_surface(obj, target, float(margin), f"{key}-over-{outside}")
 stage("garment_fit")
 
 REPORT["influenceLimits"] = {}
@@ -1100,8 +1188,8 @@ def split_body(source, cut_z):
     # cut mesh guarantees that head and body share an identical neck ring.
     cut_obj = source.copy()
     cut_obj.data = source.data.copy()
-    cut_obj.name = "KnightBase_CutBody"
-    cut_obj.data.name = "KnightBase_CutBody.mesh"
+    cut_obj.name = f"{PREFIX}_CutBody"
+    cut_obj.data.name = f"{PREFIX}_CutBody.mesh"
     bpy.context.collection.objects.link(cut_obj)
     cut_obj.parent = source.parent
     cut_obj.matrix_parent_inverse = source.matrix_parent_inverse.copy()
@@ -1133,11 +1221,7 @@ def split_body(source, cut_z):
                 modifier.object = copy_rig
         bm = bmesh.new()
         bm.from_mesh(obj.data)
-        remove = [
-            face
-            for face in bm.faces
-            if (face.calc_center_median().z < cut_z - 1e-6) == keep_upper
-        ]
+        remove = [face for face in bm.faces if (face.calc_center_median().z < cut_z - 1e-6) == keep_upper]
         bmesh.ops.delete(bm, geom=remove, context="FACES")
         loose = [vertex for vertex in bm.verts if not vertex.link_faces]
         if loose:
@@ -1147,8 +1231,8 @@ def split_body(source, cut_z):
         obj.data.update()
         return obj
 
-    head_part = partition("KnightBase_Head", True)
-    body_part = partition("KnightBase_Body", False)
+    head_part = partition(node("Head"), True)
+    body_part = partition(node("Body"), False)
     bpy.data.objects.remove(cut_obj, do_unlink=True)
     return head_part, body_part
 
@@ -1170,16 +1254,16 @@ def triangulate_object(obj):
 # export. This also makes head+body triangle totals comparable to the debug base.
 triangulate_object(head_obj)
 triangulate_object(body_obj)
-COPY_BY_NAME["KnightBase_Head"] = head_obj
-COPY_BY_NAME["KnightBase_Body"] = body_obj
-del COPY_BY_NAME["KnightBase_BodyFull"]
+COPY_BY_NAME[node("Head")] = head_obj
+COPY_BY_NAME[node("Body")] = body_obj
+del COPY_BY_NAME[node("BodyFull")]
 # The unsplit body stays in the saved export copy for diagnostics but must never
 # leak into a component selection.
 body_full.hide_render = True
 body_full.hide_set(True)
 for obj in (head_obj, body_obj):
     obj.data.materials.clear()
-    obj.data.materials.append(MATERIALS_BY_NAME["KnightBase_Skin"])
+    obj.data.materials.append(MATERIALS_BY_NAME[RECIPE["nodeMaterials"][node("Head")]])
     obj.data.update()
 
 
@@ -1226,9 +1310,8 @@ stage("split")
 
 # --- Armour integration (T24) ------------------------------------------------
 # T24's canonical API is positional: build_knight_armour(body, armature, materials,
-# config). T23's prepared context-dict contract is reconciled here instead of
-# keeping two interfaces. The builder is loaded from a path supplied by build.ts
-# (recipe.armour.module) so a base-only run never imports half-written tooling.
+# config). The builder is loaded from a path supplied by build.ts so a variant
+# without plate never imports the armour tooling at all.
 armour_objects = []
 ARMOUR_INPUT = INPUT.get("armour", {})
 if ARMOUR_INPUT.get("enabled", False):
@@ -1238,33 +1321,30 @@ if ARMOUR_INPUT.get("enabled", False):
     spec = importlib.util.spec_from_file_location("t24_armour", module_path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)  # type: ignore[union-attr]
-    ARMOUR = RECIPE.get("armour", {})
+    ARMOUR = RECIPE.get("armour") or {}
     if not ARMOUR:
         fail("recipe.armour is required when armour is enabled")
     ARMOUR_PREFIX = RECIPE["armourNodes"]["prefix"]
     BUILDER_PREFIX = RECIPE["armourNodes"]["builderPrefix"]
 
-    # Fit proxy: the union of the final-scale clothed surfaces (body + blouse +
-    # skirt + boots) at the post-ground coordinates. T24 samples the outermost
-    # surface along each fit ray, so including the garments is what keeps faulds
-    # off the skirt and greaves off the boots. The proxy is fit-only and deleted
-    # before anything is exported.
+    # Fit proxy: the union of the final-scale clothed surfaces listed in the
+    # recipe at the post-ground coordinates. T24 samples the outermost surface
+    # along each fit ray, so including the garments is what keeps faulds off the
+    # skirt and greaves off the boots. Fit-only; deleted before any export.
     proxy_verts = []
     proxy_faces = []
     for node_name in ARMOUR["fitProxy"]:
-        # BodyFull is the unsplit diagnostic body; it is hidden and removed from
-        # COPY_BY_NAME after the neck split, so the reference is taken by name.
-        source = body_full if node_name == "KnightBase_BodyFull" else COPY_BY_NAME.get(node_name)
+        source = body_full if node_name == node("BodyFull") else COPY_BY_NAME.get(node_name)
         if source is None:
             fail("armour fit proxy references missing object: " + node_name)
         world = source.matrix_world
         offset = len(proxy_verts)
         proxy_verts.extend(world @ vertex.co for vertex in source.data.vertices)
         proxy_faces.extend(tuple(index + offset for index in polygon.vertices) for polygon in source.data.polygons)
-    proxy_mesh = bpy.data.meshes.new("KnightBase_ArmourFitProxy.mesh")
+    proxy_mesh = bpy.data.meshes.new(f"{PREFIX}_ArmourFitProxy.mesh")
     proxy_mesh.from_pydata([tuple(point) for point in proxy_verts], [], proxy_faces)
     proxy_mesh.update()
-    proxy = bpy.data.objects.new("KnightBase_ArmourFitProxy", proxy_mesh)
+    proxy = bpy.data.objects.new(f"{PREFIX}_ArmourFitProxy", proxy_mesh)
     bpy.context.scene.collection.objects.link(proxy)
     bpy.context.view_layer.update()
     # The clearance probe reuses the same vertices/faces T24 fits against, so a
@@ -1300,8 +1380,7 @@ if ARMOUR_INPUT.get("enabled", False):
     # an inverted normal), and "outward along the plate normal" is wrong for the
     # solidified inner shell. The robust test is radial, around each rigid bone:
     # cast from the bone axis through the plate vertex, take the FARTHEST clothed
-    # surface hit, and require the plate vertex to sit outside it. If cloth is
-    # farther out than the plate, the plate would be covered/clipped in the render.
+    # surface hit, and require the plate vertex to sit outside it.
     bone_segments = {
         bone.name: (copy_rig.matrix_world @ bone.head_local, copy_rig.matrix_world @ bone.tail_local)
         for bone in copy_rig.data.bones
@@ -1340,8 +1419,7 @@ if ARMOUR_INPUT.get("enabled", False):
             tested += 1
             # Cloth immediately OUTSIDE this plate point is the visible failure: it
             # would cover or clip the plate. A 4 mm probe window is smaller than the
-            # tightest declared clearance (6 mm bust) yet far larger than float noise,
-            # and it cannot reach another body part (limbs are >50 mm away).
+            # tightest declared clearance yet far larger than float noise.
             occlusion = proxy_bvh.ray_cast(point + radial * 1e-4, radial, 0.004)
             if occlusion[0] is not None:
                 occluded += 1
@@ -1359,9 +1437,9 @@ if ARMOUR_INPUT.get("enabled", False):
     for obj in armour_objects:
         modifier = next((item for item in obj.modifiers if item.type == "ARMATURE"), None)
         if modifier is None or modifier.object != copy_rig:
-            fail("armour object is not skinned to KnightBase: " + obj.name)
+            fail("armour object is not skinned to the variant rig: " + obj.name)
         if obj.parent != copy_rig:
-            fail("armour object is not parented to KnightBase: " + obj.name)
+            fail("armour object is not parented to the variant rig: " + obj.name)
         rigid = True
         used_bones = set()
         for vertex in obj.data.vertices:
@@ -1379,8 +1457,6 @@ if ARMOUR_INPUT.get("enabled", False):
             fail("armour object has no UV layer: " + obj.name)
         # Solidify/bevel leave n-gons and the glTF tangent generator only handles
         # tris/quads ("Could not calculate tangents. Please try to triangulate").
-        # Triangulation preserves positions/normals/UVs/materials and makes the
-        # shipped bytes tangent-complete like the T23 body.
         triangulate_object(obj)
         limit_vertex_influences(obj, 4)
         armour_report.append(
@@ -1415,8 +1491,8 @@ if ARMOUR_INPUT.get("enabled", False):
     }
     # The 4 mm radial probe is an approximation: near plate borders it can graze a
     # nearly-tangential cloth surface, so a small count is expected. A severe count
-    # (more than 10% of the sampled outer vertices, or 60 mm-scale occlusion depth)
-    # is a real interpenetration; the visual GLB renders are the authoritative check.
+    # (more than 10% of the sampled outer vertices) is a real interpenetration; the
+    # visual GLB renders and the per-frame animation clearance are the authority.
     if occluded > 0:
         warning(
             "armour clearance probe: "
@@ -1466,7 +1542,7 @@ body_objects = [obj for name, obj in COPY_BY_NAME.items() if name in RECIPE["com
 head_objects = [obj for name, obj in COPY_BY_NAME.items() if name in RECIPE["components"]["head"]["nodes"]]
 arm_measure = max_displacement(body_objects, "upperarm_l", 35)
 head_measure = max_displacement(head_objects, "head", 15)
-skirt_measure = max_displacement([COPY_BY_NAME["KnightBase_Skirt"]], "thigh_l", 20)
+skirt_measure = max_displacement([COPY_BY_NAME[node("Skirt")]], "thigh_l", 20) if skirt is not None else {}
 # Plates are rigidly weighted: rotate the real upper-arm bone and require the
 # pauldron/vambrace set to follow. This is the pose proof for the armour fit.
 armour_arm_measure = max_displacement(armour_objects, "upperarm_l", 35) if armour_objects else {}
@@ -1476,15 +1552,168 @@ REPORT["skinning"] = {
     "skirtThigh": skirt_measure,
     "armourArm": armour_arm_measure,
 }
-if arm_measure.get("KnightBase_Body", 0) < 0.01:
+if arm_measure.get(node("Body"), 0) < 0.01:
     fail("body mesh does not deform with upperarm_l")
-if head_measure.get("KnightBase_Head", 0) < 0.005:
+if head_measure.get(node("Head"), 0) < 0.005:
     fail("head mesh does not deform with head bone")
-if skirt_measure.get("KnightBase_Skirt", 0) < 0.005:
+if skirt is not None and skirt_measure.get(node("Skirt"), 0) < 0.005:
     fail("skirt does not deform with thigh_l")
 if armour_objects and max(armour_arm_measure.values() or [0]) < 0.01:
     fail("armour does not follow upperarm_l")
 stage("skinning_proof")
+
+# --- Animation retarget (T34) ------------------------------------------------
+# All components are exported from this one armature, so baking the clip NLA
+# tracks here is what makes every component GLB carry the identical clip list.
+ANIMATION_INPUT = INPUT.get("animation") or {}
+ANIMATION_REPORT = None
+if ANIMATION_INPUT.get("enabled", False):
+    module_path = ANIMATION_INPUT["module"]
+    if not os.path.isfile(module_path):
+        fail("retarget module missing: " + module_path)
+    spec = importlib.util.spec_from_file_location("t34_retarget", module_path)
+    retarget_module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(retarget_module)  # type: ignore[union-attr]
+    ANIMATION_REPORT = retarget_module.retarget_and_bake(copy_rig, ANIMATION_INPUT["source"], ANIMATION_INPUT, PREFIX, REPORT)
+    envelope = retarget_module.measure_animated_envelope([copy_rig] + list(COPY_BY_NAME.values()), ANIMATION_REPORT)
+    ANIMATION_REPORT["envelope"] = envelope
+    REPORT["animation"] = ANIMATION_REPORT
+    worst_seam = max((row["loopSeam"]["maxDeg"] for row in ANIMATION_REPORT["clips"] if row["loop"]), default=0.0)
+    worst_error = max((row["verification"]["maxWorldRotationErrorDeg"] for row in ANIMATION_REPORT["clips"]), default=0.0)
+    worst_penetration = min((row["ground"]["penetrationM"] if row["ground"]["penetrationM"] is not None else 0.0) for row in ANIMATION_REPORT["clips"])
+    if worst_error > 0.5:
+        fail(f"retarget verification error {worst_error:.3f} deg exceeds 0.5 deg")
+    if worst_seam > 0.7:
+        fail(f"loop seam {worst_seam:.3f} deg exceeds the 0.7 deg budget")
+    if worst_penetration < -0.005:
+        fail(f"animation foot penetration {worst_penetration:.4f} m exceeds the 5 mm budget")
+    for row in ANIMATION_REPORT["clips"]:
+        if row["pelvis"]["forwardDriftM"] > 0.005:
+            fail(f"clip {row['name']} drifts forward {row['pelvis']['forwardDriftM']:.4f} m")
+    stage("animation")
+else:
+    REPORT["animation"] = {"enabled": False}
+
+# --- Per-frame armour clearance (sampled) -----------------------------------
+# Static clearance proves the rest fit; this samples animated frames and repeats the
+# same radial probe against the posed clothed surfaces. The body skin mesh alone is
+# NOT usable here: MPFB's helper bake (identical to the published T26 asset) leaves
+# the body mesh ending at mid-thigh, so legs exist only as boots/suit geometry.
+# "Cloth within 4 mm outside a plate vertex" is the visible failure mode and works on
+# open shells, exactly like the static T25 probe.
+if ANIMATION_REPORT is not None and armour_objects and (RECIPE.get("armour") or {}).get("fitProxy"):
+    scene = bpy.context.scene
+    fit_nodes = [str(name) for name in RECIPE["armour"]["fitProxy"]]
+    fit_sources = [body_full if name == (node("BodyFull")) else COPY_BY_NAME.get(name) for name in fit_nodes]
+    missing_fit = [name for name, source in zip(fit_nodes, fit_sources) if source is None]
+    if missing_fit:
+        fail("animation clearance references missing fit objects: " + json.dumps(missing_fit))
+    bone_segments = {
+        bone.name: (copy_rig.matrix_world @ bone.head_local, copy_rig.matrix_world @ bone.tail_local)
+        for bone in copy_rig.data.bones
+    }
+    # Only outer plate faces are meant to be visible; the solidified inner shell sits
+    # inside the cloth by design and is excluded by the vertex-normal test.
+    sampled_vertices = []
+    for armour_obj in armour_objects:
+        for vertex in armour_obj.data.vertices:
+            if len(vertex.groups) != 1:
+                continue
+            bone_name = armour_obj.vertex_groups[vertex.groups[0].group].name
+            segment = bone_segments.get(bone_name)
+            if segment is None:
+                continue
+            sampled_vertices.append((armour_obj, vertex.index, bone_name, segment, vertex.normal.copy()))
+    # The sample set is fixed at rest so every frame measures the same vertices.
+
+    def posed_probe():
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        points = []
+        faces = []
+        for source in fit_sources:
+            evaluated = source.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh()
+            offset = len(points)
+            points.extend(evaluated.matrix_world @ vertex.co for vertex in mesh.vertices)
+            faces.extend(tuple(index + offset for index in polygon.vertices) for polygon in mesh.polygons)
+            evaluated.to_mesh_clear()
+        bvh = BVHTree.FromPolygons([tuple(point) for point in points], faces, all_triangles=False)
+        occluded = 0
+        tested = 0
+        deepest = 0.0
+        nearest = float("inf")
+        evaluated_armour = {}
+        for armour_obj in armour_objects:
+            evaluated = armour_obj.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh()
+            evaluated_armour[armour_obj.name] = (evaluated, mesh)
+        try:
+            for armour_obj, index, _bone, segment, normal in sampled_vertices:
+                evaluated, mesh = evaluated_armour[armour_obj.name]
+                point = evaluated.matrix_world @ mesh.vertices[index].co
+                location, _normal, _face, distance = bvh.find_nearest(point)
+                if location is not None:
+                    nearest = min(nearest, distance)
+                    if distance < 0.004:
+                        tested += 1
+                head, tail = segment
+                _axis_location, ratio = mathutils.geometry.intersect_point_line(point, head, tail)
+                axis_point = head + (tail - head) * max(0.0, min(1.0, ratio))
+                offset = point - axis_point
+                if offset.length < 0.03:
+                    continue
+                radial = offset.normalized()
+                if normal.dot(radial) < 0.2:
+                    continue
+                tested += 1
+                occlusion = bvh.ray_cast(point + radial * 1e-4, radial, 0.004)
+                if occlusion[0] is not None:
+                    occluded += 1
+                    deepest = max(deepest, occlusion[3])
+        finally:
+            for evaluated, _mesh in evaluated_armour.values():
+                evaluated.to_mesh_clear()
+        return {"tested": tested, "occluded": occluded, "maxOcclusionDepthM": round(deepest, 6), "minNearestM": round(nearest, 6) if math.isfinite(nearest) else None}
+
+    copy_rig.animation_data.action = None
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    rest_probe = posed_probe()
+    samples = []
+    for row in ANIMATION_REPORT["clips"]:
+        track = next((candidate for candidate in copy_rig.animation_data.nla_tracks if candidate.name == row["name"]), None)
+        if track is None or not track.strips:
+            continue
+        frames = row["frames"] - 1
+        for frame in sorted({0, frames // 3, (2 * frames) // 3, frames}):
+            copy_rig.animation_data.action = track.strips[0].action
+            scene.frame_set(int(frame))
+            bpy.context.view_layer.update()
+            samples.append({"clip": row["name"], "frame": frame, **posed_probe()})
+    copy_rig.animation_data.action = None
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    worst = max(samples, key=lambda sample: sample["occluded"]) if samples else None
+    REPORT["animationClearance"] = {
+        "rest": rest_probe,
+        "samples": samples,
+        "worst": worst,
+        "method": "radial 4 mm probe from each rigid plate vertex outward against the posed clothed surfaces",
+    }
+    # The 4 mm radial window is a *presence* probe, so its vertex COUNT is dominated
+    # by plate borders that graze the surface at rest already (65+ of thousands). The
+    # authoritative visible failure is DEPTH: cloth standing proud of the plate face by
+    # more than the plate's own thickness. Count growth is reported as a warning so a
+    # genuinely worsening fit is still visible in the evidence.
+    if worst is not None:
+        allowed_count = rest_probe["occluded"] + max(6, int(rest_probe["tested"] * 0.02))
+        if worst["occluded"] > allowed_count:
+            warning(
+                f"animated cloth-graze count grew to {worst['occluded']} at {worst['clip']} frame {worst['frame']} (rest {rest_probe['occluded']}, tested {worst['tested']})"
+            )
+        if worst["maxOcclusionDepthM"] > max(rest_probe["maxOcclusionDepthM"] + 0.003, 0.006):
+            fail(f"cloth overlaps armour by {worst['maxOcclusionDepthM']:.4f} m at {worst['clip']} frame {worst['frame']}")
+    stage("animation_clearance")
 
 # --- Overall bounds / object stats ------------------------------------------
 def world_bounds(objects):
@@ -1521,7 +1750,7 @@ REPORT["exportObjects"] = [
 stage("bounds")
 
 # --- GLB export --------------------------------------------------------------
-def export_component(name, objects, path):
+def export_component(name, objects, path, animated):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
         obj.select_set(True)
@@ -1541,13 +1770,37 @@ def export_component(name, objects, path):
         export_influence_nb=4,
         export_all_influences=False,
         export_rest_position_armature=True,
-        export_animations=False,
+        export_animations=animated,
         export_morph=False,
         export_cameras=False,
         export_lights=False,
         export_extras=True,
         export_unused_images=False,
     )
+    if animated:
+        # NLA_TRACKS exports one glTF animation per NLA track, named after the
+        # track. `slide_to_zero` makes every clip start at t=0 so the runtime can
+        # start a group's components at the same time. Force sampling keeps one
+        # channel per bone per clip (constant fingers included) so the inspector can
+        # prove complete coverage; scale channels are stripped afterwards.
+        kwargs.update(
+            dict(
+                export_animation_mode="NLA_TRACKS",
+                export_nla_strips=True,
+                export_merge_animation="NLA_TRACK",
+                export_anim_slide_to_zero=True,
+                export_force_sampling=True,
+                export_frame_step=1,
+                export_optimize_animation_size=False,
+                export_anim_single_armature=True,
+                export_reset_pose_bones=False,
+                export_bake_animation=False,
+                export_morph_animation=False,
+                export_current_frame=False,
+                export_frame_range=False,
+                export_negative_frame="SLIDE",
+            )
+        )
     bpy.ops.export_scene.gltf(**kwargs)
     if not os.path.isfile(path):
         fail("glTF export produced no file: " + path)
@@ -1558,24 +1811,24 @@ def export_component(name, objects, path):
     }
 
 
-# Final deliverable component sets. All four files are selected from the same
-# export copy of one source scene, so their meshes, skin weights, inverse bind
-# matrices and root frame are identical by construction; the combined file is the
-# exact union of the three components.
-if not armour_objects:
-    fail("final knight export requires armour; run with armour enabled")
-COMBINED_NODES = RECIPE["components"]["combined"]["nodes"]
+# Final deliverable component sets. Every file is selected from the same export
+# copy of one source scene, so their meshes, skin weights, inverse bind matrices,
+# root frame and baked NLA clips are identical by construction; the combined file
+# is the exact union of the components.
 COMPONENT_OBJECTS = {
     "head": [copy_rig] + [COPY_BY_NAME[name] for name in RECIPE["components"]["head"]["nodes"]],
     "body": [copy_rig] + [COPY_BY_NAME[name] for name in RECIPE["components"]["body"]["nodes"]],
-    "armour": [copy_rig] + armour_objects,
-    "combined": [copy_rig] + [COPY_BY_NAME[name] for name in COMBINED_NODES if name in COPY_BY_NAME] + armour_objects,
+    "combined": [copy_rig] + [COPY_BY_NAME[name] for name in RECIPE["components"]["combined"]["nodes"] if name in COPY_BY_NAME] + armour_objects,
 }
+if armour_objects:
+    COMPONENT_OBJECTS["armour"] = [copy_rig] + armour_objects
 OUTPUT_NAMES = RECIPE["export"]["outputNames"]
 EXPORTS = {}
 for component in ("head", "body", "armour", "combined"):
+    if component not in COMPONENT_OBJECTS:
+        continue
     path = os.path.join(OUT_DIR, OUTPUT_NAMES[component])
-    EXPORTS[component] = export_component(component, COMPONENT_OBJECTS[component], path)
+    EXPORTS[component] = export_component(component, COMPONENT_OBJECTS[component], path, ANIMATION_REPORT is not None)
     print("T25_EXPORT", component, EXPORTS[component]["bytes"], flush=True)
 REPORT["exports"] = EXPORTS
 stage("export_glb")

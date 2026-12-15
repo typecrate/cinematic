@@ -1,7 +1,7 @@
 {
-    "schema": "typecrate.character-authoring.recipe/v1",
-    "recipeId": "scarlet-knight-open-base-v2",
-    "displayName": "Scarlet Knight \u2014 open-base cinematic female knight (base + plate)",
+    "schema": "typecrate.character-authoring.recipe/v2",
+    "recipeId": "open-base-people-v2",
+    "displayName": "Open-base cinematic people \u2014 Scarlet Knight, Forest Ranger, Harbour Warden",
     "status": "complete asset set: MPFB open base plus T24 fitted plate, exported as combined + head/body/armour GLBs. Photographic realism is not certified: the stock MakeHuman face/body, flat skin and card hair remain game-cinematic, not scan-level.",
     "notes": [
         "This recipe owns the base character (body, face, hair, blouse, pleated skirt, boots) AND the T25 armour integration.",
@@ -350,7 +350,10 @@
             "slot": "blouse",
             "style": "ivory fisherman-knit blouse with long sleeves under plate",
             "fit": "subdiv_levels=1, interpolated body weights, delete masks baked",
-            "baseColorTint": "#EFE4CF"
+            "baseColorTint": "#EFE4CF",
+            "nodeName": "KnightBase_Blouse",
+            "pushMarginM": 0.012,
+            "pushMinZRatio": 0.6411764705882353
         },
         "skirt": {
             "kind": "generated",
@@ -375,13 +378,17 @@
                 "No stock CC0 skirt matched a knee-length knife-pleat silhouette; the skirt is generated from the same body/armature.",
                 "Weights are copied from the nearest body surface vertices and blended with pelvis/thigh/calf bone weights so the skirt deforms with the legs.",
                 "Waistband top is generated as part of the same mesh so a future gorget/collar can cover the join."
-            ]
+            ],
+            "material": "navy-skirt",
+            "pushMarginM": 0.008
         },
         "boots": {
             "kind": "stock-mhclo",
             "slot": "boots",
             "style": "dark tall leather boots, no stiletto or logo",
-            "material": "black-leather"
+            "material": "black-leather",
+            "nodeName": "KnightBase_Boots",
+            "pushMarginM": 0.003
         }
     },
     "hair": {
@@ -401,7 +408,8 @@
                 "The CC0 long01 hair has a clean long silhouette but no bangs.",
                 "Fringe cards are generated only when enabled and are rendered for visual review. If the render is worse than the clean long hair, set fringe.enabled=false rather than shipping a poor fringe.",
                 "Fringe cards use the same tinted hair material with a generated strand alpha texture."
-            ]
+            ],
+            "material": "fringe"
         }
     },
     "teeth": {
@@ -798,12 +806,48 @@
             "One complete open-base adult female knight asset set from one source scene and one 53-joint armature: combined + head + body + armour GLBs whose union is exact.",
             "Ivory knit blouse, navy pleated skirt, dark leather boots and burgundy long hair from the T23 base; fitted satin-brushed steel plate (ambientCG Metal009) with dark rim, rivets and leather side straps from T24.",
             "Structurally verified GLBs: tangents, UVs, <=4 normalized influences, embedded textures, no cameras/lights/helpers/nude parts, identical inverse bind matrices and identity root across all four files.",
-            "Armour was fitted against a merged clothed-surface proxy at final height, so faulds/tassets clear the skirt and greaves clear the boots; the proxy is not exported."
+            "Armour was fitted against a merged clothed-surface proxy at final height, so faulds/tassets clear the skirt and greaves clear the boots; the proxy is not exported.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components."
         ],
         "notClaimed": [
             "Photorealism. The output is cinematic game quality, not scan-level: stock MakeHuman face, flat skin (no pore normal map), card-based hair shell, painted brows and approximated tucked blouse.",
             "Simulated cloth, strand hair, facial morphs, animation/retargeting, LOD, KTX2 or a production environment/IBL.",
-            "Measured renderer metrics for external GLBs: the dashboard reports readiness but not vertex/triangle counts for external assets yet."
+            "Measured renderer metrics for external GLBs: the dashboard reports readiness but not vertex/triangle counts for external assets yet.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
+            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
+            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes."
         ],
         "knownRisks": [
             "AlphaMode BLEND on hair/lashes can sort poorly in some real-time renderers.",
@@ -910,5 +954,1586 @@
             "Sabatons stay disabled: T23 boots own the foot and T24 declares them unimplemented.",
             "The fit proxy is the union of the four listed final-scale surfaces plus the shared armature, never a hidden extra export."
         ]
-    }
+    },
+    "prefix": "KnightBase",
+    "roster": {
+        "variants": [
+            "scarlet-knight",
+            "forest-ranger",
+            "harbour-warden"
+        ],
+        "defaultVariant": "scarlet-knight",
+        "publishedVariant": "scarlet-knight"
+    },
+    "animation": {
+        "source": {
+            "artifact": "ual1-standard",
+            "clipFps": 30,
+            "license": "CC0-1.0",
+            "officialSource": "https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender",
+            "mirrorUrl": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+            "notes": [
+                "Hand-keyed Universal Animation Library 1 Standard clips (not mocap); no photorealism claim.",
+                "Source is a 65-joint UE-style T-pose rig at 30 fps; target is MPFB's 53-joint A-pose game_engine rig.",
+                "Retarget applies the world-space rotation delta from the source rest pose to the target rest pose, so the A/T bind-pose difference is not baked in."
+            ]
+        },
+        "mapping": {
+            "caseInsensitive": true,
+            "rootBone": "Root",
+            "pelvisBone": "pelvis",
+            "copyTranslation": [
+                "pelvis"
+            ],
+            "ignoreSourcePatterns": [
+                "*_04_leaf_*",
+                "ball_leaf_*"
+            ],
+            "notes": [
+                "53 target joints map 1:1 to 53 source joints case-insensitively (the only case difference is Head/head).",
+                "12 source leaf bones (10 finger *_04_leaf_*, ball_leaf_l/r) are ignored: they only orient terminal tips and have no skinned counterpart.",
+                "The object/root bone stays unanimated so the assembly keeps an identity root with no forward drift."
+            ]
+        },
+        "clips": [
+            {
+                "name": "idle",
+                "source": "Idle_Loop",
+                "durationS": 2.5,
+                "loop": true
+            },
+            {
+                "name": "walk",
+                "source": "Walk_Loop",
+                "durationS": 1.333333,
+                "loop": true
+            },
+            {
+                "name": "run",
+                "source": "Jog_Fwd_Loop",
+                "durationS": 0.933333,
+                "loop": true
+            },
+            {
+                "name": "sword_idle",
+                "source": "Sword_Idle",
+                "durationS": 1.666667,
+                "loop": true
+            },
+            {
+                "name": "formal_walk",
+                "source": "Walk_Formal_Loop",
+                "durationS": 1.333333,
+                "loop": true
+            }
+        ]
+    },
+    "texturePipeline": {
+        "skinDiffuse": {
+            "mode": "source",
+            "source": "skinDiffuse"
+        },
+        "skinOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.58
+        },
+        "knitDiffuse": {
+            "mode": "tint",
+            "source": "knitDiffuse",
+            "size": 1024,
+            "tint": "#EFE4CF",
+            "fillBackground": true
+        },
+        "knitNormal": {
+            "mode": "nonColor",
+            "source": "knitNormal",
+            "size": 1024
+        },
+        "knitOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.88
+        },
+        "terlenkaDiffuse": {
+            "mode": "tint",
+            "source": "terlenkaDiffuse",
+            "size": 1024,
+            "tint": "#26304F"
+        },
+        "terlenkaNormal": {
+            "mode": "nonColor",
+            "source": "terlenkaNormal",
+            "size": 1024
+        },
+        "terlenkaArm": {
+            "mode": "nonColor",
+            "source": "terlenkaArm",
+            "size": 1024
+        },
+        "leatherColor": {
+            "mode": "source",
+            "source": "leatherColor"
+        },
+        "leatherNormal": {
+            "mode": "source",
+            "source": "leatherNormal",
+            "colorspace": "Non-Color"
+        },
+        "leatherOrm": {
+            "mode": "roughnessOrm",
+            "source": "leatherRoughness",
+            "size": 1024
+        },
+        "hairDiffuse": {
+            "mode": "tint",
+            "source": "hairDiffuse",
+            "size": 1024,
+            "tint": "#6E2B3D"
+        },
+        "hairOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.55
+        },
+        "eyeDiffuse": {
+            "mode": "source",
+            "source": "eyeDiffuse"
+        },
+        "eyeOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.25
+        },
+        "browDiffuse": {
+            "mode": "source",
+            "source": "browDiffuse"
+        },
+        "browOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.7
+        },
+        "lashDiffuse": {
+            "mode": "source",
+            "source": "lashDiffuse"
+        },
+        "lashOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.55
+        },
+        "teethDiffuse": {
+            "mode": "tint",
+            "source": "teethDiffuse",
+            "size": 512,
+            "tint": null
+        },
+        "teethOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.2
+        },
+        "fringeDiffuse": {
+            "mode": "generatedFringe",
+            "size": 512,
+            "tint": "#6E2B3D"
+        },
+        "fringeOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.55
+        },
+        "steelColorSource": {
+            "mode": "source",
+            "source": "steelColor"
+        },
+        "steelColor": {
+            "mode": "scaledColor",
+            "from": "steelColorSource",
+            "size": 1024,
+            "factor": 1.0
+        },
+        "steelNormal": {
+            "mode": "nonColor",
+            "source": "steelNormal",
+            "size": 1024
+        },
+        "steelOrm": {
+            "mode": "steelOrm",
+            "size": 1024,
+            "roughnessSource": "steelRoughness",
+            "metalnessSource": "steelMetalness"
+        },
+        "steelDarkColor": {
+            "mode": "scaledColor",
+            "from": "steelColor",
+            "size": 1024,
+            "factor": 0.62
+        },
+        "steelDarkOrm": {
+            "mode": "alias",
+            "from": "steelOrm"
+        },
+        "rivetOrm": {
+            "mode": "constantOrm",
+            "roughness": 0.22
+        }
+    },
+    "variants": [
+        {
+            "id": "scarlet-knight",
+            "prefix": "KnightBase",
+            "displayName": "Scarlet Knight",
+            "published": true,
+            "notes": [
+                "Inherits the complete T26 base (macros, skin, blouse, skirt, boots, plate); T34 adds the four UAL clips."
+            ],
+            "animation": {
+                "clips": [
+                    "idle",
+                    "walk",
+                    "run",
+                    "sword_idle"
+                ]
+            }
+        },
+        {
+            "id": "forest-ranger",
+            "prefix": "Ranger",
+            "displayName": "Forest Ranger",
+            "published": false,
+            "notes": [
+                "Second adult female: different macros (age/muscle/weight/race), freckled CC0 skin, auburn ponytail, olive MakeHuman field suit, brown tall boots and leather bracers.",
+                "No plate armour: the reusable armour module builds only the vambrace/wrist-cuff set in leather."
+            ],
+            "character": {
+                "sex": "female",
+                "ageBand": "adult",
+                "bodyHeightM": 1.66,
+                "maxTotalHeightM": 1.71,
+                "macros": {
+                    "gender": 0.0,
+                    "age": 0.62,
+                    "muscle": 0.4,
+                    "weight": 0.46,
+                    "proportions": 0.46,
+                    "height": 0.52,
+                    "cupsize": 0.36,
+                    "firmness": 0.5,
+                    "race": {
+                        "asian": 0.18,
+                        "caucasian": 0.82,
+                        "african": 0.0
+                    }
+                },
+                "skin": {
+                    "sourcePack": "skins01",
+                    "sourceAsset": "skins01/toigo_light_skin_female_freckles",
+                    "sourceMhmat": "skins/toigo_light_skin_female_freckles/toigo_light_skin_female_freckles.mhmat",
+                    "sourceAuthor": "MargaretToigo",
+                    "sourceLicense": "CC0-1.0",
+                    "sourcePage": "https://www.makehumancommunity.org",
+                    "roughness": 0.6
+                }
+            },
+            "assets": {
+                "items": [
+                    {
+                        "slot": "eyes",
+                        "component": "head",
+                        "nodeName": "Ranger_Eyes",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyes/low-poly/low-poly.mhclo",
+                        "assetType": "eyes",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "teeth",
+                        "component": "head",
+                        "nodeName": "Ranger_Teeth",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+                        "assetType": "teeth",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "eyebrows",
+                        "component": "head",
+                        "nodeName": "Ranger_Brows",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyebrows/eyebrow004/eyebrow004.mhclo",
+                        "assetType": "eyebrows",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "eyelashes",
+                        "component": "head",
+                        "nodeName": "Ranger_Lashes",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyelashes/eyelashes02/eyelashes02.mhclo",
+                        "assetType": "eyelashes",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "hair",
+                        "component": "head",
+                        "nodeName": "Ranger_Hair",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "hair/ponytail01/ponytail01.mhclo",
+                        "assetType": "hair",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "Ponytail mesh, auburn tint: a different silhouette from the knight's long01 hair."
+                        ]
+                    },
+                    {
+                        "slot": "suit",
+                        "component": "body",
+                        "nodeName": "Ranger_Suit",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "clothes/female_casualsuit01/female_casualsuit01.mhclo",
+                        "assetType": "clothes",
+                        "sourceAuthor": "Data Collection AB / MakeHuman",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "female_casualsuit01 (short-sleeve top + capri trousers) tinted olive; the tall boots cover the calf gap.",
+                            "A different garment family from the knight's knit blouse + pleated skirt."
+                        ]
+                    },
+                    {
+                        "slot": "boots",
+                        "component": "body",
+                        "nodeName": "Ranger_Boots",
+                        "sourcePack": "shoes01",
+                        "relativePath": "clothes/grinsegold_female_pirate_boots/grinsegold_female_pirate_boots.mhclo",
+                        "assetType": "clothes",
+                        "sourceAuthor": "grinsegold",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "Flat knee-high field boots (not the knight's heeled heroine boots), brown leather tint.",
+                            "They cover the suit's mid-calf trouser hem, which matters because MPFB's helper bake leaves the skin body without shins."
+                        ]
+                    }
+                ],
+                "textureSources": {
+                    "skinDiffuse": {
+                        "source": "pack",
+                        "pack": "skins01",
+                        "relativePath": "skins/toigo_light_skin_female_freckles/young_lightskinned_female_diffuse_freckles.png",
+                        "license": "CC0-1.0",
+                        "author": "MargaretToigo"
+                    },
+                    "suitDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/female_casualsuit01/female_casualsuit01_diffuse.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "suitNormal": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/female_casualsuit01/female_casualsuit01_normal.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "suitAo": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/female_casualsuit01/female_casualsuit01_ao.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "hairDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "hair/ponytail01/ponytail01_diffuse.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "eyeDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyes/materials/green_eye.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "browDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyebrows/eyebrow004/eyebrow004.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "lashDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyelashes/eyelashes02/eyelashes02.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "teethDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "teeth/teeth_base/teeth.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    }
+                }
+            },
+            "garments": {
+                "suit": {
+                    "kind": "stock-mhclo",
+                    "slot": "suit",
+                    "nodeName": "Ranger_Suit",
+                    "style": "olive short-sleeve top with capri trousers",
+                    "pushMarginM": 0.01,
+                    "pushMinZRatio": 0.52
+                },
+                "boots": {
+                    "kind": "stock-mhclo",
+                    "slot": "boots",
+                    "nodeName": "Ranger_Boots",
+                    "style": "tall brown leather boots",
+                    "pushMarginM": 0.003,
+                    "pushOutsideOf": "Ranger_Suit",
+                    "pushOutsideMarginM": 0.004
+                }
+            },
+            "hair": {
+                "slot": "hair",
+                "style": "auburn ponytail",
+                "baseColorTint": "#7A3B1E",
+                "fringe": {
+                    "enabled": false
+                }
+            },
+            "materials": {
+                "skin": {
+                    "materialName": "Ranger_Skin",
+                    "kind": "pbr",
+                    "baseColorMap": "skinDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "skinOrm",
+                    "roughness": 0.6,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 2048
+                },
+                "suit": {
+                    "materialName": "Ranger_FieldSuit",
+                    "kind": "pbr",
+                    "baseColorMap": "suitDiffuse",
+                    "baseColorTint": "#4A5A38",
+                    "normalMap": "suitNormal",
+                    "ormMap": "suitOrm",
+                    "roughness": 0.82,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "brown-leather": {
+                    "materialName": "Ranger_BrownLeather",
+                    "kind": "pbr",
+                    "baseColorMap": "leatherColor",
+                    "baseColorTint": "#5E3C22",
+                    "normalMap": "leatherNormal",
+                    "ormMap": "leatherOrm",
+                    "roughness": 0.62,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "hair": {
+                    "materialName": "Ranger_HairAuburn",
+                    "kind": "pbr",
+                    "baseColorMap": "hairDiffuse",
+                    "baseColorTint": "#7A3B1E",
+                    "normalMap": null,
+                    "ormMap": "hairOrm",
+                    "roughness": 0.55,
+                    "metallic": 0.0,
+                    "alphaMode": "BLEND",
+                    "textureSize": 1024
+                },
+                "eyes": {
+                    "materialName": "Ranger_Eyes",
+                    "kind": "pbr",
+                    "baseColorMap": "eyeDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "eyeOrm",
+                    "roughness": 0.25,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "eyebrows": {
+                    "materialName": "Ranger_Brows",
+                    "kind": "pbr",
+                    "baseColorMap": "browDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "browOrm",
+                    "roughness": 0.7,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 512
+                },
+                "eyelashes": {
+                    "materialName": "Ranger_Lashes",
+                    "kind": "pbr",
+                    "baseColorMap": "lashDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "lashOrm",
+                    "roughness": 0.55,
+                    "metallic": 0.0,
+                    "alphaMode": "BLEND",
+                    "textureSize": 512
+                },
+                "teeth": {
+                    "materialName": "Ranger_Teeth",
+                    "kind": "pbr",
+                    "baseColorMap": "teethDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "teethOrm",
+                    "roughness": 0.2,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 512
+                },
+                "bracer-leather": {
+                    "materialName": "Ranger_BracerLeather",
+                    "kind": "pbr",
+                    "baseColorMap": "leatherColor",
+                    "baseColorTint": "#4A3122",
+                    "normalMap": "leatherNormal",
+                    "ormMap": "leatherOrm",
+                    "roughness": 0.58,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "bracer-leather-dark": {
+                    "materialName": "Ranger_BracerLeatherDark",
+                    "kind": "pbr",
+                    "baseColorMap": "leatherColor",
+                    "baseColorTint": "#2E1F15",
+                    "normalMap": "leatherNormal",
+                    "ormMap": "leatherOrm",
+                    "roughness": 0.6,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "rivet": {
+                    "materialName": "Ranger_Rivet",
+                    "kind": "pbr",
+                    "baseColorMap": "steelColorSource",
+                    "baseColorTint": "#8A7A5A",
+                    "normalMap": "steelNormal",
+                    "ormMap": "rivetOrm",
+                    "roughness": 0.36,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 256
+                }
+            },
+            "texturePipeline": {
+                "skinDiffuse": {
+                    "mode": "source",
+                    "source": "skinDiffuse"
+                },
+                "skinOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.6
+                },
+                "suitDiffuse": {
+                    "mode": "tint",
+                    "source": "suitDiffuse",
+                    "size": 1024,
+                    "tint": "#4A5A38"
+                },
+                "suitNormal": {
+                    "mode": "nonColor",
+                    "source": "suitNormal",
+                    "size": 1024
+                },
+                "suitOrm": {
+                    "mode": "aoOrm",
+                    "source": "suitAo",
+                    "size": 1024,
+                    "roughness": 0.82
+                },
+                "leatherColor": {
+                    "mode": "tint",
+                    "source": "leatherColor",
+                    "size": 1024,
+                    "tint": "#5E3C22"
+                },
+                "leatherNormal": {
+                    "mode": "source",
+                    "source": "leatherNormal",
+                    "colorspace": "Non-Color"
+                },
+                "leatherOrm": {
+                    "mode": "roughnessOrm",
+                    "source": "leatherRoughness",
+                    "size": 1024
+                },
+                "hairDiffuse": {
+                    "mode": "tint",
+                    "source": "hairDiffuse",
+                    "size": 1024,
+                    "tint": "#7A3B1E"
+                },
+                "hairOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.55
+                },
+                "eyeDiffuse": {
+                    "mode": "source",
+                    "source": "eyeDiffuse"
+                },
+                "eyeOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.25
+                },
+                "browDiffuse": {
+                    "mode": "source",
+                    "source": "browDiffuse"
+                },
+                "browOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.7
+                },
+                "lashDiffuse": {
+                    "mode": "source",
+                    "source": "lashDiffuse"
+                },
+                "lashOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.55
+                },
+                "teethDiffuse": {
+                    "mode": "tint",
+                    "source": "teethDiffuse",
+                    "size": 512,
+                    "tint": null
+                },
+                "teethOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.2
+                },
+                "steelColorSource": {
+                    "mode": "source",
+                    "source": "steelColor"
+                },
+                "steelNormal": {
+                    "mode": "nonColor",
+                    "source": "steelNormal",
+                    "size": 256
+                },
+                "rivetOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.36
+                }
+            },
+            "nodeMaterials": {
+                "Ranger_Head": "Ranger_Skin",
+                "Ranger_Body": "Ranger_Skin",
+                "Ranger_Eyes": "Ranger_Eyes",
+                "Ranger_Brows": "Ranger_Brows",
+                "Ranger_Lashes": "Ranger_Lashes",
+                "Ranger_Teeth": "Ranger_Teeth",
+                "Ranger_Hair": "Ranger_HairAuburn",
+                "Ranger_Suit": "Ranger_FieldSuit",
+                "Ranger_Boots": "Ranger_BrownLeather"
+            },
+            "components": {
+                "combined": {
+                    "description": "final combined ranger actor: head + body + leather bracer component",
+                    "nodes": [
+                        "Ranger_Head",
+                        "Ranger_Eyes",
+                        "Ranger_Brows",
+                        "Ranger_Lashes",
+                        "Ranger_Teeth",
+                        "Ranger_Hair",
+                        "Ranger_Body",
+                        "Ranger_Suit",
+                        "Ranger_Boots",
+                        "Ranger_Armour_VambraceL",
+                        "Ranger_Armour_VambraceR",
+                        "Ranger_Armour_WristCuffL",
+                        "Ranger_Armour_WristCuffR",
+                        "Ranger_Armour_Trim"
+                    ]
+                },
+                "head": {
+                    "description": "neck/head split, eyes, brows, lashes, teeth and ponytail hair",
+                    "nodes": [
+                        "Ranger_Head",
+                        "Ranger_Eyes",
+                        "Ranger_Brows",
+                        "Ranger_Lashes",
+                        "Ranger_Teeth",
+                        "Ranger_Hair"
+                    ]
+                },
+                "body": {
+                    "description": "headless body, olive field suit and brown tall boots",
+                    "nodes": [
+                        "Ranger_Body",
+                        "Ranger_Suit",
+                        "Ranger_Boots"
+                    ]
+                },
+                "armour": {
+                    "description": "restrained leather bracers built by the reusable armour module (no plate)",
+                    "nodes": [
+                        "Ranger_Armour_VambraceL",
+                        "Ranger_Armour_VambraceR",
+                        "Ranger_Armour_WristCuffL",
+                        "Ranger_Armour_WristCuffR",
+                        "Ranger_Armour_Trim"
+                    ]
+                }
+            },
+            "armour": {
+                "enabled": true,
+                "module": "tools/character-authoring/armour.py",
+                "config": {
+                    "schema": 1,
+                    "collection": "Ranger_Armour",
+                    "replace_existing": true,
+                    "thickness_mm": 1.7,
+                    "bevel_mm": 0.8,
+                    "bevel_segments": 2,
+                    "sharp_angle_deg": 35,
+                    "fauld_lames": 3,
+                    "pauldron_lames": 3,
+                    "resolution": {
+                        "torso_angles": 80,
+                        "torso_rings": 26,
+                        "limb_angles": 32,
+                        "band_angles": 72,
+                        "band_rings": 5
+                    },
+                    "clearance_mm": {
+                        "torso": 18,
+                        "bust": 18,
+                        "gorget": 20,
+                        "arm": 14,
+                        "elbow": 16,
+                        "hand": 10,
+                        "leg": 24,
+                        "knee": 30,
+                        "fauld": 24,
+                        "tasset": 32
+                    },
+                    "detail": {
+                        "keel": false,
+                        "fluting": false,
+                        "rivets": true,
+                        "rivet_spacing_mm": 46.0,
+                        "rivet_radius_mm": 3.2,
+                        "edge_rolls": true,
+                        "side_straps": false,
+                        "flute_depth_mm": 0.0,
+                        "keel_height_mm": 0.0,
+                        "bead_radius_mm": 2.4
+                    },
+                    "pieces": {
+                        "breastplate": false,
+                        "backplate": false,
+                        "gorget": false,
+                        "fauld": false,
+                        "tassets": false,
+                        "pauldrons": false,
+                        "rerebraces": false,
+                        "couters": false,
+                        "vambraces": true,
+                        "wrist_cuffs": true,
+                        "gauntlets": false,
+                        "poleyns": false,
+                        "greaves": false,
+                        "sabatons": false
+                    },
+                    "fit": {
+                        "clearance_scale": 1.0,
+                        "bust_amp": 0.15,
+                        "arm_wrap_deg": 350,
+                        "greave_wrap_deg": 290,
+                        "gauntlet_wrap_deg": 170
+                    }
+                },
+                "materials": {
+                    "steel": "Ranger_BracerLeather",
+                    "steel_dark": "Ranger_BracerLeatherDark",
+                    "rivet": "Ranger_Rivet",
+                    "leather": "Ranger_BracerLeatherDark"
+                },
+                "fitProxy": [
+                    "Ranger_BodyFull",
+                    "Ranger_Suit",
+                    "Ranger_Boots"
+                ],
+                "notes": [
+                    "Same canonical build_knight_armour() API with an all-but-arms piece set and leather slots; this is module reuse, not a second armour implementation."
+                ]
+            },
+            "armourNodes": {
+                "prefix": "Ranger_Armour_",
+                "builderPrefix": "Armour_",
+                "count": 5
+            },
+            "componentMaterials": {
+                "armour": [
+                    "Ranger_BracerLeather",
+                    "Ranger_BracerLeatherDark",
+                    "Ranger_Rivet"
+                ]
+            },
+            "split": {
+                "neckCutZ": 1.4359,
+                "method": "bmesh-bisect-plane-no-fill"
+            },
+            "export": {
+                "outputNames": {
+                    "combined": "forest-ranger.glb",
+                    "head": "forest-ranger-head.glb",
+                    "body": "forest-ranger-body.glb",
+                    "armour": "forest-ranger-armour.glb"
+                },
+                "fileBudgetsBytes": {
+                    "combined": 46000000,
+                    "head": 16000000,
+                    "body": 30000000,
+                    "armour": 12000000
+                }
+            },
+            "animation": {
+                "clips": [
+                    "idle",
+                    "walk",
+                    "run",
+                    "formal_walk"
+                ]
+            }
+        },
+        {
+            "id": "harbour-warden",
+            "prefix": "Warden",
+            "displayName": "Harbour Warden",
+            "published": false,
+            "notes": [
+                "Adult male at ~1.8 m: different macros (gender 1.0, taller, heavier, older), weathered dark CC0 skin, short iron-grey hair, navy work suit, dark tall boots and partial dark plate.",
+                "Body proportions differ from the knight, so the retarget's height-scaled pelvis translation and the per-variant ground correction are exercised here."
+            ],
+            "character": {
+                "sex": "male",
+                "ageBand": "middle-aged",
+                "bodyHeightM": 1.8,
+                "maxTotalHeightM": 1.86,
+                "macros": {
+                    "gender": 1.0,
+                    "age": 0.68,
+                    "muscle": 0.52,
+                    "weight": 0.56,
+                    "proportions": 0.54,
+                    "height": 0.62,
+                    "cupsize": 0.5,
+                    "firmness": 0.5,
+                    "race": {
+                        "asian": 0.0,
+                        "caucasian": 0.25,
+                        "african": 0.75
+                    }
+                },
+                "skin": {
+                    "sourcePack": "makehumanSystem",
+                    "sourceAsset": "makehumanSystem/skins/middleage_african_male",
+                    "sourceMhmat": "skins/middleage_african_male/middleage_african_male.mhmat",
+                    "sourceAuthor": "Data Collection AB / Joel Palmius / Jonas Hauquier",
+                    "sourceLicense": "CC0-1.0",
+                    "sourcePage": "https://www.makehumancommunity.org",
+                    "roughness": 0.62
+                }
+            },
+            "assets": {
+                "items": [
+                    {
+                        "slot": "eyes",
+                        "component": "head",
+                        "nodeName": "Warden_Eyes",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyes/low-poly/low-poly.mhclo",
+                        "assetType": "eyes",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "teeth",
+                        "component": "head",
+                        "nodeName": "Warden_Teeth",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+                        "assetType": "teeth",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "eyebrows",
+                        "component": "head",
+                        "nodeName": "Warden_Brows",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyebrows/eyebrow005/eyebrow005.mhclo",
+                        "assetType": "eyebrows",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "eyelashes",
+                        "component": "head",
+                        "nodeName": "Warden_Lashes",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "eyelashes/eyelashes01/eyelashes01.mhclo",
+                        "assetType": "eyelashes",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1
+                    },
+                    {
+                        "slot": "hair",
+                        "component": "head",
+                        "nodeName": "Warden_Hair",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "hair/short02/short02.mhclo",
+                        "assetType": "hair",
+                        "sourceAuthor": "makehuman_system",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "Short male hair with a normal map, tinted dark iron-grey for the weathered warden."
+                        ]
+                    },
+                    {
+                        "slot": "suit",
+                        "component": "body",
+                        "nodeName": "Warden_Suit",
+                        "sourcePack": "makehumanSystem",
+                        "relativePath": "clothes/male_casualsuit01/male_casualsuit01.mhclo",
+                        "assetType": "clothes",
+                        "sourceAuthor": "Data Collection AB / MakeHuman",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "male_casualsuit01 (long-sleeve shirt + full-length trousers) tinted dark navy: the coast-work uniform."
+                        ]
+                    },
+                    {
+                        "slot": "boots",
+                        "component": "body",
+                        "nodeName": "Warden_Boots",
+                        "sourcePack": "shoes01",
+                        "relativePath": "clothes/toigo_ankle_boots_male/toigo_ankle_boots_male.mhclo",
+                        "assetType": "clothes",
+                        "sourceAuthor": "MargaretToigo",
+                        "sourceLicense": "CC0-1.0",
+                        "subdivLevels": 1,
+                        "notes": [
+                            "Flat male ankle boots over the work trousers' cuff: the full-length trousers provide the leg surface, so no tall boot is needed."
+                        ]
+                    }
+                ],
+                "textureSources": {
+                    "skinDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "skins/middleage_african_male/middleage_darkskinned_male_diffuse.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "suitDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/male_casualsuit01/male_casualsuit01_diffuse.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "suitNormal": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/male_casualsuit01/male_casualsuit01_normal.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "suitAo": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "clothes/male_casualsuit01/male_casualsuit01_ao.png",
+                        "license": "CC0-1.0",
+                        "author": "Data Collection AB / MakeHuman"
+                    },
+                    "hairDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "hair/short02/short02_diffuse.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "hairNormal": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "hair/short02/short02_normal.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "eyeDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyes/materials/grey_eye.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "browDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyebrows/eyebrow005/eyebrow005.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "lashDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "eyelashes/eyelashes01/eyelashes01.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    },
+                    "teethDiffuse": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "teeth/teeth_base/teeth.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
+                    }
+                }
+            },
+            "garments": {
+                "suit": {
+                    "kind": "stock-mhclo",
+                    "slot": "suit",
+                    "nodeName": "Warden_Suit",
+                    "style": "dark navy long-sleeve work shirt with full-length trousers",
+                    "pushMarginM": 0.01,
+                    "pushMinZRatio": 0.5
+                },
+                "boots": {
+                    "kind": "stock-mhclo",
+                    "slot": "boots",
+                    "nodeName": "Warden_Boots",
+                    "style": "dark tall leather boots",
+                    "pushMarginM": 0.003,
+                    "pushOutsideOf": "Warden_Suit",
+                    "pushOutsideMarginM": 0.004
+                }
+            },
+            "hair": {
+                "slot": "hair",
+                "style": "short iron-grey hair",
+                "baseColorTint": "#4A423C",
+                "fringe": {
+                    "enabled": false
+                }
+            },
+            "materials": {
+                "skin": {
+                    "materialName": "Warden_Skin",
+                    "kind": "pbr",
+                    "baseColorMap": "skinDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "skinOrm",
+                    "roughness": 0.62,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 2048
+                },
+                "navy-suit": {
+                    "materialName": "Warden_NavySuit",
+                    "kind": "pbr",
+                    "baseColorMap": "suitDiffuse",
+                    "baseColorTint": "#39465E",
+                    "normalMap": "suitNormal",
+                    "ormMap": "suitOrm",
+                    "roughness": 0.85,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "boots": {
+                    "materialName": "Warden_Boots",
+                    "kind": "pbr",
+                    "baseColorMap": "leatherColor",
+                    "baseColorTint": "#221E1C",
+                    "normalMap": "leatherNormal",
+                    "ormMap": "leatherOrm",
+                    "roughness": 0.6,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "hair": {
+                    "materialName": "Warden_HairIron",
+                    "kind": "pbr",
+                    "baseColorMap": "hairDiffuse",
+                    "baseColorTint": "#4A423C",
+                    "normalMap": "hairNormal",
+                    "ormMap": "hairOrm",
+                    "roughness": 0.6,
+                    "metallic": 0.0,
+                    "alphaMode": "BLEND",
+                    "textureSize": 1024
+                },
+                "eyes": {
+                    "materialName": "Warden_Eyes",
+                    "kind": "pbr",
+                    "baseColorMap": "eyeDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "eyeOrm",
+                    "roughness": 0.25,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "eyebrows": {
+                    "materialName": "Warden_Brows",
+                    "kind": "pbr",
+                    "baseColorMap": "browDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "browOrm",
+                    "roughness": 0.7,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 512
+                },
+                "eyelashes": {
+                    "materialName": "Warden_Lashes",
+                    "kind": "pbr",
+                    "baseColorMap": "lashDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "lashOrm",
+                    "roughness": 0.55,
+                    "metallic": 0.0,
+                    "alphaMode": "BLEND",
+                    "textureSize": 512
+                },
+                "teeth": {
+                    "materialName": "Warden_Teeth",
+                    "kind": "pbr",
+                    "baseColorMap": "teethDiffuse",
+                    "baseColorTint": null,
+                    "normalMap": null,
+                    "ormMap": "teethOrm",
+                    "roughness": 0.2,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 512
+                },
+                "steel": {
+                    "materialName": "Warden_SteelDark",
+                    "kind": "pbr",
+                    "baseColorMap": "steelColor",
+                    "baseColorTint": "#2B2F36",
+                    "normalMap": "steelNormal",
+                    "ormMap": "steelOrm",
+                    "roughness": 0.5,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "steel-dark": {
+                    "materialName": "Warden_SteelRim",
+                    "kind": "pbr",
+                    "baseColorMap": "steelDarkColor",
+                    "baseColorTint": null,
+                    "normalMap": "steelNormal",
+                    "ormMap": "steelDarkOrm",
+                    "roughness": 0.5,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "rivet": {
+                    "materialName": "Warden_Rivet",
+                    "kind": "pbr",
+                    "baseColorMap": "steelColor",
+                    "baseColorTint": null,
+                    "normalMap": "steelNormal",
+                    "ormMap": "rivetOrm",
+                    "roughness": 0.22,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "black-leather": {
+                    "materialName": "Warden_BlackLeather",
+                    "kind": "pbr",
+                    "baseColorMap": "leatherColor",
+                    "baseColorTint": null,
+                    "normalMap": "leatherNormal",
+                    "ormMap": "leatherOrm",
+                    "roughness": 0.37,
+                    "metallic": 0.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                }
+            },
+            "texturePipeline": {
+                "skinDiffuse": {
+                    "mode": "source",
+                    "source": "skinDiffuse"
+                },
+                "skinOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.62
+                },
+                "suitDiffuse": {
+                    "mode": "tint",
+                    "source": "suitDiffuse",
+                    "size": 1024,
+                    "tint": "#39465E"
+                },
+                "suitNormal": {
+                    "mode": "nonColor",
+                    "source": "suitNormal",
+                    "size": 1024
+                },
+                "suitOrm": {
+                    "mode": "aoOrm",
+                    "source": "suitAo",
+                    "size": 1024,
+                    "roughness": 0.78
+                },
+                "leatherColor": {
+                    "mode": "tint",
+                    "source": "leatherColor",
+                    "size": 1024,
+                    "tint": "#221E1C"
+                },
+                "leatherNormal": {
+                    "mode": "source",
+                    "source": "leatherNormal",
+                    "colorspace": "Non-Color"
+                },
+                "leatherOrm": {
+                    "mode": "roughnessOrm",
+                    "source": "leatherRoughness",
+                    "size": 1024
+                },
+                "hairDiffuse": {
+                    "mode": "tint",
+                    "source": "hairDiffuse",
+                    "size": 1024,
+                    "tint": "#4A423C"
+                },
+                "hairNormal": {
+                    "mode": "nonColor",
+                    "source": "hairNormal",
+                    "size": 1024
+                },
+                "hairOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.6
+                },
+                "eyeDiffuse": {
+                    "mode": "source",
+                    "source": "eyeDiffuse"
+                },
+                "eyeOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.25
+                },
+                "browDiffuse": {
+                    "mode": "source",
+                    "source": "browDiffuse"
+                },
+                "browOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.7
+                },
+                "lashDiffuse": {
+                    "mode": "source",
+                    "source": "lashDiffuse"
+                },
+                "lashOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.55
+                },
+                "teethDiffuse": {
+                    "mode": "tint",
+                    "source": "teethDiffuse",
+                    "size": 512,
+                    "tint": null
+                },
+                "teethOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.2
+                },
+                "steelColorSource": {
+                    "mode": "source",
+                    "source": "steelColor"
+                },
+                "steelColor": {
+                    "mode": "tint",
+                    "source": "steelColor",
+                    "size": 1024,
+                    "tint": "#2B2F36"
+                },
+                "steelNormal": {
+                    "mode": "nonColor",
+                    "source": "steelNormal",
+                    "size": 1024
+                },
+                "steelOrm": {
+                    "mode": "steelOrm",
+                    "size": 1024,
+                    "roughnessSource": "steelRoughness",
+                    "metalnessSource": "steelMetalness"
+                },
+                "steelDarkColor": {
+                    "mode": "scaledColor",
+                    "from": "steelColor",
+                    "size": 1024,
+                    "factor": 0.62
+                },
+                "steelDarkOrm": {
+                    "mode": "alias",
+                    "from": "steelOrm"
+                },
+                "rivetOrm": {
+                    "mode": "constantOrm",
+                    "roughness": 0.22
+                }
+            },
+            "nodeMaterials": {
+                "Warden_Head": "Warden_Skin",
+                "Warden_Body": "Warden_Skin",
+                "Warden_Eyes": "Warden_Eyes",
+                "Warden_Brows": "Warden_Brows",
+                "Warden_Lashes": "Warden_Lashes",
+                "Warden_Teeth": "Warden_Teeth",
+                "Warden_Hair": "Warden_HairIron",
+                "Warden_Suit": "Warden_NavySuit",
+                "Warden_Boots": "Warden_Boots"
+            },
+            "components": {
+                "combined": {
+                    "description": "final combined warden actor: head + body + partial dark plate",
+                    "nodes": [
+                        "Warden_Head",
+                        "Warden_Eyes",
+                        "Warden_Brows",
+                        "Warden_Lashes",
+                        "Warden_Teeth",
+                        "Warden_Hair",
+                        "Warden_Body",
+                        "Warden_Suit",
+                        "Warden_Boots",
+                        "Warden_Armour_GorgetLower",
+                        "Warden_Armour_GorgetUpper",
+                        "Warden_Armour_PauldronLCap",
+                        "Warden_Armour_PauldronL1",
+                        "Warden_Armour_PauldronL2",
+                        "Warden_Armour_PauldronL3",
+                        "Warden_Armour_PauldronRCap",
+                        "Warden_Armour_PauldronR1",
+                        "Warden_Armour_PauldronR2",
+                        "Warden_Armour_PauldronR3",
+                        "Warden_Armour_VambraceL",
+                        "Warden_Armour_VambraceR",
+                        "Warden_Armour_WristCuffL",
+                        "Warden_Armour_WristCuffR",
+                        "Warden_Armour_Trim"
+                    ]
+                },
+                "head": {
+                    "description": "neck/head split, eyes, brows, lashes, teeth and short hair",
+                    "nodes": [
+                        "Warden_Head",
+                        "Warden_Eyes",
+                        "Warden_Brows",
+                        "Warden_Lashes",
+                        "Warden_Teeth",
+                        "Warden_Hair"
+                    ]
+                },
+                "body": {
+                    "description": "headless body, navy work suit and dark tall boots",
+                    "nodes": [
+                        "Warden_Body",
+                        "Warden_Suit",
+                        "Warden_Boots"
+                    ]
+                },
+                "armour": {
+                    "description": "partial dark plate (gorget, pauldrons, vambraces, wrist cuffs, greaves) from the reusable armour module",
+                    "nodes": [
+                        "Warden_Armour_GorgetLower",
+                        "Warden_Armour_GorgetUpper",
+                        "Warden_Armour_PauldronLCap",
+                        "Warden_Armour_PauldronL1",
+                        "Warden_Armour_PauldronL2",
+                        "Warden_Armour_PauldronL3",
+                        "Warden_Armour_PauldronRCap",
+                        "Warden_Armour_PauldronR1",
+                        "Warden_Armour_PauldronR2",
+                        "Warden_Armour_PauldronR3",
+                        "Warden_Armour_VambraceL",
+                        "Warden_Armour_VambraceR",
+                        "Warden_Armour_WristCuffL",
+                        "Warden_Armour_WristCuffR",
+                        "Warden_Armour_Trim"
+                    ]
+                }
+            },
+            "armour": {
+                "enabled": true,
+                "module": "tools/character-authoring/armour.py",
+                "config": {
+                    "schema": 1,
+                    "collection": "Warden_Armour",
+                    "replace_existing": true,
+                    "thickness_mm": 1.7,
+                    "bevel_mm": 0.8,
+                    "bevel_segments": 2,
+                    "sharp_angle_deg": 35,
+                    "fauld_lames": 3,
+                    "pauldron_lames": 3,
+                    "resolution": {
+                        "torso_angles": 80,
+                        "torso_rings": 26,
+                        "limb_angles": 32,
+                        "band_angles": 72,
+                        "band_rings": 5
+                    },
+                    "clearance_mm": {
+                        "torso": 18,
+                        "bust": 18,
+                        "gorget": 18,
+                        "arm": 12,
+                        "elbow": 14,
+                        "hand": 8,
+                        "leg": 24,
+                        "knee": 30,
+                        "fauld": 24,
+                        "tasset": 32
+                    },
+                    "detail": {
+                        "keel": false,
+                        "fluting": true,
+                        "rivets": true,
+                        "rivet_spacing_mm": 48.0,
+                        "rivet_radius_mm": 3.0,
+                        "edge_rolls": true,
+                        "side_straps": false,
+                        "flute_depth_mm": 0.4,
+                        "keel_height_mm": 0.0,
+                        "bead_radius_mm": 2.6
+                    },
+                    "pieces": {
+                        "breastplate": false,
+                        "backplate": false,
+                        "gorget": true,
+                        "fauld": false,
+                        "tassets": false,
+                        "pauldrons": true,
+                        "rerebraces": false,
+                        "couters": false,
+                        "vambraces": true,
+                        "wrist_cuffs": true,
+                        "gauntlets": false,
+                        "poleyns": false,
+                        "greaves": false,
+                        "sabatons": false
+                    },
+                    "fit": {
+                        "clearance_scale": 1.0,
+                        "bust_amp": 0.15,
+                        "arm_wrap_deg": 350,
+                        "greave_wrap_deg": 290,
+                        "gauntlet_wrap_deg": 170
+                    }
+                },
+                "materials": {
+                    "steel": "Warden_SteelDark",
+                    "steel_dark": "Warden_SteelRim",
+                    "rivet": "Warden_Rivet",
+                    "leather": "Warden_BlackLeather"
+                },
+                "fitProxy": [
+                    "Warden_BodyFull",
+                    "Warden_Suit",
+                    "Warden_Boots"
+                ],
+                "notes": [
+                    "Partial coast-watch plate: no cuirass/fauld/tassets/gauntlets, so the suit stays visible under the harness."
+                ]
+            },
+            "armourNodes": {
+                "prefix": "Warden_Armour_",
+                "builderPrefix": "Armour_",
+                "count": 15
+            },
+            "componentMaterials": {
+                "armour": [
+                    "Warden_SteelDark",
+                    "Warden_SteelRim",
+                    "Warden_Rivet",
+                    "Warden_BlackLeather"
+                ]
+            },
+            "split": {
+                "neckCutZ": 1.6,
+                "method": "bmesh-bisect-plane-no-fill"
+            },
+            "export": {
+                "outputNames": {
+                    "combined": "harbour-warden.glb",
+                    "head": "harbour-warden-head.glb",
+                    "body": "harbour-warden-body.glb",
+                    "armour": "harbour-warden-armour.glb"
+                },
+                "fileBudgetsBytes": {
+                    "combined": 42000000,
+                    "head": 16000000,
+                    "body": 24000000,
+                    "armour": 18000000
+                }
+            },
+            "animation": {
+                "clips": [
+                    "idle",
+                    "walk",
+                    "run",
+                    "sword_idle"
+                ]
+            }
+        }
+    ]
 }
