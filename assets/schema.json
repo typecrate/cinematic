@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cinematic Engine External Asset v1",
+  "description": "Renderer-neutral descriptor for one external GLB asset (cinematic.asset/v1). cinematic-core validates it, stores the source URI, declared local bounds and root placement, and registers the record as pending in the same catalog as procedural models; it never fetches, parses or decodes the GLB. Root transform maps the declared local bounds into scene space (scene bounds = AABB(root * 8 local corners)); the scene bounds center is the possession/cutscene pivot, exactly like a procedural model. Status (pending|ready|failed) lives in EngineState, not in this document. Axes are right-handed with +Y up, +Z forward at heading 0. Units are arbitrary metres. See README.md for semantics, URI policy, and the readiness lifecycle.",
+  "type": "object",
+  "required": ["schema", "id", "name", "source", "bounds", "root"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "cinematic.asset/v1",
+      "description": "Format discriminator. Required and exact; there is no implicit version inference."
+    },
+    "id": {
+      "$ref": "#/$defs/identifier",
+      "description": "Stable entity id, unique across the whole catalog (procedural models and external assets share one id space). Used verbatim in snapshot JSON and select/take_control ids."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "description": "Human-readable display name. Must not be blank after trimming."
+    },
+    "group": {
+      "$ref": "#/$defs/group",
+      "description": "Optional source group shown in entity summaries. Defaults to the id prefix before the first '.'."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional authoring note; not rendered."
+    },
+    "source": {
+      "$ref": "#/$defs/source",
+      "description": "GLB source selector. The URI is resolved by the renderer adapter against the document base URL; core only validates its shape."
+    },
+    "bounds": {
+      "$ref": "#/$defs/bounds",
+      "description": "Declared local-space AABB. Core never derives bounds from GLB meshes; the root transform maps these eight corners into scene space."
+    },
+    "root": {
+      "$ref": "#/$defs/root",
+      "description": "Root composition placement and possession flag. Required (authors must think about placement); its members default to identity/controllable so 'root: {}' is a valid identity placement."
+    },
+    "eye": {
+      "$ref": "#/$defs/eye",
+      "description": "Optional authored eye/POV anchor, stored in the asset descriptor for adapters. Current camera math stays bounds-derived for every model."
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance",
+      "description": "Optional open-license/provenance metadata. Display-only: core never fetches these strings."
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+      "description": "ASCII alphanumerics plus dot, underscore, and hyphen; must start alphanumeric."
+    },
+    "group": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+      "description": "Optional source group, at most 64 characters."
+    },
+    "boundedNumber": {
+      "type": "number",
+      "minimum": -100000,
+      "maximum": 100000,
+      "description": "Finite translation/Euler/offset component, capped to keep f32 snapshots bounded."
+    },
+    "boundedVec3": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/boundedNumber" },
+        { "$ref": "#/$defs/boundedNumber" },
+        { "$ref": "#/$defs/boundedNumber" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "extentNumber": {
+      "type": "number",
+      "minimum": -10000,
+      "maximum": 10000,
+      "description": "Declared local-bound component. Core rejects non-finite values and anything outside +/-10000 before applying the root transform."
+    },
+    "extentVec3": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/extentNumber" },
+        { "$ref": "#/$defs/extentNumber" },
+        { "$ref": "#/$defs/extentNumber" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*\\.glb$",
+          "description": "Document-base-relative path to a single-file .glb. Rejected by core: leading '/', schemes/authorities (http(s), data, javascript, protocol-relative '//host'), '\\', '%' encoding, query strings/fragments, empty path segments, '.'/'..' segments, and anything not ending in lowercase .glb. No leading '/' so Vite's base:'./' sub-path deployments resolve it correctly."
+        },
+        "scene": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096,
+          "default": 0,
+          "description": "glTF scene index inside the GLB. Defaults to 0."
+        },
+        "animation": {
+          "$ref": "#/$defs/animation",
+          "description": "Optional default animation clip. Absent means no animation is selected."
+        }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "clip": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096,
+          "default": 0,
+          "description": "glTF animation clip index. Defaults to 0."
+        },
+        "autoplay": {
+          "type": "boolean",
+          "default": true,
+          "description": "Start the clip immediately after the asset is ready. Defaults to true."
+        },
+        "repeat": {
+          "type": "boolean",
+          "default": true,
+          "description": "Loop the clip. Defaults to true (idle loops are the useful default); set false for one-shot clips."
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/extentVec3",
+          "description": "Declared local-space minimum corner. Each component is finite and within +/-10000."
+        },
+        "max": {
+          "$ref": "#/$defs/extentVec3",
+          "description": "Declared local-space maximum corner. Core requires min < max on every axis (zero-thickness bounds are rejected in this iteration)."
+        }
+      }
+    },
+    "transform": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional TRS; omitted fields use identity defaults. Rotation is Euler degrees applied as Ry(yaw) * Rx(pitch) * Rz(roll). Scale must be strictly positive (mirroring is rejected to preserve CCW winding). The transform maps the declared local bounds into scene space.",
+      "properties": {
+        "translation": {
+          "$ref": "#/$defs/boundedVec3",
+          "default": [0, 0, 0]
+        },
+        "rotation_deg": {
+          "$ref": "#/$defs/boundedVec3",
+          "default": [0, 0, 0],
+          "description": "[pitch_x, yaw_y, roll_z] in degrees."
+        },
+        "scale": {
+          "type": "array",
+          "prefixItems": [
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 },
+            { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "default": [1, 1, 1]
+        }
+      }
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "transform": {
+          "$ref": "#/$defs/transform",
+          "description": "Placement applied to the imported GLB before the runtime pose. Scene bounds are the AABB of this transform applied to the eight declared local-bound corners."
+        },
+        "controllable": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether take_control may possess this root. Defaults to true; false keeps it selectable/viewable only."
+        }
+      }
+    },
+    "eye": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["offset"],
+      "properties": {
+        "offset": {
+          "$ref": "#/$defs/boundedVec3",
+          "description": "Eye/POV anchor relative to the transformed scene bounds center, in scene axes/world units (same convention as cutscene entity-key offsets)."
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "license": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "License identifier or short name, e.g. 'CC0-1.0' or 'CC-BY-4.0'. Non-blank, printable."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Author/creator attribution. Non-blank, printable."
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^https?://\\S+$",
+          "description": "Attribution-only http(s) link (license text, asset page). Never fetched by core; relative paths are rejected so it cannot be confused with source.uri."
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Display-ready credit line. Non-blank, printable."
+        }
+      }
+    }
+  }
+}

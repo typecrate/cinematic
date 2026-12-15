@@ -1,0 +1,320 @@
+{
+    "schema": "typecrate.character-authoring.downloads/v1",
+    "lockId": "knight-base-female-v1",
+    "updated": "2026-12-15",
+    "approvedHosts": [
+        "download.blender.org",
+        "extensions.blender.org",
+        "files.makehumancommunity.org",
+        "ambientcg.com",
+        "dl.polyhaven.org"
+    ],
+    "notes": [
+        "Only these artifacts are fetched by the tracked base pipeline. No asset family outside this lock is allowed.",
+        "Every resolved file is size- and SHA-256-verified before use. Upstream checksums are recorded as md5 only when the publisher supplies them.",
+        "Temp/t21 archives are reusable immutable seeds. They are hard-linked into the pipeline cache when present so no bytes are downloaded twice.",
+        "Metal009 (2K JPG) is the one T25 addition: it supplies the knight plate baseColor/normal/roughness/metalness maps. ambientCG publishes no checksum for it, so the SHA-256 here is computed from the exact 16,660,145 B archive T22/T25 verified.",
+        "Fabric019, skirts01 and the terrain materials remain deliberately absent: the recipe does not use them.",
+        "Blender and MPFB are GPL tooling and are never redistributed; MakeHuman/ambientCG/Poly Haven assets are CC0."
+    ],
+    "artifacts": [
+        {
+            "id": "blender",
+            "kind": "tar.xz",
+            "filename": "blender-4.5.17-linux-x64.tar.xz",
+            "url": "https://download.blender.org/release/Blender4.5/blender-4.5.17-linux-x64.tar.xz",
+            "bytes": 377826816,
+            "sha256": "b7d09d1aa7c346fed1e56390e815dbf1589d47324734fbad9e2007fe75ca0b8d",
+            "license": "GPL-3.0-or-later",
+            "provenance": "Blender 4.5.17 LTS official Linux x64 archive, published 2026-11-24; tooling only",
+            "seeds": [
+                "Temp/t21/downloads/blender-4.5.17-linux-x64.tar.xz"
+            ],
+            "extract": {
+                "into": "blender",
+                "expectedTopLevel": "blender-4.5.17-linux-x64"
+            }
+        },
+        {
+            "id": "blender-sha256",
+            "kind": "sidecar",
+            "filename": "blender-4.5.17.sha256",
+            "url": "https://download.blender.org/release/Blender4.5/blender-4.5.17.sha256",
+            "bytes": 880,
+            "sha256": "c85b1f8373d3afa733a35e145d792732cbf46bf04be47a29b55e53c197afbead",
+            "license": "GPL-3.0-or-later",
+            "provenance": "Official Blender SHA-256 sidecar",
+            "seeds": [
+                "Temp/t21/downloads/blender-4.5.17.sha256"
+            ]
+        },
+        {
+            "id": "mpfb",
+            "kind": "zip",
+            "filename": "add-on-mpfb-v2.0.18.zip",
+            "url": "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0",
+            "bytes": 45956992,
+            "sha256": "c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad",
+            "license": "GPL-3.0-or-later",
+            "provenance": "MPFB 2.0.18 Blender extension, manifest SPDX GPL-3.0-or-later; install with `blender --command extension install-file -r user_default`",
+            "seeds": [
+                "Temp/t21/downloads/add-on-mpfb-v2.0.18.zip"
+            ]
+        },
+        {
+            "id": "makehuman-system",
+            "kind": "zip",
+            "filename": "makehuman_system_assets_cc0.zip",
+            "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+            "bytes": 280737770,
+            "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+            "publishedMd5": null,
+            "httpHeaders": {
+                "content-type": "application/zip",
+                "content-length": "280737770",
+                "last-modified": "Sun, 14 Apr 2024 13:28:46 GMT",
+                "etag": "\"10bbb7ea-6160e7d0d7996\""
+            },
+            "license": "CC0-1.0",
+            "provenance": "MakeHuman system asset pack; every mhclo/mhmat header declares CC0 (Data Collection AB / Joel Palmius / Jonas Hauquier)",
+            "seeds": [
+                "Temp/t21/downloads/makehuman_system_assets_cc0.zip"
+            ],
+            "extract": {
+                "into": "mpfb-data",
+                "expectedTopLevel": "clothes"
+            }
+        },
+        {
+            "id": "shirts01",
+            "kind": "zip",
+            "filename": "shirts01_cc0.zip",
+            "url": "https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip",
+            "bytes": 24479483,
+            "sha256": "a5a723b0e84a109bb190fcfeac7f1de4138d875da3e30fe5b3340eac9f38bcd3",
+            "publishedMd5": null,
+            "httpHeaders": {
+                "content-type": "application/zip",
+                "content-length": "24479483",
+                "last-modified": "Sun, 14 Apr 2024 13:28:49 GMT",
+                "etag": "\"17586fb-6160e7c3cd671\""
+            },
+            "license": "CC0-1.0",
+            "provenance": "MakeHuman shirts01 CC0 pack; pack manifest author MargaretToigo; used asset toigo_fisherman_sweater",
+            "extract": {
+                "into": "packs/shirts01",
+                "expectedTopLevel": "clothes/toigo_fisherman_sweater"
+            }
+        },
+        {
+            "id": "shoes01",
+            "kind": "zip",
+            "filename": "shoes01_cc0.zip",
+            "url": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+            "bytes": 82953569,
+            "sha256": "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
+            "publishedMd5": null,
+            "httpHeaders": {
+                "content-type": "application/zip",
+                "content-length": "82953569",
+                "last-modified": "Sun, 14 Apr 2024 13:28:02 GMT",
+                "etag": "\"4f1c561-6160e796936a0\""
+            },
+            "license": "CC0-1.0",
+            "provenance": "MakeHuman shoes01 CC0 pack; pack manifest author culturalibre; used asset culturalibre_heroine_boots_1",
+            "extract": {
+                "into": "packs/shoes01",
+                "expectedTopLevel": "clothes/culturalibre_heroine_boots_1"
+            }
+        },
+        {
+            "id": "skins01",
+            "kind": "zip",
+            "filename": "skins01_cc0.zip",
+            "url": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+            "bytes": 104227958,
+            "sha256": "7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9",
+            "publishedMd5": null,
+            "httpHeaders": {
+                "content-type": "application/zip",
+                "content-length": "104227958",
+                "last-modified": "Sun, 14 Apr 2024 13:29:36 GMT",
+                "etag": "\"6366476-6160e7f028bce\""
+            },
+            "license": "CC0-1.0",
+            "provenance": "MakeHuman skins01 CC0 pack; pack manifest author MargaretToigo; used asset toigo_light_skin_with_natural_makeup",
+            "extract": {
+                "into": "packs/skins01",
+                "expectedTopLevel": "skins/toigo_light_skin_with_natural_makeup"
+            }
+        },
+        {
+            "id": "leather026-archive",
+            "kind": "zip",
+            "filename": "Leather026_1K-JPG.zip",
+            "url": "https://ambientcg.com/get?file=Leather026_1K-JPG.zip",
+            "bytes": 6841165,
+            "sha256": "6af2f446f9855c641da2a072f128d30965431ffae3306d22d75dbfff99c04646",
+            "publishedMd5": null,
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Leather026 (Lennart Demes), 1K JPG archive; CC0 applies to downloadable files and previews",
+            "seeds": [
+                "Temp/t22/probe/Leather026_1K-JPG.zip"
+            ],
+            "extract": {
+                "into": "materials/leather026",
+                "expectedTopLevel": "Leather026_1K-JPG_Color.jpg"
+            }
+        },
+        {
+            "id": "leather026-color",
+            "kind": "zip-member",
+            "filename": "Leather026_1K-JPG_Color.jpg",
+            "archiveId": "leather026-archive",
+            "member": "Leather026_1K-JPG_Color.jpg",
+            "url": "https://ambientcg.com/get?file=Leather026_1K-JPG.zip",
+            "bytes": 726553,
+            "sha256": "b84e117b23895db1fc4f02f481788f2ad39a965cf777f0efc4e7f90c66b5304e",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Leather026 1K baseColor JPG"
+        },
+        {
+            "id": "leather026-normal",
+            "kind": "zip-member",
+            "filename": "Leather026_1K-JPG_NormalGL.jpg",
+            "archiveId": "leather026-archive",
+            "member": "Leather026_1K-JPG_NormalGL.jpg",
+            "url": "https://ambientcg.com/get?file=Leather026_1K-JPG.zip",
+            "bytes": 1706867,
+            "sha256": "02d85cb546396c3faae47792e8d1a9d6ff40771b1a8439c93ddea08255619306",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Leather026 1K OpenGL normal JPG"
+        },
+        {
+            "id": "leather026-roughness",
+            "kind": "zip-member",
+            "filename": "Leather026_1K-JPG_Roughness.jpg",
+            "archiveId": "leather026-archive",
+            "member": "Leather026_1K-JPG_Roughness.jpg",
+            "url": "https://ambientcg.com/get?file=Leather026_1K-JPG.zip",
+            "bytes": 552720,
+            "sha256": "dea058b5c912b3755ae7352aff64f8aca98d0b8c90ba6c89807d1ee5a2d145c4",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Leather026 1K roughness JPG"
+        },
+        {
+            "id": "metal009-archive",
+            "kind": "zip",
+            "filename": "Metal009_2K-JPG.zip",
+            "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+            "bytes": 16660145,
+            "sha256": "6f79f53d5073e65707c5765316fa9257f4604e1790093be5a51ed8226761a7f0",
+            "publishedMd5": null,
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Metal009 (Lennart Demes), 2K JPG archive released 2018-08-16; brushed satin steel. No upstream checksum is published; this SHA-256 was computed from the verified download.",
+            "extract": {
+                "into": "materials/metal009",
+                "expectedTopLevel": "Metal009_2K-JPG_Color.jpg"
+            }
+        },
+        {
+            "id": "metal009-color",
+            "kind": "zip-member",
+            "filename": "Metal009_2K-JPG_Color.jpg",
+            "archiveId": "metal009-archive",
+            "member": "Metal009_2K-JPG_Color.jpg",
+            "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+            "bytes": 2439272,
+            "sha256": "209d3bb050be9f58c5af179d9712fa7799567a4cd50afd338d37674bdcff765b",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Metal009 2K neutral silver baseColor JPG"
+        },
+        {
+            "id": "metal009-normal",
+            "kind": "zip-member",
+            "filename": "Metal009_2K-JPG_NormalGL.jpg",
+            "archiveId": "metal009-archive",
+            "member": "Metal009_2K-JPG_NormalGL.jpg",
+            "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+            "bytes": 4120356,
+            "sha256": "8773d9e97a4b057ced3e538d8ecc6069d27c8948191d61daf79b9ad93d93e3b3",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Metal009 2K OpenGL normal JPG; brushing runs along U"
+        },
+        {
+            "id": "metal009-roughness",
+            "kind": "zip-member",
+            "filename": "Metal009_2K-JPG_Roughness.jpg",
+            "archiveId": "metal009-archive",
+            "member": "Metal009_2K-JPG_Roughness.jpg",
+            "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+            "bytes": 1891607,
+            "sha256": "e802f013b93cb1bd4b55cd91f02a1863233475a7f8bd0e6755cfaa447a729674",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Metal009 2K grayscale roughness JPG; measured 0.318-0.678, median 0.467"
+        },
+        {
+            "id": "metal009-metalness",
+            "kind": "zip-member",
+            "filename": "Metal009_2K-JPG_Metalness.jpg",
+            "archiveId": "metal009-archive",
+            "member": "Metal009_2K-JPG_Metalness.jpg",
+            "url": "https://ambientcg.com/get?file=Metal009_2K-JPG.zip",
+            "bytes": 16545,
+            "sha256": "b65d6b9091747bd81ee58adedcb6209d8ee21b2bde9298d7216989ada85ef622",
+            "license": "CC0-1.0",
+            "provenance": "ambientCG Metal009 2K grayscale metalness JPG; measured 255 (1.0) uniform"
+        },
+        {
+            "id": "terlenka-diffuse",
+            "kind": "image",
+            "filename": "terlenka_diff_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terlenka/terlenka_diff_1k.jpg",
+            "bytes": 691195,
+            "sha256": "74c4333ed05e133928b0cf6d52e732135c8c0ce6dc8623efa590fb31b90f15c0",
+            "publishedMd5": "202624e89023d9ace2845b372015490c",
+            "license": "CC0-1.0",
+            "provenance": "Poly Haven terlenka (colormass photography, Rico Cilliers processing), 1K diffuse; 0.2657 m tile"
+        },
+        {
+            "id": "terlenka-normal",
+            "kind": "image",
+            "filename": "terlenka_nor_gl_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terlenka/terlenka_nor_gl_1k.jpg",
+            "bytes": 877301,
+            "sha256": "05d7152ff680a6699018f5c37456a14e16eb1e70014a79d4d500dfd2e099c8f9",
+            "publishedMd5": "88d445044fb8519c516c97acabf93ef1",
+            "license": "CC0-1.0",
+            "provenance": "Poly Haven terlenka 1K OpenGL normal"
+        },
+        {
+            "id": "terlenka-arm",
+            "kind": "image",
+            "filename": "terlenka_arm_1k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terlenka/terlenka_arm_1k.jpg",
+            "bytes": 936533,
+            "sha256": "219e2dfab9cd0b25b222b89f302d249edd4e91f7fd749d6a1d8bbb73cb50d772",
+            "publishedMd5": "94613807db9da499643913b0d40eb16c",
+            "license": "CC0-1.0",
+            "provenance": "Poly Haven terlenka 1K packed ambient-roughness-metallic map; R=AO, G=roughness, B=metallic"
+        }
+    ],
+    "excluded": [
+        {
+            "id": "fabric019",
+            "reason": "T22 selected Fabric019 as an ivory option, but the fisherman-knit atlas is purpose-built for the used garment and is already CC0; no Fabric019 download is used."
+        },
+        {
+            "id": "skirts01",
+            "reason": "No stock CC0 skirt matched the required knee-length knife-pleat silhouette; the skirt is generated."
+        },
+        {
+            "id": "metal009",
+            "reason": "Deferred to T25 armour integration; T23 exports no armour."
+        },
+        {
+            "id": "terrain-materials",
+            "reason": "Not part of the character base task."
+        }
+    ]
+}

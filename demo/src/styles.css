@@ -576,6 +576,58 @@ button:disabled {
     font-variant-numeric: tabular-nums;
 }
 
+/* External GLB readiness: separate from the registered/unloaded model chip.
+   Pending/ready/failed come only from the snapshot's additive asset row. */
+.catalog-asset-status {
+    flex: 0 0 auto;
+    padding: 1px 4px;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+}
+
+.catalog-asset-status[data-status='pending'] {
+    border-color: rgba(121, 199, 204, 0.22);
+    color: var(--cyan);
+}
+
+.catalog-asset-status[data-status='ready'] {
+    border-color: rgba(143, 197, 160, 0.3);
+    color: var(--ok);
+}
+
+.catalog-asset-status[data-status='failed'] {
+    border-color: rgba(217, 140, 128, 0.34);
+    background: var(--danger-wash);
+    color: var(--danger);
+}
+
+.catalog-retry {
+    padding: 3px 7px;
+    border: 1px solid rgba(217, 140, 128, 0.34);
+    border-radius: 3px;
+    background: var(--danger-wash);
+    color: var(--danger);
+    font-family: var(--font-mono);
+    font-size: 8.5px;
+    letter-spacing: 0.055em;
+    line-height: 1;
+    text-transform: uppercase;
+    transition:
+        border-color 130ms ease,
+        color 130ms ease,
+        background 130ms ease;
+}
+
+.catalog-retry:hover {
+    border-color: rgba(217, 140, 128, 0.58);
+    background: rgba(217, 140, 128, 0.18);
+    color: var(--text);
+}
+
 .catalog-description {
     display: -webkit-box;
     overflow: hidden;

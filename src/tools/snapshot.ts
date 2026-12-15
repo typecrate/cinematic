@@ -50,6 +50,8 @@ export interface EngineEntity {
      * disable Take control when this is explicitly false.
      */
     controllable: boolean;
+    /** External-asset readiness; absent on procedural and legacy snapshots. */
+    asset?: EngineAsset | null;
 }
 
 // Cutscene statuses agreed with the Rust owner (see the frozen seam in
@@ -98,6 +100,33 @@ export interface EngineModelMetrics {
     triangles: number;
     parts: number;
     loaded: boolean | null;
+    error: string | null;
+    /** External-asset readiness; absent on procedural and legacy snapshots. */
+    asset?: EngineAsset | null;
+}
+
+// External-asset readiness reported by the Rust `AssetSummary` (only for
+// `cinematic.asset/v1` rows). `pending` means registered but the adapter has not
+// finished; `failed` is terminal until unload + reload. The dashboard must show
+// this instead of interpreting 0 metrics as an empty/finished scene.
+export const ASSET_STATUSES = ['pending', 'ready', 'failed'] as const;
+export type AssetStatus = (typeof ASSET_STATUSES)[number];
+
+export interface EngineAssetAnimation {
+    clip: number;
+    autoplay: boolean;
+    repeat: boolean;
+}
+
+export interface EngineAsset {
+    /** Document-base-relative GLB path as authored in the manifest. */
+    uri: string;
+    /** glTF scene index inside the GLB. */
+    scene: number;
+    /** Declarative default animation; null when the manifest omitted it. */
+    animation: EngineAssetAnimation | null;
+    status: AssetStatus;
+    /** Sanitized adapter failure text; only present while failed. */
     error: string | null;
 }
 
@@ -205,6 +234,58 @@ function readBoolean(value: unknown): boolean | null {
         if (normalized === 'false' || normalized === 'no') return false;
     }
     return null;
+}
+
+/**
+ * Normalize the frozen external-asset readiness variants. Unknown values return
+ * null (the caller treats the asset row as absent) instead of guessing a state:
+ * a made-up "pending" could turn a renderer failure into an indefinite spinner.
+ */
+export function normalizeAssetStatus(value: unknown): AssetStatus | null {
+    const raw =
+        typeof value === 'string'
+            ? value
+            : readString(readAny(asRecord(value), ['status', 'state', 'readiness']));
+    if (!raw) return null;
+    const normalized = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    if (normalized === 'pending' || normalized === 'loading' || normalized === 'queued') {
+        return 'pending';
+    }
+    if (normalized === 'ready' || normalized === 'loaded' || normalized === 'ok') return 'ready';
+    if (normalized === 'failed' || normalized === 'error' || normalized === 'missing') {
+        return 'failed';
+    }
+    return null;
+}
+
+/**
+ * Normalize the optional additive snapshot `asset` object. Requires a non-empty
+ * URI and a recognized status; malformed rows normalize to null so a legacy/fake
+ * snapshot (which never had the field) and a broken new row look the same to the
+ * UI. `scene`/`clip` are counts, animation flags preserve the manifest defaults.
+ */
+export function normalizeAsset(value: unknown): EngineAsset | null {
+    const record = asRecord(value);
+    if (!record) return null;
+    const uri = readString(readAny(record, ['uri', 'path', 'source']));
+    if (!uri) return null;
+    const status = normalizeAssetStatus(readAny(record, ['status', 'state', 'readiness']));
+    if (!status) return null;
+    const animationRecord = asRecord(readAny(record, ['animation', 'anim']));
+    const animation: EngineAssetAnimation | null = animationRecord
+        ? {
+              clip: readCount(readAny(animationRecord, ['clip', 'clip_index', 'clipIndex'])) ?? 0,
+              autoplay: readBoolean(readAny(animationRecord, ['autoplay', 'autoPlay'])) ?? true,
+              repeat: readBoolean(readAny(animationRecord, ['repeat', 'loop'])) ?? true
+          }
+        : null;
+    return {
+        uri,
+        scene: readCount(readAny(record, ['scene', 'scene_index', 'sceneIndex'])) ?? 0,
+        animation,
+        status,
+        error: readString(readAny(record, ['error', 'message', 'detail']))
+    };
 }
 
 // Position can arrive as `{x,y,z}`, `[x,y,z]`, `{position:{...}}`, or a Bevy
@@ -430,6 +511,9 @@ function normalizeEntity(value: unknown, index: number): EngineEntity {
     const position = normalizeVector(
         readFirst(record, ['position', 'translation', 'transform.translation', 'local_position', 'localPosition'])
     );
+    // Omit the optional `asset` key entirely when absent/invalid so procedural and
+    // legacy normalized snapshots stay byte-identical to earlier releases.
+    const asset = normalizeAsset(readAny(record, ['asset', 'external_asset', 'externalAsset']));
     return {
         id,
         name,
@@ -442,7 +526,8 @@ function normalizeEntity(value: unknown, index: number): EngineEntity {
         // Default true preserves possession on snapshots from before the
         // EntitySummary gained the flag; only an explicit false is inspect-only.
         controllable:
-            readBoolean(readAny(record, ['controllable', 'canControl', 'can_control'])) ?? true
+            readBoolean(readAny(record, ['controllable', 'canControl', 'can_control'])) ?? true,
+        ...(asset ? { asset } : {})
     };
 }
 
@@ -461,6 +546,8 @@ function normalizeModelMetrics(value: unknown, index: number): EngineModelMetric
     const vertices = readMetric(record, ['vertices', 'vertex_count', 'vertexCount']) ?? 0;
     const triangles = readMetric(record, ['triangles', 'triangle_count', 'triangleCount']) ?? 0;
     const parts = readParts(record) ?? readMetric(record, ['parts', 'part_count', 'partCount']) ?? 0;
+    // Omit `asset` when absent/invalid (procedural + legacy snapshots unchanged).
+    const asset = normalizeAsset(readAny(record, ['asset', 'external_asset', 'externalAsset']));
     return {
         id,
         name: rawName ?? rawId ?? `Model ${index + 1}`,
@@ -468,7 +555,8 @@ function normalizeModelMetrics(value: unknown, index: number): EngineModelMetric
         triangles,
         parts,
         loaded,
-        error: readError(record)
+        error: readError(record),
+        ...(asset ? { asset } : {})
     };
 }
 
@@ -664,5 +752,67 @@ export function parseLoadSummary(raw: string): ModelLoadSummary {
         vertices: readMetric(record, ['vertices', 'vertex_count', 'vertexCount']) ?? 0,
         triangles: readMetric(record, ['triangles', 'triangle_count', 'triangleCount']) ?? 0,
         parts: readParts(record) ?? readMetric(record, ['parts', 'part_count', 'partCount']) ?? 0
+    };
+}
+
+// Identifier grammar shared with core's asset ids. The accepted contract returns
+// a bare id string; a plain value in this shape is the synchronous success handle.
+const ASSET_LOAD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * Normalize `load_asset_json`'s synchronous return value. The accepted core
+ * contract is the exact runtime id string; the current wasm facade serializes an
+ * entity summary whose root `id` is that handle. Both are accepted (plus a future
+ * summary object) so the UI cannot lose the handle over a benign seam upgrade.
+ * Anything else is a failed load contract (empty/error text) instead of a
+ * pretend-loaded row.
+ *
+ * External assets report no measured geometry, so vertices/triangles/parts stay
+ * 0 here. They are also 0 in snapshots until a renderer metric API exists; the
+ * dashboard surfaces `asset.status` rather than treating those zeroes as empty.
+ */
+export function parseAssetLoadSummary(raw: string): ModelLoadSummary {
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (text.length === 0) {
+        return {
+            ok: false,
+            id: null,
+            message: 'Engine returned an empty external-asset id',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        };
+    }
+    let parsed: unknown;
+    let parsedOk = true;
+    try {
+        parsed = JSON.parse(text);
+    } catch {
+        parsedOk = false;
+    }
+    const record = parsedOk ? asRecord(parsed) : null;
+    if (record) {
+        const error = readError(record);
+        const explicitOk = readBoolean(readAny(record, ['ok', 'success', 'loaded']));
+        const id = readString(readAny(record, ['id', 'model_id', 'modelId', 'entity_id', 'entityId']));
+        return {
+            ok: explicitOk ?? (error === null && id !== null),
+            id,
+            message: error ?? readString(readAny(record, ['message', 'status', 'summary'])) ?? '',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        };
+    }
+    if (!parsedOk && ASSET_LOAD_ID_PATTERN.test(text)) {
+        return { ok: true, id: text, message: '', vertices: 0, triangles: 0, parts: 0 };
+    }
+    return {
+        ok: false,
+        id: null,
+        message: text,
+        vertices: 0,
+        triangles: 0,
+        parts: 0
     };
 }

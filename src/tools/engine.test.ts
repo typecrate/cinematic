@@ -4,11 +4,13 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+    ASSET_LOADER_REBUILD_MESSAGE,
     CUTSCENE_CONTROL_METHODS,
     CUTSCENE_REBUILD_MESSAGE,
     DEFAULT_CANVAS_SELECTOR,
     EngineLoadError,
     assertCinematicEngineApi,
+    hasAssetLoader,
     hasCutsceneTransport,
     loadEngine,
     missingCutsceneMethods,
@@ -235,5 +237,21 @@ describe('optional cutscene transport seam', () => {
         expect(missingCutsceneMethods(engine)).toEqual(['seek_cutscene', 'stop_cutscene']);
         expect(hasCutsceneTransport(engine)).toBe(false);
         expect(CUTSCENE_REBUILD_MESSAGE).toBe('Rebuild the engine for cutscene controls');
+    });
+});
+
+describe('external asset loader seam', () => {
+    it('stays optional for stale generated wasm packages', () => {
+        // The procedural contract keeps linking; only an external load is refused.
+        expect(() => assertCinematicEngineApi(fakeEngine())).not.toThrow();
+        expect(hasAssetLoader(fakeEngine())).toBe(false);
+        expect(hasAssetLoader(null)).toBe(false);
+        expect(ASSET_LOADER_REBUILD_MESSAGE).toBe('Rebuild the engine for external asset loading');
+    });
+
+    it('detects the synchronous load_asset_json capability', () => {
+        const engine = { ...fakeEngine(), load_asset_json: () => 'fixture.boombox' };
+        expect(hasAssetLoader(engine)).toBe(true);
+        expect(() => assertCinematicEngineApi(engine)).not.toThrow();
     });
 });

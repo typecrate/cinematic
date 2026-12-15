@@ -24,11 +24,22 @@
 //   * heading 0° faces +Z (right-handed, +Y up). Runtime heading rotates around the
 //              authored bounds center, so possession never swings a placed model
 //              around the world origin.
+//
+// EXTERNAL ASSETS (cinematic.asset/v1, see asset.rs): an imported GLB record lives
+// in the same catalog with declared (root-transformed) bounds and no generated
+// parts, so selection/possession/cutscene math below is shared. Its readiness lives
+// in the separate `assets` map (pending/ready/failed) and is updated by
+// mark_asset_ready/mark_asset_failed; those transitions deliberately do NOT bump
+// catalog_revision because no geometry changed.
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use serde::{Deserialize, Serialize};
 
+use crate::asset::{
+    AssetAnimation, AssetDescriptor, AssetStatus, generate_asset_model, parse_asset_json,
+    sanitize_asset_error,
+};
 use crate::catalog::ModelCatalog;
 use crate::cutscene::{CutsceneMetadata, CutsceneStatus, sample_camera, sample_track};
 use crate::error::{EngineError, ModelError};
@@ -250,6 +261,26 @@ struct ActiveCutscene {
     saved: SavedCamera,
 }
 
+/// Mutable readiness of one registered external asset. Kept beside the catalog
+/// (not inside `GeneratedModel`) so `mark_asset_ready`/`mark_asset_failed` can
+/// change status without invalidating the renderer's cloned model list or touching
+/// `catalog_revision`. `error` is Some only in the Failed state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct AssetRuntimeState {
+    status: AssetStatus,
+    error: Option<String>,
+}
+
+impl AssetRuntimeState {
+    /// Registration always starts pending: the adapter owns all I/O.
+    fn pending() -> Self {
+        Self {
+            status: AssetStatus::Pending,
+            error: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EntityBoundsSnapshot {
@@ -288,6 +319,29 @@ pub struct ModelSummary {
     pub triangles: usize,
     pub parts: usize,
     pub loaded: bool,
+    /// Present only for external (`cinematic.asset/v1`) records; procedural rows
+    /// omit the field entirely so their snapshot JSON is byte-identical to earlier
+    /// releases.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub asset: Option<AssetSummary>,
+}
+
+/// External-asset source + readiness row exposed to TypeScript. Deliberately
+/// compact: URI/scene/animation identify the source, status/error report adapter
+/// progress. Root placement/local bounds/eye/provenance stay in the Rust-side
+/// `AssetDescriptor` (`GeneratedModel::asset`) because only the renderer needs them.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssetSummary {
+    pub uri: String,
+    pub scene: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub animation: Option<AssetAnimation>,
+    /// `pending|ready|failed` (`AssetStatus::as_str`).
+    pub status: &'static str,
+    /// Sanitized adapter failure message; only present while Failed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -306,6 +360,9 @@ pub struct EntitySummary {
     pub bounds: EntityBoundsSnapshot,
     pub metrics: EntityMetrics,
     pub parts: Vec<PartSummary>,
+    /// Present only for external (`cinematic.asset/v1`) records; see ModelSummary.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub asset: Option<AssetSummary>,
 }
 
 /// Public snapshot contract. Field names are camelCase because the primary consumer
@@ -339,6 +396,9 @@ pub struct EngineSnapshot {
 pub struct EngineState {
     catalog: ModelCatalog,
     runtime: HashMap<String, RuntimePose>,
+    /// Readiness for external (cinematic.asset/v1) records only, keyed by model id.
+    /// Procedural ids never appear here; `asset_status` returns None for them.
+    assets: HashMap<String, AssetRuntimeState>,
     selection: Option<String>,
     controlled: Option<String>,
     view: ViewMode,
@@ -372,6 +432,7 @@ impl EngineState {
         let mut state = Self {
             catalog: ModelCatalog::new(),
             runtime: HashMap::new(),
+            assets: HashMap::new(),
             selection: None,
             controlled: None,
             view: ViewMode::Orbit,
@@ -598,9 +659,185 @@ impl EngineState {
         Ok(id)
     }
 
+    /// Parse + validate a `cinematic.asset/v1` manifest, append its external model
+    /// record to the catalog, and mark it `pending`. Returns the stable id.
+    ///
+    /// Registration is synchronous and does NO I/O: core stores the descriptor
+    /// (URI, scene, animation, declared local bounds, root placement) and the
+    /// renderer adapter owns fetching/parsing the GLB. The record participates in
+    /// the exact same catalog/selection/control/cutscene machinery as a procedural
+    /// model, using the declared bounds placed by the root transform.
+    ///
+    /// Contract:
+    ///   * validation failure -> `EngineError::Asset`; the catalog, runtime poses,
+    ///     asset status map, and `catalog_revision` are untouched (only `lastError`
+    ///     and `revision` move, matching `load_model_json`; `lastError` stores the
+    ///     inner validation text exactly like a procedural `ModelError` load);
+    ///   * duplicate id (across procedural and external sources, in either order)
+    ///     -> `EngineError::Model(ModelError::DuplicateModelId)`; nothing mutates;
+    ///   * success -> `catalog_revision` and `revision` each advance once, the new
+    ///     entity is `pending` and appears in snapshots with `asset.status` set.
+    ///
+    /// Readiness changes must go through `mark_asset_ready`/`mark_asset_failed`;
+    /// they do not bump `catalog_revision`.
+    pub fn load_asset_json(&mut self, json: &str) -> Result<String, EngineError> {
+        let file = match parse_asset_json(json) {
+            Ok(file) => file,
+            Err(error) => {
+                self.fail(error.to_string());
+                return Err(error.into());
+            }
+        };
+        let model = match generate_asset_model(&file) {
+            Ok(model) => model,
+            Err(error) => {
+                self.fail(error.to_string());
+                return Err(error.into());
+            }
+        };
+        let id = model.id.clone();
+        if let Err(error) = self.catalog.add(model) {
+            self.fail(error.to_string());
+            return Err(error.into());
+        }
+        self.runtime.insert(id.clone(), RuntimePose::default());
+        self.assets.insert(id.clone(), AssetRuntimeState::pending());
+        // A new catalog row/entity is a geometry-level change (the adapter must at
+        // least create a placeholder root), so registration bumps the catalog
+        // revision exactly like a procedural load. Status transitions never do.
+        self.catalog_revision = self.catalog_revision.saturating_add(1);
+        if self.auto_frame {
+            self.frame_scene();
+        }
+        self.last_error = None;
+        self.touch();
+        Ok(id)
+    }
+
+    // ---- external-asset readiness -------------------------------------------
+
+    /// Resolved external descriptor for `id`, if the record came from
+    /// `cinematic.asset/v1`. Procedural models return None.
+    pub fn asset_descriptor(&self, id: &str) -> Option<&AssetDescriptor> {
+        self.catalog.get(id)?.asset.as_ref()
+    }
+
+    /// Current readiness of an external asset, or None for unknown ids and
+    /// procedural models. Adapters poll this to decide what still needs loading;
+    /// `pending_asset_ids` returns the same information in catalog order.
+    pub fn asset_status(&self, id: &str) -> Option<AssetStatus> {
+        self.assets.get(id).map(|state| state.status)
+    }
+
+    /// Sanitized failure message for a `failed` external asset. None while
+    /// pending/ready, for procedural models, and for unknown ids.
+    pub fn asset_error(&self, id: &str) -> Option<&str> {
+        self.assets.get(id).and_then(|state| state.error.as_deref())
+    }
+
+    /// External ids still awaiting an adapter result, in catalog (insertion) order.
+    /// Deterministic because it walks the catalog, not the id-keyed map.
+    pub fn pending_asset_ids(&self) -> Vec<&str> {
+        self.catalog
+            .models()
+            .iter()
+            .filter(|model| {
+                self.assets
+                    .get(&model.id)
+                    .is_some_and(|state| state.status == AssetStatus::Pending)
+            })
+            .map(|model| model.id.as_str())
+            .collect()
+    }
+
+    /// Report that the adapter finished loading/spawning an external asset.
+    ///
+    /// Contract (also documented in assets/README.md):
+    ///   * pending -> ready: clears `asset.error`, clears `lastError`, touches
+    ///     `revision`, and NOT `catalog_revision` (no scene respawn);
+    ///   * ready -> ready: idempotent success, no revision change (a retried adapter
+    ///     notification must not churn snapshot polls);
+    ///   * failed -> ready: rejected with `AssetStatusConflict`; failed is terminal,
+    ///     retry by unloading and registering again;
+    ///   * unknown id, procedural id, or unloaded id: `UnknownAsset`.
+    pub fn mark_asset_ready(&mut self, id: &str) -> Result<(), EngineError> {
+        let Some(state) = self.assets.get(id) else {
+            return Err(EngineError::UnknownAsset { id: id.to_owned() });
+        };
+        match state.status {
+            AssetStatus::Ready => {
+                self.clear_error();
+                return Ok(());
+            }
+            AssetStatus::Failed => {
+                return Err(EngineError::AssetStatusConflict {
+                    id: id.to_owned(),
+                    status: AssetStatus::Failed.as_str(),
+                    requested: AssetStatus::Ready.as_str(),
+                });
+            }
+            AssetStatus::Pending => {}
+        }
+        // Re-borrow after the immutable check so the state write and the engine
+        // bookkeeping do not overlap.
+        if let Some(state) = self.assets.get_mut(id) {
+            state.status = AssetStatus::Ready;
+            state.error = None;
+        }
+        // Readiness is state, not geometry: catalog_revision stays put so the
+        // renderer keeps its existing scene. `revision` advances for snapshot polls.
+        self.clear_error();
+        self.touch();
+        Ok(())
+    }
+
+    /// Report that the adapter could not load/spawn an external asset. The message
+    /// is sanitized (single printable line, <= MAX_ASSET_ERROR_LEN) and stored on
+    /// the asset row; the full raw text belongs in adapter logs.
+    ///
+    /// Contract:
+    ///   * pending -> failed: status/error set, `lastError` cleared (this call
+    ///     succeeded; the failure detail is `asset.error`), `revision` touches,
+    ///     `catalog_revision` does not;
+    ///   * failed -> failed: idempotent success that KEEPS the first error message
+    ///     (deterministic snapshots; retry = unload + reload);
+    ///   * ready -> failed: rejected with `AssetStatusConflict` (a spawned scene
+    ///     must be unloaded rather than relabeled);
+    ///   * unknown/procedural/unloaded id: `UnknownAsset`.
+    pub fn mark_asset_failed(&mut self, id: &str, message: &str) -> Result<(), EngineError> {
+        let Some(state) = self.assets.get(id) else {
+            return Err(EngineError::UnknownAsset { id: id.to_owned() });
+        };
+        match state.status {
+            AssetStatus::Failed => {
+                self.clear_error();
+                return Ok(());
+            }
+            AssetStatus::Ready => {
+                return Err(EngineError::AssetStatusConflict {
+                    id: id.to_owned(),
+                    status: AssetStatus::Ready.as_str(),
+                    requested: AssetStatus::Failed.as_str(),
+                });
+            }
+            AssetStatus::Pending => {}
+        }
+        let error = sanitize_asset_error(message);
+        if let Some(state) = self.assets.get_mut(id) {
+            state.status = AssetStatus::Failed;
+            state.error = Some(error);
+        }
+        self.clear_error();
+        self.touch();
+        Ok(())
+    }
+
     /// Remove a loaded model root plus its runtime pose. This is the actual model
     /// unload path (not just hiding/filtering a snapshot row): the next snapshot has
     /// no entity/model row and the Bevy adapter rebuilds from `catalog_revision`.
+    /// For an external record this also drops its pending/ready/failed asset row, so
+    /// a late adapter callback fails with `UnknownAsset` instead of resurrecting
+    /// state (unload + reload is the documented retry path).
     ///
     /// Contract:
     ///   * unknown id -> `UnknownEntity` recorded in `lastError`; catalog, selection,
@@ -633,8 +870,11 @@ impl EngineState {
             return Err(error);
         };
         // Runtime pose shares the model-id key; retaining it would leak a stale
-        // offset/heading into a later reload of the same authored source.
+        // offset/heading into a later reload of the same authored source. Asset
+        // readiness is removed too: an unload during pending must forget the id, so
+        // a late adapter callback gets UnknownAsset instead of resurrecting state.
         self.runtime.remove(id);
+        self.assets.remove(id);
         self.catalog_revision = self.catalog_revision.saturating_add(1);
         if active_source_removed {
             // Normal unload restores the reserved pre-cutscene camera/view; with a
@@ -1249,7 +1489,12 @@ impl EngineState {
                 .iter()
                 .map(|model| self.entity_summary_for_model(model))
                 .collect(),
-            models: self.catalog.models().iter().map(model_summary).collect(),
+            models: self
+                .catalog
+                .models()
+                .iter()
+                .map(|model| self.model_summary_for_model(model))
+                .collect(),
             pending_requests: self.requests.len(),
             last_error: self.last_error.clone(),
         }
@@ -1299,6 +1544,44 @@ impl EngineState {
                     triangles: part.mesh.triangle_count(),
                 })
                 .collect(),
+            asset: self.asset_summary_for_model(model),
+        }
+    }
+
+    /// Compact asset row for snapshots. Procedural models have no descriptor and
+    /// therefore no row. Status is read from the engine map (not the model), which
+    /// is what lets readiness change without a catalog rebuild.
+    fn asset_summary_for_model(&self, model: &GeneratedModel) -> Option<AssetSummary> {
+        let descriptor = model.asset.as_ref()?;
+        let state = self.assets.get(&model.id);
+        Some(AssetSummary {
+            uri: descriptor.uri.clone(),
+            scene: descriptor.scene,
+            animation: descriptor.animation.clone(),
+            // Defensive fallback: every external model is inserted together with its
+            // pending state, so a missing row can only mean a future code path forgot
+            // the insert; reporting "pending" never fabricates readiness.
+            status: state
+                .map(|state| state.status)
+                .unwrap_or(AssetStatus::Pending)
+                .as_str(),
+            error: state.and_then(|state| state.error.clone()),
+        })
+    }
+
+    fn model_summary_for_model(&self, model: &GeneratedModel) -> ModelSummary {
+        ModelSummary {
+            id: model.id.clone(),
+            name: model.name.clone(),
+            group: model.group.clone(),
+            vertices: model.vertex_count,
+            triangles: model.triangle_count,
+            parts: model.part_count(),
+            // "loaded" means registered in the catalog (the model row exists), not
+            // GPU readiness. External readiness is the separate `asset.status`; this
+            // keeps the historical meaning for procedural rows unchanged.
+            loaded: true,
+            asset: self.asset_summary_for_model(model),
         }
     }
 
@@ -1529,20 +1812,6 @@ impl EngineState {
 
     fn touch(&mut self) {
         self.revision = self.revision.saturating_add(1);
-    }
-}
-
-fn model_summary(model: &GeneratedModel) -> ModelSummary {
-    ModelSummary {
-        id: model.id.clone(),
-        name: model.name.clone(),
-        group: model.group.clone(),
-        vertices: model.vertex_count,
-        triangles: model.triangle_count,
-        parts: model.part_count(),
-        // Models only enter the catalog after full parse/generate validation; a
-        // failed load is reported via lastError and never creates a row here.
-        loaded: true,
     }
 }
 

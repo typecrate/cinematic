@@ -7,10 +7,13 @@ import { describe, expect, it } from 'vitest';
 import {
     createEmptySnapshot,
     createIdleCutscene,
+    normalizeAsset,
+    normalizeAssetStatus,
     normalizeCameraView,
     normalizeCutscene,
     normalizeCutsceneStatus,
     normalizeSnapshot,
+    parseAssetLoadSummary,
     parseLoadSummary,
     parseSnapshotJson
 } from './snapshot';
@@ -359,6 +362,168 @@ describe('parseLoadSummary', () => {
             ok: true,
             id: null,
             message: '',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+    });
+});
+
+describe('external asset normalization', () => {
+    it('normalizes the frozen pending/ready/failed status variants', () => {
+        expect(normalizeAssetStatus('pending')).toBe('pending');
+        expect(normalizeAssetStatus('READY')).toBe('ready');
+        expect(normalizeAssetStatus({ state: 'failed' })).toBe('failed');
+        expect(normalizeAssetStatus('unknown')).toBeNull();
+        expect(normalizeAssetStatus(undefined)).toBeNull();
+    });
+
+    it('keeps a valid additive asset row on entities and model metrics', () => {
+        const asset = {
+            uri: 'assets/fixtures/BoomBox.glb',
+            scene: 0,
+            animation: { clip: 0, autoplay: true, repeat: false },
+            status: 'ready',
+            error: '  stale adapter detail  '
+        };
+        const snapshot = normalizeSnapshot({
+            ready: true,
+            entities: [
+                {
+                    id: 'fixture.boombox',
+                    name: 'PBR BoomBox',
+                    vertices: 0,
+                    triangles: 0,
+                    parts: 0,
+                    controllable: false,
+                    asset
+                }
+            ],
+            models: [
+                {
+                    id: 'fixture.boombox',
+                    name: 'PBR BoomBox',
+                    loaded: true,
+                    asset
+                }
+            ]
+        });
+        const expectedAsset = {
+            uri: 'assets/fixtures/BoomBox.glb',
+            scene: 0,
+            animation: { clip: 0, autoplay: true, repeat: false },
+            status: 'ready',
+            error: 'stale adapter detail'
+        };
+        expect(snapshot.entities[0]?.asset).toEqual(expectedAsset);
+        expect(snapshot.models[0]?.asset).toEqual(expectedAsset);
+        expect(snapshot.entities[0]?.controllable).toBe(false);
+    });
+
+    it('drops malformed/invalid asset rows instead of inventing readiness', () => {
+        expect(normalizeAsset({ uri: '', status: 'ready' })).toBeNull();
+        expect(normalizeAsset({ uri: 'assets/x.glb' })).toBeNull();
+        expect(normalizeAsset({ uri: 'assets/x.glb', status: 'exploded' })).toBeNull();
+        expect(normalizeAsset({ status: 'pending' })).toBeNull();
+        expect(normalizeAsset(null)).toBeNull();
+        const snapshot = normalizeSnapshot({
+            ready: true,
+            entities: [{ id: 'plain', asset: { uri: 'assets/x.glb', status: 'exploded' } }]
+        });
+        // The optional key is omitted for malformed rows, matching legacy
+        // snapshots that never had the field at all.
+        expect(snapshot.entities).toEqual([
+            {
+                id: 'plain',
+                name: 'plain',
+                group: '',
+                kind: '',
+                vertices: 0,
+                triangles: 0,
+                parts: 0,
+                position: null,
+                controllable: true
+            }
+        ]);
+    });
+
+    it('leaves a legacy procedural snapshot without an asset key', () => {
+        const snapshot = normalizeSnapshot({
+            ready: true,
+            entities: [{ id: 'architecture.relay-spire', name: 'Relay Spire' }],
+            models: [{ id: 'architecture.relay-spire', name: 'Relay Spire', loaded: true }]
+        });
+        expect(snapshot.entities[0]).not.toHaveProperty('asset');
+        expect(snapshot.models[0]).not.toHaveProperty('asset');
+    });
+
+    it('parses the synchronous load_asset_json id contract', () => {
+        expect(parseAssetLoadSummary('fixture.boombox')).toEqual({
+            ok: true,
+            id: 'fixture.boombox',
+            message: '',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+        // Future JSON summary upgrade stays accepted, id/error semantics included.
+        expect(parseAssetLoadSummary('{"ok":true,"id":"fixture.rigged-figure"}')).toEqual({
+            ok: true,
+            id: 'fixture.rigged-figure',
+            message: '',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+        // The current wasm seam serializes the full EntitySummary after registration;
+        // the runtime id at the root is still the synchronous handle, and measured
+        // metrics stay 0 rather than being copied from a future asset row.
+        expect(
+            parseAssetLoadSummary(
+                JSON.stringify({
+                    id: 'fixture.boombox',
+                    name: 'PBR BoomBox (technical rendering fixture)',
+                    group: 'technical-fixtures',
+                    kind: 'model',
+                    selected: false,
+                    controlled: false,
+                    controllable: false,
+                    position: [24, 0.2345, -3],
+                    rotationY: 0,
+                    bounds: { min: [23.76, 0, -3.24], max: [24.24, 0.469, -2.76] },
+                    metrics: { vertices: 0, triangles: 0, parts: 0 },
+                    parts: [],
+                    asset: { uri: 'assets/fixtures/BoomBox.glb', scene: 0, status: 'pending' }
+                })
+            )
+        ).toEqual({
+            ok: true,
+            id: 'fixture.boombox',
+            message: '',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+        expect(parseAssetLoadSummary('{"error":"duplicate id"}')).toEqual({
+            ok: false,
+            id: null,
+            message: 'duplicate id',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+        expect(parseAssetLoadSummary('')).toEqual({
+            ok: false,
+            id: null,
+            message: 'Engine returned an empty external-asset id',
+            vertices: 0,
+            triangles: 0,
+            parts: 0
+        });
+        expect(parseAssetLoadSummary('something went wrong')).toEqual({
+            ok: false,
+            id: null,
+            message: 'something went wrong',
             vertices: 0,
             triangles: 0,
             parts: 0

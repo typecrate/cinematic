@@ -1,0 +1,28 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.person.scarlet-knight-body",
+    "name": "Scarlet Knight Body (inspect-only component)",
+    "group": "cinematic.people",
+    "description": "Inspect-only body component of the combined cinematic Scarlet Knight: headless body, ivory knit blouse, navy pleated skirt and dark leather boots (no head, no armour). Shares the combined actor's 53-joint rig, identity root and coordinates so it aligns exactly with the head and armour components. Inspect it on its own; do not overlap it with the combined actor.",
+    "source": {
+        "uri": "assets/people/scarlet-knight-body.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [-0.516708, 0.0, -0.236639],
+        "max": [0.516708, 1.474383, 0.321311]
+    },
+    "root": {
+        "transform": {
+            "translation": [29.0, 0.0, 6.0],
+            "rotation_deg": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0]
+        },
+        "controllable": false
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "MakeHuman/MPFB base (CC0), Poly Haven terlenka and ambientCG Leather026 (CC0)",
+        "attribution": "Scarlet Knight body by this repository's open-base character pipeline; see public/assets/people/ATTRIBUTION.md."
+    }
+}

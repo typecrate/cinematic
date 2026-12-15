@@ -1,0 +1,401 @@
+"""Reload exported component GLBs in Blender and render visual evidence.
+
+Run through build.ts, which writes the render manifest:
+
+  yarn vite-node tools/character-authoring/build.ts --render --workspace Temp/t26
+
+Why re-import instead of rendering the authoring scene: the shipped bytes must
+prove geometry, embedded textures, materials and armature by themselves. This is
+the T21 lesson promoted into the tracked pipeline, including the importer's
+hidden Icosphere custom bone shape (excluded from bounds and render).
+"""
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+
+import bpy
+from mathutils import Vector
+
+ARGV = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+PARSER = argparse.ArgumentParser()
+PARSER.add_argument("--input", required=True, help="render-input.json written by build.ts")
+ARGS = PARSER.parse_args(ARGV)
+
+with open(ARGS.input, "r", encoding="utf-8") as handle:
+    INPUT = json.load(handle)
+
+RENDERS = INPUT["rendersDir"]
+REPORT_PATH = INPUT.get("reportPath", os.path.join(INPUT["outDir"], "render-report.json"))
+FRONT_SIGN = float(INPUT.get("frontSign", -1.0))
+os.makedirs(RENDERS, exist_ok=True)
+
+REPORT = {"renders": [], "warnings": [], "errors": [], "files": []}
+START = time.perf_counter()
+
+
+def warning(message):
+    REPORT["warnings"].append(message)
+    print("T23_RENDER_WARNING", message, flush=True)
+
+
+def fail(message):
+    REPORT["errors"].append(message)
+    print("T23_RENDER_ERROR", message, flush=True)
+    raise RuntimeError(message)
+
+
+def sha256(path):
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
+
+
+def reset_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def import_glb(path):
+    bpy.ops.import_scene.gltf(filepath=path)
+    imported = list(bpy.context.scene.objects)
+    # The glTF importer creates a hidden Icosphere as the armature's custom bone
+    # display shape. It must never contribute to bounds or renders.
+    for obj in imported:
+        if obj.name.startswith("Icosphere"):
+            obj.hide_render = True
+            obj.hide_set(True)
+    return imported
+
+
+def mesh_objects(objects):
+    return [obj for obj in objects if obj.type == "MESH" and not obj.hide_render and not obj.name.startswith("Icosphere")]
+
+
+def world_bounds(objects):
+    low = Vector((math.inf, math.inf, math.inf))
+    high = Vector((-math.inf, -math.inf, -math.inf))
+    for obj in mesh_objects(objects):
+        for vertex in obj.data.vertices:
+            point = obj.matrix_world @ vertex.co
+            low.x = min(low.x, point.x)
+            low.y = min(low.y, point.y)
+            low.z = min(low.z, point.z)
+            high.x = max(high.x, point.x)
+            high.y = max(high.y, point.y)
+            high.z = max(high.z, point.z)
+    return low, high
+
+
+def add_studio(bounds_low, bounds_high):
+    bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, 0))
+    floor = bpy.context.active_object
+    floor.name = "T23_StudioFloor"
+    floor_material = bpy.data.materials.new("T23_Floor")
+    floor_material.use_nodes = True
+    floor_bsdf = floor_material.node_tree.nodes.get("Principled BSDF")
+    floor_bsdf.inputs["Base Color"].default_value = (0.22, 0.23, 0.25, 1.0)
+    floor_bsdf.inputs["Roughness"].default_value = 0.65
+    floor.data.materials.append(floor_material)
+
+    world = bpy.data.worlds.new("T23_World")
+    bpy.context.scene.world = world
+    world.use_nodes = True
+    background = world.node_tree.nodes.get("Background")
+    background.inputs["Color"].default_value = (0.055, 0.065, 0.085, 1.0)
+    background.inputs["Strength"].default_value = 0.5
+
+    def add_area(name, location, energy, size, color):
+        data = bpy.data.lights.new(name, type="AREA")
+        data.energy = energy
+        data.shape = "DISK"
+        data.size = size
+        data.color = color
+        obj = bpy.data.objects.new(name, data)
+        bpy.context.scene.collection.objects.link(obj)
+        obj.location = location
+        direction = Vector((0, 0, (bounds_low.z + bounds_high.z) / 2)) - obj.location
+        obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+        return obj
+
+    height = max(0.6, bounds_high.z - bounds_low.z)
+    add_area("T23_Key", (-1.6, FRONT_SIGN * 2.4, bounds_high.z + 0.9), 420, 2.2, (1.0, 0.92, 0.84))
+    add_area("T23_Fill", (1.9, FRONT_SIGN * 1.8, bounds_low.z + height * 0.55), 150, 2.0, (0.78, 0.86, 1.0))
+    add_area("T23_Rim", (0.4, -FRONT_SIGN * 2.2, bounds_high.z + 0.6), 260, 1.6, (0.92, 0.96, 1.0))
+
+
+def add_camera():
+    camera_data = bpy.data.cameras.new("T23_Camera")
+    camera_data.clip_start = 0.01
+    camera_data.clip_end = 100.0
+    camera = bpy.data.objects.new("T23_Camera", camera_data)
+    bpy.context.scene.collection.objects.link(camera)
+    bpy.context.scene.camera = camera
+    return camera
+
+
+def aim(camera, location, target, lens):
+    camera.location = location
+    direction = Vector(target) - Vector(location)
+    camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    camera.data.lens = lens
+
+
+def configure_render():
+    scene = bpy.context.scene
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.look = "AgX - Medium High Contrast"
+    scene.view_settings.exposure = -0.35
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 64
+    scene.eevee.use_raytracing = True
+    scene.render.filepath = ""
+    return scene
+
+
+def render_to(scene, name, width, height):
+    scene.render.resolution_x = width
+    scene.render.resolution_y = height
+    path = os.path.join(RENDERS, name)
+    scene.render.filepath = path
+    start = time.perf_counter()
+    try:
+        bpy.ops.render.render(write_still=True)
+        engine = scene.render.engine
+    except Exception as error:  # noqa: BLE001 - headless host may lack a GPU context
+        warning(f"EEVEE render failed for {name}: {error}; falling back to Cycles CPU")
+        scene.render.engine = "CYCLES"
+        scene.cycles.device = "CPU"
+        scene.cycles.samples = 48
+        scene.cycles.use_denoising = True
+        bpy.ops.render.render(write_still=True)
+        engine = scene.render.engine
+    entry = {
+        "file": os.path.relpath(path, INPUT["workspace"]),
+        "engine": engine,
+        "width": width,
+        "height": height,
+        "seconds": round(time.perf_counter() - start, 3),
+        "bytes": os.path.getsize(path) if os.path.isfile(path) else 0,
+        "sha256": sha256(path) if os.path.isfile(path) else None,
+    }
+    REPORT["renders"].append(entry)
+    print("T23_RENDER", entry, flush=True)
+    return entry
+
+
+def measure_skinning(objects, armature, bone_name, degrees):
+    """Pose a bone and measure evaluated vertex movement per mesh."""
+    pose_bone = armature.pose.bones.get(bone_name)
+    if pose_bone is None:
+        return {"bone": bone_name, "error": "missing pose bone"}
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+
+    def points(obj):
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        result = [evaluated.matrix_world @ vertex.co for vertex in mesh.vertices]
+        evaluated.to_mesh_clear()
+        return result
+
+    targets = [obj for obj in objects if obj.type == "MESH"]
+    rest = {obj.name: points(obj) for obj in targets}
+    pose_bone.rotation_mode = "XYZ"
+    pose_bone.rotation_euler = (0.0, 0.0, math.radians(degrees))
+    bpy.context.view_layer.update()
+    depsgraph.update()
+    measured = {}
+    for obj in targets:
+        posed = points(obj)
+        measured[obj.name] = round(max((a - b).length for a, b in zip(posed, rest[obj.name])), 6)
+    pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+    bpy.context.view_layer.update()
+    depsgraph.update()
+    return {"bone": bone_name, "degrees": degrees, "maxDisplacementM": measured}
+
+
+def render_file(entry):
+    path = entry["path"]
+    reset_scene()
+    imported = import_glb(path)
+    meshes = mesh_objects(imported)
+    armatures = [obj for obj in imported if obj.type == "ARMATURE"]
+    if not meshes or not armatures:
+        fail(f"{entry['id']}: import produced no mesh or armature")
+    low, high = world_bounds(imported)
+    center = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2))
+    height = high.z - low.z
+    REPORT["files"].append(
+        {
+            "id": entry["id"],
+            "path": path,
+            "bytes": os.path.getsize(path),
+            "sha256": sha256(path),
+            "objects": [
+                {
+                    "name": obj.name,
+                    "type": obj.type,
+                    "vertices": len(obj.data.vertices) if obj.type == "MESH" else None,
+                    "polygons": len(obj.data.polygons) if obj.type == "MESH" else None,
+                    "materials": [slot.material.name for slot in obj.material_slots if slot.material] if obj.type == "MESH" else [],
+                }
+                for obj in imported
+                if not obj.name.startswith("Icosphere")
+            ],
+            "boundsBlenderZup": {
+                "min": [round(value, 6) for value in low],
+                "max": [round(value, 6) for value in high],
+            },
+            "heightM": round(height, 6),
+            "armature": {
+                "name": armatures[0].name,
+                "bones": len(armatures[0].data.bones),
+                "meshBindings": [
+                    obj.name
+                    for obj in meshes
+                    if any(mod.type == "ARMATURE" and mod.object == armatures[0] for mod in obj.modifiers)
+                ],
+            },
+        }
+    )
+
+    add_studio(low, high)
+    camera = add_camera()
+    scene = configure_render()
+    distance = max(1.4, height * 2.45)
+    aim(camera, (0, FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+    render_to(scene, f"{entry['id']}-front.png", 720, 1000)
+    aim(camera, (0, -FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+    render_to(scene, f"{entry['id']}-back.png", 720, 1000)
+    aim(camera, (-distance * 0.62, FRONT_SIGN * distance * 0.78, center.z + 0.05), (0, 0, center.z), 65)
+    render_to(scene, f"{entry['id']}-three-quarter.png", 720, 1000)
+
+    if entry.get("headClose", False):
+        aim(camera, (0, FRONT_SIGN * 1.15, 1.57), (0, 0, 1.57), 85)
+        render_to(scene, f"{entry['id']}-head-close.png", 720, 720)
+    if entry.get("detailClose", False):
+        aim(camera, (0, FRONT_SIGN * 1.9, 0.78), (0, 0, 0.78), 80)
+        render_to(scene, f"{entry['id']}-detail-close.png", 720, 720)
+    if entry.get("armourClose", False):
+        # T25 plate evidence: torso/gorget at 1.12 m and tassets/greaves at 0.5 m.
+        aim(camera, (0.42, FRONT_SIGN * 1.05, 1.16), (0, 0, 1.14), 85)
+        render_to(scene, f"{entry['id']}-armour-close.png", 720, 720)
+        aim(camera, (0.34, FRONT_SIGN * 1.5, 0.78), (0, 0, 0.45), 58)
+        render_to(scene, f"{entry['id']}-legs-close.png", 720, 720)
+
+    # Skinning proof on the imported armature. Imported GLBs prove that the
+    # shipped skin weights, joints and bind matrices actually deform the meshes.
+    body_meshes = [obj for obj in meshes if "Body" in obj.name]
+    head_meshes = [obj for obj in meshes if "Head" in obj.name or "Hair" in obj.name or "Eyes" in obj.name]
+    armour_meshes = [obj for obj in meshes if "Armour" in obj.name]
+    skirt_meshes = [obj for obj in meshes if "Skirt" in obj.name]
+    if body_meshes:
+        proof = measure_skinning(body_meshes, armatures[0], "upperarm_l", 35)
+        REPORT.setdefault("skinning", {})[entry["id"] + ".bodyArm"] = proof
+        if max(proof.get("maxDisplacementM", {}).values() or [0]) < 0.01:
+            fail(f"{entry['id']}: imported body does not deform with upperarm_l")
+        if skirt_meshes:
+            skirt_proof = measure_skinning(skirt_meshes, armatures[0], "thigh_l", 20)
+            REPORT.setdefault("skinning", {})[entry["id"] + ".skirtThigh"] = skirt_proof
+            if max(skirt_proof.get("maxDisplacementM", {}).values() or [0]) < 0.005:
+                fail(f"{entry['id']}: imported skirt does not deform with thigh_l")
+        # Render the imported pose before resetting (the helper restores rest pose).
+        aim(camera, (0, FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+        pose_bone = armatures[0].pose.bones.get("upperarm_l")
+        if pose_bone is not None:
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = (0.0, 0.0, math.radians(35))
+            bpy.context.view_layer.update()
+            render_to(scene, f"{entry['id']}-posed-arm.png", 720, 1000)
+            pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+            bpy.context.view_layer.update()
+    elif head_meshes:
+        proof = measure_skinning(head_meshes, armatures[0], "head", 15)
+        REPORT.setdefault("skinning", {})[entry["id"] + ".head"] = proof
+        if max(proof.get("maxDisplacementM", {}).values() or [0]) < 0.005:
+            fail(f"{entry['id']}: imported head does not deform with head bone")
+    if armour_meshes:
+        # Rigid plate proof: the pauldron/vambrace/couter set must follow upperarm_l
+        # exactly as the body does, using the shipped weights.
+        armour_proof = measure_skinning(armour_meshes, armatures[0], "upperarm_l", 35)
+        REPORT.setdefault("skinning", {})[entry["id"] + ".armourArm"] = armour_proof
+        if max(armour_proof.get("maxDisplacementM", {}).values() or [0]) < 0.01:
+            fail(f"{entry['id']}: imported armour does not deform with upperarm_l")
+
+    if entry.get("posedJoints", False):
+        # Posed joint evidence: arm, thigh and knee simultaneously. This is the
+        # visual companion to the per-bone displacement measurements and shows the
+        # plate keeps its clearances away from the cloth in motion.
+        pose_bones = {
+            "upperarm_l": (0.0, 0.0, 38.0),
+            "lowerarm_l": (0.0, 0.0, 22.0),
+            "thigh_l": (18.0, 0.0, 0.0),
+            "calf_l": (-16.0, 0.0, 0.0),
+        }
+        applied = []
+        for bone_name, euler in pose_bones.items():
+            pose_bone = armatures[0].pose.bones.get(bone_name)
+            if pose_bone is None:
+                continue
+            pose_bone.rotation_mode = "XYZ"
+            pose_bone.rotation_euler = tuple(math.radians(value) for value in euler)
+            applied.append(pose_bone)
+        bpy.context.view_layer.update()
+        aim(camera, (-distance * 0.55, FRONT_SIGN * distance * 0.8, center.z + 0.05), (0, 0, center.z), 65)
+        render_to(scene, f"{entry['id']}-posed-joints.png", 720, 1000)
+        aim(camera, (0.42, FRONT_SIGN * 1.05, 1.16), (0, 0, 1.14), 85)
+        render_to(scene, f"{entry['id']}-posed-joints-close.png", 720, 720)
+        for pose_bone in applied:
+            pose_bone.rotation_euler = (0.0, 0.0, 0.0)
+        bpy.context.view_layer.update()
+
+
+def render_assembled(entry):
+    reset_scene()
+    imported = []
+    for path in entry["paths"]:
+        imported.extend(import_glb(path))
+    meshes = mesh_objects(imported)
+    if not meshes:
+        fail(f"{entry['id']}: assembled import produced no meshes")
+    low, high = world_bounds(imported)
+    center = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2))
+    add_studio(low, high)
+    camera = add_camera()
+    scene = configure_render()
+    distance = max(1.4, (high.z - low.z) * 2.45)
+    aim(camera, (0, FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+    render_to(scene, f"{entry['id']}-front.png", 720, 1000)
+    aim(camera, (0, -FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
+    render_to(scene, f"{entry['id']}-back.png", 720, 1000)
+    REPORT["files"].append(
+        {
+            "id": entry["id"],
+            "paths": entry["paths"],
+            "objects": len(imported),
+            "meshes": len(meshes),
+            "boundsBlenderZup": {
+                "min": [round(value, 6) for value in low],
+                "max": [round(value, 6) for value in high],
+            },
+            "heightM": round(high.z - low.z, 6),
+        }
+    )
+
+
+for entry in INPUT["files"]:
+    render_file(entry)
+for entry in INPUT.get("assembled", []):
+    render_assembled(entry)
+
+REPORT["importSeconds"] = round(time.perf_counter() - START, 3)
+REPORT["success"] = True
+with open(REPORT_PATH, "w", encoding="utf-8") as handle:
+    json.dump(REPORT, handle, indent=2)
+print("T23_RENDER_REPORT", REPORT_PATH, flush=True)

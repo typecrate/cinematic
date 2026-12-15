@@ -5,16 +5,20 @@
 //   * copies core MeshData into Bevy Mesh attributes (normals are already computed),
 //   * converts core Material to StandardMaterial (linear colors; opaque),
 //   * spawns one root entity per model + one child per part + camera/lights,
+//   * for external `cinematic.asset/v1` models (no core parts): spawns the pose root,
+//     a manifest-root child and (async) the imported GLB scene under it via the
+//     `asset_runtime` module, then reports pending -> ready|failed through core,
 //   * ticks core state once per frame with keyboard input and writes back root and
 //     camera Transforms.
 // Therefore replacing this crate with another renderer never changes the model
 // format, selection/possession state, snapshots, or the JS API.
 //
 // FEATURES: the workspace pins Bevy =0.20.1 with `default-features = false` and a
-// surgical 3D list. The canonical `3d` feature also enables glTF, gamepad
-// (libudev), X11/Wayland, clipboard and fonts; this package uses none of them and
-// the CI host does not have those system headers. Default backend is WebGL2; an
-// optional `webgpu` feature forwards to Bevy for deployers that opt in.
+// surgical 3D list. `bevy_gltf` + `gltf_animation` + `jpeg` are required for the
+// external GLB path; the rest of the canonical `3d` feature (gamepad/libudev,
+// Wayland, clipboard, fonts) is still intentionally absent and the CI host does not
+// have those system headers. Default backend is WebGL2; an optional `webgpu` feature
+// forwards to Bevy for deployers that opt in.
 //
 // THREADING: wasm is single-threaded. The same Arc<Mutex<EngineState>> compiles and
 // runs natively. Every lock is scoped to one short read/write; assets are added
@@ -22,16 +26,29 @@
 use std::collections::{HashMap, hash_map::Entry};
 
 use bevy::{
-    asset::RenderAssetUsages,
-    camera::visibility::NoFrustumCulling,
+    asset::{AssetMetaCheck, AssetPlugin, RenderAssetUsages},
+    camera::{Exposure, Hdr, visibility::NoFrustumCulling},
     color::LinearRgba,
     mesh::{Indices, VertexAttributeValues},
     prelude::*,
-    render::render_resource::PrimitiveTopology,
+    render::{
+        render_resource::PrimitiveTopology,
+        view::{Msaa, Tonemapping},
+    },
 };
 use cinematic_core::{
-    CAMERA_FAR, CAMERA_NEAR, CameraSnapshot, EngineState, Material, MeshData, MovementInput,
-    RenderPose, SharedEngine, WaveTerm, wave_height_and_gradient, wave_normal_with_base,
+    AssetStatus, CAMERA_FAR, CAMERA_NEAR, CameraSnapshot, EngineState, Material, MeshData,
+    MovementInput, RenderPose, SharedEngine, WaveTerm, wave_height_and_gradient,
+    wave_normal_with_base,
+};
+
+// External GLB runtime (`cinematic.asset/v1`). Lives in its own module because the
+// load/instantiate/animate lifecycle is long enough to deserve focused tests; this
+// module owns every Bevy type it needs (nothing new leaks through the JS facade).
+mod asset_runtime;
+use asset_runtime::{
+    AssetPlacement, AssetRuntime, advance_asset_loads, on_asset_instance_ready,
+    placement_transform, reconcile_entries,
 };
 
 /// Resource wrapper so the adapter never confuses the shared engine with another
@@ -94,23 +111,29 @@ impl Plugin for BevyCinematicPlugin {
     fn build(&self, app: &mut App) {
         app.insert_resource(CinematicBridge(self.shared.clone()))
             .init_resource::<SceneVisuals>()
+            .init_resource::<AssetRuntime>()
             .add_systems(Startup, setup_camera_and_lights)
-            // Chain guarantees: model sync -> one state tick -> ambient mesh
-            // animation -> visual/camera write. Bevy `Res<Time>` is virtual time
-            // (host-scalable/pausable), not a wall-clock guarantee; the cutscene
-            // timeline is nevertheless independently parameterized and does not stop
-            // this ambient sampler when the timeline is paused.
+            // Chain guarantees: model sync -> external GLB advancement -> one state
+            // tick -> ambient mesh animation -> visual/camera write. Bevy `Res<Time>`
+            // is virtual time (host-scalable/pausable), not a wall-clock guarantee;
+            // the cutscene timeline is nevertheless independently parameterized and
+            // does not stop this ambient sampler when the timeline is paused.
+            //
+            // `WorldInstanceReady` (the external GLB spawn proof) is an observer, not
+            // an Update system; it runs when the world instance spawner flushes.
             .add_systems(
                 Update,
                 (
                     sync_models,
+                    advance_asset_loads,
                     tick_engine,
                     animate_waves,
                     apply_root_transforms,
                     apply_camera_transform,
                 )
                     .chain(),
-            );
+            )
+            .add_observer(on_asset_instance_ready);
     }
 }
 
@@ -132,10 +155,33 @@ pub fn build_bevy_app(shared: SharedEngine, canvas_selector: Option<&str>) -> Ap
     };
 
     let mut app = App::new();
-    app.add_plugins(DefaultPlugins.set(WindowPlugin {
-        primary_window: Some(window),
-        ..default()
-    }));
+    app.add_plugins(
+        DefaultPlugins
+            .set(WindowPlugin {
+                primary_window: Some(window),
+                ..default()
+            })
+            // External-asset URI policy (see `asset_runtime.rs`): cinematic.asset/v1
+            // URIs are document-base-relative and include the `assets/` segment
+            // (`assets/fixtures/BoomBox.glb`). On wasm the HTTP reader prefixes
+            // `file_path` in front of every asset path, so clearing it makes the
+            // authored URI the exact fetch URL — Vite serves
+            // `public/assets/fixtures/BoomBox.glb` at `/assets/fixtures/BoomBox.glb`,
+            // resolved once against the document base (no `/assets/assets/...`).
+            // Native hosts use `public/` as the root so the same URI resolves to
+            // `public/assets/fixtures/...`. Web has no `.meta` sidecars; Vite's SPA
+            // fallback would answer a `.meta` probe with index.html and fail the
+            // whole load, so never check meta on any target (T13 evidence).
+            .set(AssetPlugin {
+                file_path: if cfg!(target_arch = "wasm32") {
+                    String::new()
+                } else {
+                    "public".to_owned()
+                },
+                meta_check: AssetMetaCheck::Never,
+                ..default()
+            }),
+    );
     app.insert_resource(ClearColor(Color::srgb(0.012, 0.018, 0.03)));
     app.add_plugins(BevyCinematicPlugin { shared });
     app
@@ -187,7 +233,11 @@ impl CinematicRuntime {
 /// the adapter, not the model format, so a future renderer can choose its own
 /// environment. Positions are relative to the authored scene origin; all four
 /// sample models fit within ~40 units.
-fn setup_camera_and_lights(mut commands: Commands, shared: Res<CinematicBridge>) {
+fn setup_camera_and_lights(
+    mut commands: Commands,
+    shared: Res<CinematicBridge>,
+    mut images: ResMut<Assets<Image>>,
+) {
     let camera = shared
         .0
         .lock()
@@ -200,9 +250,31 @@ fn setup_camera_and_lights(mut commands: Commands, shared: Res<CinematicBridge>)
             distance: 26.0,
         });
 
+    // Analytic environment lighting: Bevy 0.20 builds a 1x1x6 Rgba16Float gradient
+    // cubemap in memory, so no prefiltered/licensed IBL asset is needed and no
+    // runtime IBL compute pass runs on WebGL2. This is basic ambient/specular
+    // context for PBR, not a photometric studio environment; intensity stays low so
+    // the existing key/rim/ambient balance is preserved.
+    let environment = EnvironmentMapLight::hemispherical_gradient(
+        &mut images,
+        Color::srgb(0.42, 0.52, 0.72),
+        Color::srgb(0.28, 0.32, 0.40),
+        Color::srgb(0.10, 0.085, 0.07),
+    )
+    .with_intensity(120.0);
+
     let camera_entity = commands
         .spawn((
             Camera3d::default(),
+            // First-stage cinematic PBR stack (proven by the T13 spike on
+            // wasm/WebGL2): HDR view target, a LUT tonemapper compiled in through
+            // `tonemapping_luts`, explicit exposure (BLENDER calibration default)
+            // and camera-scoped 4x MSAA. No TAA/SSAO/SSR/DOF.
+            Hdr,
+            Tonemapping::TonyMcMapface,
+            Exposure::default(),
+            Msaa::Sample4,
+            environment,
             Projection::Perspective(PerspectiveProjection {
                 near: CAMERA_NEAR,
                 far: CAMERA_FAR,
@@ -281,8 +353,10 @@ fn sync_models(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<StandardMaterial>>,
+    asset_server: Res<AssetServer>,
+    mut asset_runtime: ResMut<AssetRuntime>,
 ) {
-    let (revision, models, poses) = {
+    let (revision, models, poses, statuses) = {
         let Ok(engine) = shared.0.lock() else {
             return;
         };
@@ -302,7 +376,23 @@ fn sync_models(
                     .map(|pose| (model.id.clone(), pose))
             })
             .collect();
-        (revision, models, poses)
+        // Current readiness per external id. `ensure_entry` uses a Pending status to
+        // distinguish a fresh registration from the failed registration it must not
+        // retry (unload + reload can both happen before this sync).
+        let statuses: HashMap<String, AssetStatus> = models
+            .iter()
+            .filter(|model| model.asset.is_some())
+            .filter_map(|model| {
+                engine
+                    .asset_status(&model.id)
+                    .map(|status| (model.id.clone(), status))
+            })
+            .collect();
+        // Prune loader entries for unloaded external models before the scene
+        // rebuild attaches replacements. This runs under the same revision gate as
+        // the visuals, so a status-only change (ready/failed) never reseeds them.
+        reconcile_entries(&mut asset_runtime, &engine);
+        (revision, models, poses, statuses)
     };
 
     for root in visuals.roots.drain(..) {
@@ -333,6 +423,37 @@ fn sync_models(
             ))
             .id();
         visuals.roots.push(root);
+
+        // External (cinematic.asset/v1) model: core supplies no generated parts.
+        // The root above already applies core's runtime pose (translation pivots the
+        // declared world-bounds center). This child owns the manifest root TRS and
+        // receives `WorldAssetRoot` once the GLB scene is ready. The imported
+        // vertices stay GLB-local: core's declared `bounds` already include the root
+        // TRS, so applying it here and the pose there is exactly one application of
+        // each, never root transforms twice on the same vertices.
+        if let Some(descriptor) = &model.asset {
+            let placement = commands
+                .spawn((
+                    Name::new(format!("{} (glb root)", model.name)),
+                    AssetPlacement {
+                        id: model.id.clone(),
+                    },
+                    placement_transform(&descriptor.root),
+                    ChildOf(root),
+                ))
+                .id();
+            // Starts (or reuses) the single full-GLTF load. No I/O here: this is an
+            // AssetServer request; the scene spawns asynchronously via
+            // `advance_asset_loads` and reports ready through `WorldInstanceReady`.
+            asset_runtime.ensure_entry(
+                &asset_server,
+                &model.id,
+                descriptor,
+                placement,
+                statuses.get(&model.id).copied(),
+            );
+            continue;
+        }
 
         for part in &model.parts {
             let animated = part.motion.as_ref();

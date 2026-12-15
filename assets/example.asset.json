@@ -1,0 +1,37 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "asset.example-human",
+  "name": "Example Human (manifest only)",
+  "group": "assets",
+  "description": "Illustrative cinematic.asset/v1 document used by cinematic-core tests. No GLB is shipped with this repository yet; the URI below is a placeholder that resolves once a served asset exists.",
+  "source": {
+    "uri": "assets/people/example-human.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [-0.35, 0.0, -0.22],
+    "max": [0.35, 1.75, 0.22]
+  },
+  "root": {
+    "transform": {
+      "translation": [0.0, 0.0, 0.0],
+      "rotation_deg": [0.0, 0.0, 0.0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "controllable": true
+  },
+  "eye": {
+    "offset": [0.0, 0.745, 0.06]
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "Example Author",
+    "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "attribution": "Illustrative manifest only; no external asset file is distributed with this repository."
+  }
+}

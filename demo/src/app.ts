@@ -18,13 +18,20 @@
  * Rust core catalog (snapshots only report active models). Header/canvas metrics
  * therefore describe the loaded subset, never the full source list.
  *
+ * External catalog rows (`assets/catalog/**`, `cinematic.asset/v1`) share the same
+ * sorting/selection/unload bookkeeping but call `load_asset_json`; their readiness
+ * is the snapshot's additive `asset.status` (pending/ready/failed), shown beside
+ * the registered/unloaded row state. External rows have no measured metrics, so a
+ * zero total is never rendered as an empty scene; failed rows expose the adapter
+ * error and a Retry action that performs the documented unload + reload.
+ *
  * All listeners are bound through one AbortController and all timers are tracked,
  * so `dispose()` is deterministic for SPA/HMR/tests. The DOM is built with
  * textContent/attributes only (no innerHTML), keeping raw JSON safe to display.
  */
 
 import {
-    createModelCatalog,
+    createDashboardCatalog,
     filterCatalogModels,
     findCatalogModel,
     matchEntityToModel,
@@ -44,17 +51,22 @@ import {
 } from '../../src/tools/controls';
 import type { CinematicEngineApi, EngineMetadata, LoadedEngine } from '../../src/tools/engine';
 import {
+    ASSET_LOADER_REBUILD_MESSAGE,
     CUTSCENE_REBUILD_MESSAGE,
+    hasAssetLoader,
     hasCutsceneTransport
 } from '../../src/tools/engine';
 import { formatJsonSource } from '../../src/tools/json';
 import {
     CAMERA_VIEWS,
     createEmptySnapshot,
+    parseAssetLoadSummary,
     parseLoadSummary,
     parseSnapshotJson,
+    type AssetStatus,
     type CameraView,
     type CutsceneStatus,
+    type EngineAsset,
     type EngineEntity,
     type EngineModelMetrics,
     type EngineSnapshot,
@@ -107,8 +119,14 @@ export function selectInitialModels(
 }
 
 export interface DashboardOptions {
-    /** Raw glob sources: `{ path: rawJson }`. Schema entries are filtered out. */
+    /** Raw procedural glob sources: `{ path: rawJson }`. Schema entries are filtered out. */
     sources: Record<string, string>;
+    /**
+     * Raw external-asset manifest glob (`assets/catalog/**`). Optional so existing
+     * hosts/tests keep the exact nine-source procedural behavior; rows from this
+     * glob load through `load_asset_json` instead of `load_model_json`.
+     */
+    assetSources?: Record<string, string>;
     /** Optional `models/schema.json` raw source, shown as documentation only. */
     schemaSource?: string | null;
     /** Path label for the schema source (defaults to models/schema.json). */
@@ -222,6 +240,17 @@ function snapshotMetrics(snapshot: EngineSnapshot): {
 function formatVector(position: { x: number; y: number; z: number } | null): string {
     if (!position) return '—';
     return `${position.x.toFixed(2)}, ${position.y.toFixed(2)}, ${position.z.toFixed(2)}`;
+}
+
+// Compact deterministic number for manifest inspection (bounds/placement). Four
+// decimals preserves the parsed GLB accessor precision without printing float
+// noise; `String` also removes trailing zeros from integral values.
+function formatAssetNumber(value: number): string {
+    return String(Math.round(value * 1e4) / 1e4);
+}
+
+function formatAssetVector(values: readonly number[]): string {
+    return values.map((value) => formatAssetNumber(value)).join(', ');
 }
 
 // Human-readable timeline position ("00:03 / 00:24"). Floors whole seconds so a
@@ -563,7 +592,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     const instance = ++appInstance;
     const abort = new AbortController();
     const pollIntervalMs = options.pollIntervalMs ?? 200;
-    const catalog = createModelCatalog(options.sources);
+    const catalog = createDashboardCatalog(options.sources, options.assetSources ?? {});
     const schemaSource = options.schemaSource ?? null;
     const schemaPath = normalizeModelPath(options.schemaPath ?? 'models/schema.json');
     const loadEngine = options.loadEngine;
@@ -693,7 +722,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     const catalogNote = el(doc, 'p', {
         className: 'catalog-note',
         attrs: { 'data-role': 'catalog-note' },
-        text: 'Universal JSON · root models/'
+        text: 'Universal JSON + GLB fixtures · models/ + assets/catalog/'
     });
     const catalogList = el(doc, 'nav', {
         className: 'catalog-list',
@@ -1049,6 +1078,51 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         return matchMetricsToModel(model, snapshot.models);
     }
 
+    // External readiness is snapshot-authoritative. Both entity and model rows
+    // carry the same additive `asset` object; reading either keeps the UI correct
+    // for engines that report only one catalog shape. Procedural rows return null.
+    function reportedAssetFor(model: CatalogModel): EngineAsset | null {
+        const entity = currentEntityFor(model);
+        if (entity?.asset) return entity.asset;
+        return currentMetricsFor(model)?.asset ?? null;
+    }
+
+    /**
+     * Display state for an external row while it is registered in the engine.
+     * - `null` for procedural rows and for unloaded/error external sources;
+     * - the snapshot's reported asset when present;
+     * - `pending` while a loaded external root has no additive asset row yet. That
+     *   fallback keeps a just-registered GLB honest (no spinner, no claim of an
+     *   empty scene) and is replaced by ready/failed on the next snapshot.
+     */
+    function assetStateFor(model: CatalogModel): EngineAsset | null {
+        if (model.sourceKind !== 'asset') return null;
+        if (modelState(model.id).status !== 'loaded') return null;
+        const reported = reportedAssetFor(model);
+        if (reported) return reported;
+        return {
+            uri: model.asset?.uri ?? '',
+            scene: model.asset?.scene ?? 0,
+            animation: model.asset?.animation ?? null,
+            status: 'pending',
+            error: null
+        };
+    }
+
+    // Short stable labels used by the card badge and selection line. The status is
+    // separate from the row's registered/unloaded state: a failed GLB is still a
+    // registered catalog root until the user unloads it.
+    function assetStatusLabel(status: AssetStatus): string {
+        return `GLB ${status}`;
+    }
+
+    // Path shown in the inspector. Procedural rows are models-root-relative;
+    // external manifests are prefixed with their authoring root so the two source
+    // trees stay visually distinct.
+    function sourcePathLabel(model: CatalogModel): string {
+        return model.sourceKind === 'asset' ? `assets/${model.relativePath}` : model.relativePath;
+    }
+
     // Exact engine target for a live model: the stored runtime entity id first
     // (available immediately after a synchronous load, before the next snapshot),
     // then an entity matched from the current snapshot. An unloaded source returns
@@ -1073,7 +1147,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             return;
         }
         const modelFailed = [...modelStates.values()].some((state) => state.status === 'error');
-        if (snapshot.error || snapshotFailed || modelFailed) runtime = 'degraded';
+        // A registered external GLB whose adapter reported `failed` is a model-level
+        // load failure even though core stays healthy; surface it in the runtime
+        // header as degraded until the user unloads/retries it.
+        const assetFailed =
+            snapshot.entities.some((entity) => entity.asset?.status === 'failed') ||
+            snapshot.models.some((model) => model.asset?.status === 'failed');
+        if (snapshot.error || snapshotFailed || modelFailed || assetFailed) runtime = 'degraded';
         // Rust reports readiness only after the Bevy adapter has completed at least
         // one rendered frame (`ready` snapshot field). Construction/wasm init alone
         // stays "initializing" even though the engine object already exists.
@@ -1113,12 +1193,22 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
 
         const metrics = engine ? snapshotMetrics(snapshot) : sumSourceMetrics(catalog);
         const loaded = loadedCount();
+        // External GLB rows report 0 measured metrics in this iteration. Say so in
+        // the header caption while any such root is loaded instead of letting a
+        // zero total imply an empty scene or a measured-empty GLB.
+        const unmeasuredExternal = catalog.some(
+            (model) => model.sourceKind === 'asset' && modelState(model.id).status === 'loaded'
+        );
         headerTriangles.textContent = engine
             ? formatCount(metrics.triangles)
             : metrics.triangles > 0
               ? `~${formatCount(metrics.triangles)}`
               : '—';
-        headerMetricCaption.textContent = engine ? 'triangles' : 'triangles source est.';
+        headerMetricCaption.textContent = engine
+            ? unmeasuredExternal
+                ? 'triangles · GLB metrics n/a'
+                : 'triangles'
+            : 'triangles source est.';
         headerModels.textContent = `${loaded} / ${catalog.length}`;
         if (metadata && engine) {
             engineMetaEl.textContent = `Bevy ${metadata.bevy} · ${metadata.runtime} · ${metadata.backend}`;
@@ -1246,6 +1336,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             sourceEstimate ? ' source est.' : ''
         );
         if (metricsText) metaParts.push(metricsText);
+        // External readiness is a first-class selection detail: 0 metrics is
+        // "not measured yet", not "empty scene". The status is emitted for every
+        // registered external root (pending fallback included).
+        const asset = assetStateFor(model);
+        if (asset) metaParts.push(assetStatusLabel(asset.status));
         if (state.status === 'error') metaParts.push('load error');
         if (state.status === 'loading') metaParts.push('loading');
         // Unloaded inspection is local/informational only; say so instead of
@@ -1412,7 +1507,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     state.entityId,
                     state.summary?.vertices ?? null,
                     state.summary?.triangles ?? null,
-                    state.summary?.parts ?? null
+                    state.summary?.parts ?? null,
+                    // External readiness changes must repaint the row badge/error
+                    // even when metrics/registration stay identical.
+                    assetStateFor(model)?.status ?? null,
+                    assetStateFor(model)?.error ?? null
                 ];
             }),
             snapshot: {
@@ -1420,14 +1519,17 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     entity.id,
                     entity.vertices,
                     entity.triangles,
-                    entity.parts
+                    entity.parts,
+                    entity.asset?.status ?? null,
+                    entity.asset?.error ?? null
                 ]),
                 models: snapshot.models.map((model) => [
                     model.id,
                     model.vertices,
                     model.triangles,
                     model.parts,
-                    model.loaded
+                    model.loaded,
+                    model.asset?.status ?? null
                 ])
             }
         });
@@ -1483,6 +1585,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             for (const model of models) {
                 const state = modelState(model.id);
                 const metrics = catalogMetricsText(model);
+                const asset = assetStateFor(model);
                 const isSelected = model.id === selectedId && !schemaSelected;
                 const loaded = state.status === 'loaded';
                 // A malformed source is an error even before the engine attempts
@@ -1569,6 +1672,42 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     },
                     text: 'Inspect'
                 });
+                // External readiness badge: pending/ready/failed comes only from the
+                // additive snapshot row (or the just-registered pending fallback).
+                // It never replaces the registered/unloaded model-state chip.
+                const assetBadge = asset
+                    ? el(doc, 'span', {
+                          className: 'catalog-asset-status',
+                          dataset: { status: asset.status, role: 'catalog-asset-status' },
+                          attrs: {
+                              'aria-label': `External GLB status: ${asset.status}`,
+                              title:
+                                  asset.status === 'failed'
+                                      ? `GLB failed: ${asset.error ?? 'no error reported'}`
+                                      : asset.status === 'pending'
+                                        ? 'GLB registered · renderer is still loading (metrics not measured yet)'
+                                        : 'GLB loaded by the renderer (measured metrics not reported yet)'
+                          },
+                          text: assetStatusLabel(asset.status)
+                      })
+                    : null;
+                // A failed external asset is terminal until unload + reload. Offer
+                // exactly that retry path instead of silently spinning; the row's
+                // checkbox remains the unload control.
+                const retryButton =
+                    asset?.status === 'failed'
+                        ? el(doc, 'button', {
+                              className: 'catalog-retry',
+                              attrs: {
+                                  type: 'button',
+                                  'data-action': 'retry-model',
+                                  'data-model-id': model.id,
+                                  title: `Retry ${model.title} · unload then load the asset again`,
+                                  'aria-label': `Retry ${model.title}`
+                              },
+                              text: 'Retry'
+                          })
+                        : null;
                 const item = el(doc, 'article', {
                     className: 'catalog-item',
                     attrs: {
@@ -1578,7 +1717,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                             ? `Invalid JSON: ${model.parseError}`
                             : model.description || model.title
                     },
-                    dataset: { status: effectiveState, loaded: loaded ? 'true' : 'false' },
+                    dataset: {
+                        status: effectiveState,
+                        loaded: loaded ? 'true' : 'false',
+                        assetStatus: asset?.status ?? ''
+                    },
                     children: [
                         el(doc, 'div', {
                             className: 'catalog-item-head',
@@ -1603,7 +1746,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                                       })
                                     : null,
                                 el(doc, 'span', { className: 'catalog-type', text: model.type }),
-                                metrics ? el(doc, 'span', { className: 'catalog-metrics', text: metrics }) : null
+                                metrics ? el(doc, 'span', { className: 'catalog-metrics', text: metrics }) : null,
+                                assetBadge
                             ]
                         }),
                         model.description
@@ -1611,16 +1755,27 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                             : null,
                         state.error
                             ? el(doc, 'span', { className: 'catalog-error', text: state.error })
-                            : model.parseError
-                              ? el(doc, 'span', { className: 'catalog-error', text: model.parseError })
-                              : null,
+                            : asset?.status === 'failed'
+                              ? el(doc, 'span', {
+                                    className: 'catalog-error',
+                                    text: asset.error ?? 'External GLB failed to load'
+                                })
+                              : model.parseError
+                                ? el(doc, 'span', { className: 'catalog-error', text: model.parseError })
+                                : null,
                         el(doc, 'div', {
                             className: 'catalog-item-actions',
-                            children: [loadControl, inspectButton]
+                            children: retryButton
+                                ? [loadControl, inspectButton, retryButton]
+                                : [loadControl, inspectButton]
                         })
                     ]
                 });
-                if (state.status === 'error' || model.parseError) item.dataset.status = 'error';
+                // A failed GLB keeps its registered/loaded row but is highlighted as
+                // an error so the catalog never reads as "ready with zero geometry".
+                if (state.status === 'error' || model.parseError || asset?.status === 'failed') {
+                    item.dataset.status = 'error';
+                }
                 groupEl.append(item);
             }
             catalogList.append(groupEl);
@@ -1645,7 +1800,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             return schemaSource === null ? null : { raw: schemaSource, path: schemaPath };
         }
         const model = selectedModel();
-        return model ? { raw: model.raw, path: model.relativePath } : null;
+        return model ? { raw: model.raw, path: sourcePathLabel(model) } : null;
     }
 
     function renderJsonPanel(): void {
@@ -1733,11 +1888,77 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         if (model) {
             rows.push(detailRow('Asset', model.title));
             rows.push(detailRow('Catalog ID', model.id));
-            rows.push(detailRow('Source path', model.relativePath));
+            rows.push(detailRow('Source path', sourcePathLabel(model)));
             rows.push(detailRow('Type', model.type));
             rows.push(detailRow('Group', model.groupLabel));
             if (model.description) rows.push(detailRow('Description', model.description));
             if (model.parseError) rows.push(detailRow('Source error', model.parseError));
+            // External manifest/provenance details come from the authored JSON, so
+            // they stay available before/without a load. The live readiness row
+            // below is snapshot-owned and is the only source of pending/ready/failed.
+            if (model.sourceKind === 'asset') {
+                const manifest = model.asset;
+                rows.push(detailRow('Format', 'cinematic.asset/v1 · external GLB'));
+                rows.push(detailRow('Asset source', manifest?.uri ?? '—'));
+                rows.push(detailRow('Asset scene', String(manifest?.scene ?? 0)));
+                if (manifest?.animation) {
+                    rows.push(
+                        detailRow(
+                            'Animation',
+                            `clip ${manifest.animation.clip} · ${
+                                manifest.animation.autoplay ? 'autoplay' : 'manual'
+                            } · ${manifest.animation.repeat ? 'loop' : 'one-shot'}`
+                        )
+                    );
+                }
+                if (manifest?.bounds) {
+                    rows.push(
+                        detailRow(
+                            'Local bounds',
+                            `min ${formatAssetVector(manifest.bounds.min)} · max ${formatAssetVector(
+                                manifest.bounds.max
+                            )}`
+                        )
+                    );
+                }
+                if (manifest?.transform) {
+                    rows.push(
+                        detailRow(
+                            'Root placement',
+                            `t ${formatAssetVector(manifest.transform.translation)} · r ${formatAssetVector(
+                                manifest.transform.rotationDeg
+                            )}° · s ${formatAssetVector(manifest.transform.scale)} · ${
+                                manifest.transform.controllable === false ? 'inspect-only' : 'controllable'
+                            }`
+                        )
+                    );
+                }
+                if (manifest?.provenance) {
+                    if (manifest.provenance.license) {
+                        rows.push(detailRow('License', manifest.provenance.license));
+                    }
+                    if (manifest.provenance.author) {
+                        rows.push(detailRow('Author', manifest.provenance.author));
+                    }
+                    if (manifest.provenance.url) {
+                        rows.push(detailRow('Source URL', manifest.provenance.url));
+                    }
+                    if (manifest.provenance.attribution) {
+                        rows.push(detailRow('Attribution', manifest.provenance.attribution));
+                    }
+                }
+                const asset = assetStateFor(model);
+                rows.push(
+                    detailRow(
+                        'Asset status',
+                        asset
+                            ? [asset.status, asset.error].filter(Boolean).join(' · ')
+                            : state?.status === 'loaded'
+                              ? 'pending · awaiting renderer status'
+                              : 'unloaded · manifest not registered in the engine catalog'
+                    )
+                );
+            }
             if (model.cutscene) {
                 // Authored cutscene metadata: name/id/duration/loop are source data,
                 // while live status/time remain snapshot-owned rows below.
@@ -1784,6 +2005,14 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 rows.push(detailRow('Engine entity', entity.id));
                 rows.push(detailRow('Entity metrics', metricsSummary(entity) || '—'));
                 rows.push(detailRow('Entity position', formatVector(entity.position)));
+                if (entity.asset) {
+                    rows.push(
+                        detailRow(
+                            'Entity asset status',
+                            [entity.asset.status, entity.asset.error].filter(Boolean).join(' · ')
+                        )
+                    );
+                }
             } else if (engine) {
                 rows.push(
                     detailRow(
@@ -1894,6 +2123,15 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         }, pollIntervalMs);
     }
 
+    // External loads require the new wasm method. A stale package keeps working
+    // for procedural rows; this call-time check turns its missing method into the
+    // documented rebuild message instead of a raw TypeError.
+    function loadAssetSource(model: CatalogModel): string {
+        if (!engine) throw new Error(ASSET_LOADER_REBUILD_MESSAGE);
+        if (!hasAssetLoader(engine)) throw new Error(ASSET_LOADER_REBUILD_MESSAGE);
+        return engine.load_asset_json(model.raw);
+    }
+
     // Load one catalog source through the engine. Startup uses this too; sidebar
     // toggles call it for any other source. The checkbox is locked while loading
     // so a double click cannot request the same root twice.
@@ -1918,9 +2156,19 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         // a slower (async) binding still get a coherent in-flight card.
         renderAll();
         try {
-            // Synchronous by contract. The summary carries the exact authored root
-            // id used for later select/take_control/unload_model calls.
-            const summary = parseLoadSummary(engine.load_model_json(model.raw));
+            // Synchronous by contract. Procedural rows feed `load_model_json`;
+            // external manifests feed `load_asset_json`, whose return value is the
+            // runtime id (current wasm: an entity-summary JSON carrying that id).
+            // The id is the exact authored root id used for later
+            // select/take_control/unload.
+            const rawSummary =
+                model.sourceKind === 'asset'
+                    ? loadAssetSource(model)
+                    : engine.load_model_json(model.raw);
+            const summary =
+                model.sourceKind === 'asset'
+                    ? parseAssetLoadSummary(rawSummary)
+                    : parseLoadSummary(rawSummary);
             if (summary.ok) {
                 modelStates.set(model.id, {
                     status: 'loaded',
@@ -2027,6 +2275,16 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         // post-unload camera/control state in the UI.
         pollSnapshot();
         renderAll();
+    }
+
+    // Retry a terminal external-asset failure through the documented core path:
+    // unload the registered root, then register the same manifest again. If the
+    // unload fails the root is still live, so no duplicate load is attempted.
+    function retryModel(model: CatalogModel): void {
+        const state = modelState(model.id);
+        if (state.status !== 'loaded') return;
+        unloadModelSource(model);
+        if (modelState(model.id).status === 'unloaded') loadModelSource(model);
     }
 
     // One entry point for the sidebar checkbox: direction is derived from the
@@ -2501,6 +2759,15 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 // to the authoritative loaded flag instead of lying.
                 lastCatalogKey = '';
                 setModelLoaded(model, shouldLoad);
+                return;
+            }
+            if (action.dataset.action === 'retry-model') {
+                // Terminal external-asset failure: retry is exactly unload + load,
+                // reusing the same synchronous engine semantics as the checkbox.
+                const model = findCatalogModel(catalog, modelId);
+                if (!model) return;
+                lastCatalogKey = '';
+                retryModel(model);
                 return;
             }
             if (action.dataset.action === 'inspect-model') {

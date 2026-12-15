@@ -73,6 +73,9 @@ pub fn generate_model(file: &ModelFile) -> Result<GeneratedModel, ModelError> {
         vertex_count: flattener.vertex_count,
         triangle_count: flattener.triangle_count,
         cutscene: file.cutscene.clone(),
+        // Procedural records are complete on registration: there is no external
+        // source to load, so readiness has no meaning for them (asset.rs).
+        asset: None,
     })
 }
 

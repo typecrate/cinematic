@@ -43,6 +43,71 @@ export interface CatalogCutscene {
     tracks: number;
 }
 
+// Which authoring format produced a catalog row. The dashboard branches on this
+// only for the load call: procedural rows use `load_model_json`, external GLB
+// manifests use `load_asset_json` (see app.ts). Unload always uses the common
+// runtime model id in both cases.
+export type CatalogSourceKind = 'model' | 'asset';
+
+/**
+ * Fallback sidebar group for `assets/catalog/**` manifests that do not declare a
+ * `group`. It is deliberately not the file path (`catalog`): `TECHNICAL FIXTURES`
+ * sorts after ARCHITECTURE/LANDSCAPES/PEOPLE (so startup still loads
+ * architecture/relay-spire first) and groups the provisional GLB fixtures
+ * together. A manifest may declare its own schema-valid group identifier (e.g.
+ * `cinematic.people`), which is shown as CINEMATIC PEOPLE; dots separate words
+ * because the core group pattern forbids spaces.
+ */
+export const ASSET_CATALOG_GROUP = 'technical fixtures';
+
+/** Authored default animation selection on an external GLB manifest. */
+export interface CatalogAssetAnimation {
+    clip: number;
+    autoplay: boolean;
+    repeat: boolean;
+}
+
+/** Declared LOCAL GLB bounds (the manifest's `bounds` object). */
+export interface CatalogAssetBounds {
+    min: [number, number, number];
+    max: [number, number, number];
+}
+
+/** Manifest root placement, display-only in the sidebar/inspector. */
+export interface CatalogAssetTransform {
+    translation: [number, number, number];
+    rotationDeg: [number, number, number];
+    scale: [number, number, number];
+    controllable: boolean | null;
+}
+
+/** License/credit metadata surfaced by the inspector; never fetched. */
+export interface CatalogAssetProvenance {
+    license: string | null;
+    author: string | null;
+    url: string | null;
+    attribution: string | null;
+}
+
+/**
+ * Source-side fields parsed from a `cinematic.asset/v1` manifest for catalog
+ * display. This is intentionally a tolerant, display-oriented projection: the
+ * Rust core remains the authority for validation/load errors. Metrics are never
+ * derived from a GLB here, so external rows stay metric-less until the renderer
+ * reports measured counts (which this iteration does not).
+ */
+export interface CatalogAssetMetadata {
+    /** Schema-valid manifest group identifier, or null for the fixtures fallback. */
+    group: string | null;
+    uri: string | null;
+    scene: number;
+    animation: CatalogAssetAnimation | null;
+    bounds: CatalogAssetBounds | null;
+    transform: CatalogAssetTransform | null;
+    eyeOffset: [number, number, number] | null;
+    provenance: CatalogAssetProvenance | null;
+}
+
 // One catalog entry, independent of engine load state (which the dashboard owns).
 export interface CatalogModel {
     /** Stable catalog ID: folder-relative path without `.json` (e.g. "vehicles/car"). */
@@ -75,6 +140,10 @@ export interface CatalogModel {
     sourceId: string | null;
     /** Authored cutscene metadata; null when the root has no `cutscene` object. */
     cutscene: CatalogCutscene | null;
+    /** Authoring format: procedural `cinematic.model/v1` or external GLB manifest. */
+    sourceKind: CatalogSourceKind;
+    /** External manifest display metadata; null for procedural rows and bad JSON. */
+    asset: CatalogAssetMetadata | null;
 }
 
 export interface CatalogGroup {
@@ -246,6 +315,21 @@ export function isSchemaSourcePath(path: string): boolean {
     return relative.toLowerCase().split('/').pop() === SCHEMA_FILENAME;
 }
 
+/**
+ * Normalize an asset-manifest glob key to an `assets`-root-relative path.
+ * Mirrors `normalizeModelPath`, anchored on the last `/assets/` segment so an
+ * absolute Vitest fixture path and Vite's `../../assets/...` key both resolve to
+ * `catalog/boombox.json`. Schema/example documents are filtered by filename,
+ * never accidentally loaded as catalog rows.
+ */
+export function normalizeAssetPath(path: string): string {
+    const posix = path.replace(/\\/g, '/');
+    const lastAssets = posix.lastIndexOf('/assets/');
+    if (posix.startsWith('assets/')) return posix.slice('assets/'.length);
+    if (lastAssets >= 0) return posix.slice(lastAssets + '/assets/'.length);
+    return posix.replace(/^(?:\.\.?\/)+/, '').replace(/^\//, '');
+}
+
 // Split raw glob sources into engine models and documentation sources. Keeping
 // schema.json separate is required by the engine contract: it is docs, not a
 // loadable model.
@@ -273,10 +357,11 @@ export function humanizeModelTitle(basename: string): string {
         .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-// Folder label used by the sidebar. Full nested folders are preserved
-// ("landscapes / valley"); the UI styles them as uppercase section headings.
+// Folder/group label used by the sidebar. Full nested folders are preserved
+// ("landscapes / valley"); dots in asset group identifiers become spaces
+// ("cinematic.people" -> "CINEMATIC PEOPLE"); the UI styles headings uppercase.
 export function catalogGroupLabel(group: string): string {
-    return (group === 'uncategorized' ? 'UNCATEGORIZED' : group.replace(/\//g, ' / ')).toUpperCase();
+    return (group === 'uncategorized' ? 'UNCATEGORIZED' : group.replace(/\./g, ' ').replace(/\//g, ' / ')).toUpperCase();
 }
 
 // Count vertices from a coordinate array. Flat number arrays are XYZ triples;
@@ -492,6 +577,224 @@ export function parseModelMetadata(raw: string, fallbackTitle: string): ParsedMo
     };
 }
 
+// ---------------------------------------------------------------- external GLB
+// `cinematic.asset/v1` display parsing. This layer deliberately does NOT mirror
+// the Rust validator: unknown fields, URI policy, bound ranges and duplicate ids
+// stay core-owned so a browser-only catalog can never accept something Rust
+// rejects. Here we only extract what the sidebar/inspector shows and stay
+// tolerant of missing display fields (the row remains visible).
+
+export interface ParsedAssetMetadata {
+    title: string;
+    type: string;
+    description: string;
+    sourceName: string | null;
+    sourceId: string | null;
+    parseError: string | null;
+    asset: CatalogAssetMetadata | null;
+}
+
+// Read a finite 3-tuple; anything shorter/non-numeric returns null so display
+// formatting can never print NaN.
+function readVector3(value: unknown): [number, number, number] | null {
+    if (!Array.isArray(value) || value.length < 3) return null;
+    const x = readNumberStrict(value[0]);
+    const y = readNumberStrict(value[1]);
+    const z = readNumberStrict(value[2]);
+    return x === null || y === null || z === null ? null : [x, y, z];
+}
+
+function readNumberStrict(value: unknown): number | null {
+    const numeric =
+        typeof value === 'number'
+            ? value
+            : typeof value === 'string' && value.trim().length > 0
+              ? Number(value)
+              : Number.NaN;
+    return Number.isFinite(numeric) ? numeric : null;
+}
+
+function parseAssetTransform(root: UnknownRecord | null): CatalogAssetTransform | null {
+    if (!root) return null;
+    const transform = asRecord(root.transform);
+    const translation = readVector3(transform?.translation) ?? [0, 0, 0];
+    const rotationDeg = readVector3(transform?.rotation_deg ?? transform?.rotationDeg) ?? [0, 0, 0];
+    const scale = readVector3(transform?.scale) ?? [1, 1, 1];
+    return {
+        translation,
+        rotationDeg,
+        scale,
+        controllable: readBoolean(root.controllable)
+    };
+}
+
+function parseAssetProvenance(value: unknown): CatalogAssetProvenance | null {
+    const record = asRecord(value);
+    if (!record) return null;
+    const provenance: CatalogAssetProvenance = {
+        license: readString(record.license),
+        author: readString(record.author),
+        url: readString(record.url),
+        attribution: readString(record.attribution)
+    };
+    return provenance.license || provenance.author || provenance.url || provenance.attribution
+        ? provenance
+        : null;
+}
+
+/**
+ * Parse one `cinematic.asset/v1` manifest for catalog display. Invalid JSON gets
+ * the same `parseError` treatment as procedural sources (visible row, load
+ * disabled); a syntactically valid manifest with bad/missing fields remains
+ * loadable so the Rust validator's precise error is surfaced by the load path.
+ */
+export function parseAssetMetadata(raw: string, fallbackTitle: string): ParsedAssetMetadata {
+    const fallback = humanizeModelTitle(fallbackTitle);
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        return {
+            title: fallback,
+            type: 'invalid json',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            parseError: message,
+            asset: null
+        };
+    }
+    const root = asRecord(parsed);
+    if (!root) {
+        return {
+            title: fallback,
+            type: 'glb asset',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            parseError: 'Asset manifest must be a JSON object',
+            asset: null
+        };
+    }
+    const source = asRecord(root.source);
+    const bounds = asRecord(root.bounds);
+    const boundsMin = readVector3(bounds?.min);
+    const boundsMax = readVector3(bounds?.max);
+    const animation = asRecord(source?.animation);
+    const eye = asRecord(root.eye);
+    return {
+        title: readString(root.name) ?? readString(root.title) ?? fallback,
+        // The manifest has no free-form type; the format itself is the type.
+        type: 'glb asset',
+        description: readString(root.description) ?? '',
+        sourceName: readString(root.name) ?? readString(root.title),
+        sourceId: readString(root.id),
+        parseError: null,
+        asset: {
+            group: readString(root.group),
+            uri: readString(source?.uri),
+            scene: readCount(source?.scene) ?? 0,
+            animation: animation
+                ? {
+                      clip: readCount(animation.clip) ?? 0,
+                      autoplay: readBoolean(animation.autoplay) ?? true,
+                      repeat: readBoolean(animation.repeat) ?? true
+                  }
+                : null,
+            bounds:
+                boundsMin && boundsMax
+                    ? {
+                          min: boundsMin,
+                          max: boundsMax
+                      }
+                    : null,
+            transform: parseAssetTransform(asRecord(root.root)),
+            eyeOffset: readVector3(eye?.offset),
+            provenance: parseAssetProvenance(root.provenance)
+        }
+    };
+}
+
+// Build external-asset catalog rows from raw `assets/catalog/**` manifest strings.
+// A manifest's own schema-valid `group` (dots as word separators) wins; otherwise
+// the fixed `technical fixtures` group keeps the provisional GLB fixtures sorting
+// after PEOPLE and startup on the same procedural default. Metrics stay null:
+// external counts are not measured yet and must never be invented from bounds.
+export function createAssetCatalog(
+    sources: Record<string, string>,
+    options: ModelCatalogOptions = {}
+): CatalogModel[] {
+    const models: CatalogModel[] = [];
+    for (const [path, raw] of Object.entries(sources)) {
+        if (typeof raw !== 'string' || isSchemaSourcePath(path)) continue;
+        const relativePath = normalizeAssetPath(path);
+        if (options.exclude?.(relativePath)) continue;
+        const slash = relativePath.lastIndexOf('/');
+        const filename = relativePath.slice(slash + 1);
+        const basename = filename.replace(/\.json$/i, '');
+        if (!basename || !relativePath.toLowerCase().endsWith('.json')) continue;
+        const metadata = parseAssetMetadata(raw, basename);
+        const id = relativePath.replace(/\.json$/i, '');
+        // The two library fixtures declare `technical-fixtures`; that identifier has
+        // always been displayed as the fixed TECHNICAL FIXTURES group, so keep the
+        // established key for it and honor any new group a manifest introduces.
+        const declaredGroup = metadata.asset?.group;
+        const group =
+            declaredGroup !== null && declaredGroup !== undefined && declaredGroup !== 'technical-fixtures'
+                ? declaredGroup
+                : ASSET_CATALOG_GROUP;
+        models.push({
+            id,
+            path,
+            relativePath,
+            group,
+            // Core groups are identifiers (no spaces), so dots render as spaces.
+            groupLabel: catalogGroupLabel(group),
+            title: metadata.title,
+            type: metadata.type,
+            description: metadata.description,
+            basename,
+            raw,
+            metrics: null,
+            parseError: metadata.parseError,
+            sourceName: metadata.sourceName,
+            sourceId: metadata.sourceId,
+            cutscene: null,
+            sourceKind: 'asset',
+            asset: metadata.asset
+        });
+    }
+    return models.sort(compareCatalogModels);
+}
+
+// Shared deterministic catalog order. Group label first (ARCHITECTURE ...,
+// TECHNICAL FIXTURES, VEHICLES), then title, then the stable id.
+function compareCatalogModels(left: CatalogModel, right: CatalogModel): number {
+    return (
+        left.groupLabel.localeCompare(right.groupLabel) ||
+        left.title.localeCompare(right.title) ||
+        left.id.localeCompare(right.id)
+    );
+}
+
+/**
+ * Merge procedural model sources and external asset manifests into the single
+ * dashboard catalog. Both source kinds share grouping/sorting/selection/load
+ * bookkeeping; only the load call differs (see `sourceKind`). Keeping the two raw
+ * globs separate means `models/schema.json`, `assets/schema.json` and the example
+ * manifest can never be pulled into a catalog accidentally.
+ */
+export function createDashboardCatalog(
+    modelSources: Record<string, string>,
+    assetSources: Record<string, string> = {}
+): CatalogModel[] {
+    return [
+        ...createModelCatalog(modelSources),
+        ...createAssetCatalog(assetSources)
+    ].sort(compareCatalogModels);
+}
+
 // Build the catalog from raw glob sources. Every model remains present even when
 // its JSON is malformed; the caller decides whether to feed it to the engine.
 export function createModelCatalog(
@@ -524,15 +827,12 @@ export function createModelCatalog(
             parseError: metadata.parseError,
             sourceName: metadata.sourceName,
             sourceId: metadata.sourceId,
-            cutscene: metadata.cutscene
+            cutscene: metadata.cutscene,
+            sourceKind: 'model',
+            asset: null
         });
     }
-    return models.sort(
-        (left, right) =>
-            left.groupLabel.localeCompare(right.groupLabel) ||
-            left.title.localeCompare(right.title) ||
-            left.id.localeCompare(right.id)
-    );
+    return models.sort(compareCatalogModels);
 }
 
 // Group sorted catalog entries for the sidebar. Group order is deterministic:
@@ -563,8 +863,17 @@ export function filterCatalogModels(models: readonly CatalogModel[], query: stri
             model.id,
             model.relativePath,
             model.type,
+            model.group,
             model.groupLabel,
             model.description,
+            // External manifest metadata is searchable by its served URI, license,
+            // author and the words "glb"/"external"/"fixture" without changing the
+            // matching semantics of procedural rows.
+            model.asset
+                ? `glb external asset fixture ${model.asset.uri ?? ''} ${
+                      model.asset.provenance?.author ?? ''
+                  } ${model.asset.provenance?.license ?? ''}`
+                : '',
             // Film metadata is searchable by its authored name/id plus the words
             // "cutscene"/"film", without changing unrelated model matching.
             model.cutscene
@@ -586,12 +895,20 @@ export function findCatalogModel(
 ): CatalogModel | undefined {
     const needle = idOrPath.trim();
     if (!needle) return undefined;
+    const normalizedModelPath = normalizeModelPath(needle);
+    const normalizedAssetPath = normalizeAssetPath(needle);
     const exact = models.find(
         (model) =>
             model.id === needle ||
             model.path === needle ||
             model.relativePath === needle ||
-            model.id === normalizeModelPath(needle)
+            model.sourceId === needle ||
+            model.id === normalizedModelPath ||
+            // External rows display `assets/<relativePath>` in the inspector; accept
+            // that spelling as well as the assets-root-relative path.
+            (model.sourceKind === 'asset' &&
+                (model.relativePath === normalizedAssetPath ||
+                    `assets/${model.relativePath}` === normalizedAssetPath))
     );
     if (exact) return exact;
     return models.find((model) => model.basename === needle);

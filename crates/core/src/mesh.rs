@@ -7,6 +7,7 @@
 // under non-uniform scale).
 use serde::Serialize;
 
+use crate::asset::AssetDescriptor;
 use crate::schema::{Cutscene, Material};
 
 /// One triangle-list mesh. All arrays are parallel except indices; indices are
@@ -220,6 +221,9 @@ pub struct GeneratedModel {
     pub description: Option<String>,
     pub controllable: bool,
     pub parts: Vec<GeneratedPart>,
+    /// Scene-space bounds. Procedural models derive this from baked geometry;
+    /// external assets get the AABB of `root_transform * declared local bounds`
+    /// (see asset.rs). Selection/possession/cutscene math uses this unchanged.
     pub bounds: Bounds,
     pub vertex_count: usize,
     pub triangle_count: usize,
@@ -227,6 +231,14 @@ pub struct GeneratedModel {
     /// is loaded. `unload_model` removes both the model and this definition.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cutscene: Option<Cutscene>,
+    /// Present only for `cinematic.asset/v1` records: the external GLB source
+    /// descriptor (URI/scene/animation/local bounds/root placement). Such records
+    /// have no generated parts and zero vertex/triangle counts until an adapter
+    /// reports measured metrics; core never parses the GLB. Readiness (pending/
+    /// ready/failed) lives in EngineState, deliberately outside this immutable
+    /// record, so status changes never force a catalog rebuild.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub asset: Option<AssetDescriptor>,
 }
 
 impl GeneratedModel {

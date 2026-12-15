@@ -44,7 +44,12 @@ thiserror = "2"
 # this crate is the renderer-swap seam: a Bevy upgrade must be a deliberate
 # change in exactly one manifest. The feature list is `3d` MINUS everything the
 # CI host cannot link or cannot use:
-#   * no bevy_gltf / gltf_animation (assets are generated from JSON, never glTF),
+#   * bevy_gltf / gltf_animation / jpeg are REQUIRED for the external GLB path
+#     (`cinematic.asset/v1`): the loader, PBR maps and skinned clips. `bevy_gltf`
+#     pulls world serialization + PBR material conversion; `gltf_animation` adds
+#     AnimationClip loading/graph support; `jpeg` covers JPEG-encoded GLB
+#     textures. Bevy 0.20.1 has no additional feature requirement for this path
+#     (the T13 spike proved this exact set on wasm/WebGL2). PNG was already on.
 #   * no bevy_gilrs (libudev-sys is not installed on this Linux image),
 #   * no wayland / gilrs / clipboard / sysinfo / default_font / picking (unused
 #     surface area); X11 is kept ONLY because winit does not compile on Linux
@@ -74,6 +79,11 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_mesh",
     "bevy_shader",
     "bevy_mikktspace",
+    # External cinematic.asset/v1 GLB runtime (T15): loader + skinned clips +
+    # JPEG-encoded textures. No other feature is needed for this path.
+    "bevy_gltf",
+    "gltf_animation",
+    "jpeg",
     "hdr",
     "ktx2",
     "png",

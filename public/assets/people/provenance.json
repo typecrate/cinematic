@@ -1,0 +1,225 @@
+{
+  "schema": "typecrate.cinematic.people.provenance/v1",
+  "generatedAt": "2026-12-15T02:28:00.875Z",
+  "recipe": {
+    "path": "tools/character-authoring/recipe/character.recipe.json",
+    "bytes": 38829,
+    "sha256": "8d7e2fc83476cda9c850ce4dc9e2f35bb51627143bd0f761149243b190dc3784",
+    "relativePath": "tools/character-authoring/recipe/character.recipe.json",
+    "recipeId": "scarlet-knight-open-base-v2"
+  },
+  "downloadLock": {
+    "path": "tools/character-authoring/recipe/assets.download.lock.json",
+    "bytes": 15161,
+    "sha256": "4a09145b2d5880e8521f542a3cf661d7e25cbbb914a9625655db9e17c2a112d9",
+    "relativePath": "tools/character-authoring/recipe/assets.download.lock.json",
+    "lockId": "knight-base-female-v1"
+  },
+  "toolchain": {
+    "blender": "pinned Blender 4.5.17 LTS (download lock; not redistributed)",
+    "gltfGenerator": "Khronos glTF Blender I/O v4.5.51"
+  },
+  "attribution": "public/assets/people/ATTRIBUTION.md",
+  "calibration": {
+    "scope": "breastplate fit",
+    "bustClearanceMm": 18,
+    "bustSweepAmplitude": 0.15,
+    "note": "Recipe-only fit calibration: torso-level bust clearance with reduced sweep; no sculpt, rig or material redesign."
+  },
+  "outputs": {
+    "combined": {
+      "path": "public/assets/people/scarlet-knight.glb",
+      "bytes": 29539044,
+      "sha256": "d7a769bf9729e165b7028f81e2d11cf8cb6e372259943e9f4b3fc2c341bc6221",
+      "relativePath": "public/assets/people/scarlet-knight.glb",
+      "uri": "assets/people/scarlet-knight.glb",
+      "component": "combined",
+      "totals": {
+        "vertices": 148900,
+        "triangles": 188726
+      },
+      "bounds": {
+        "min": [
+          -0.516708,
+          0,
+          -0.236639
+        ],
+        "max": [
+          0.516708,
+          1.702515,
+          0.321311
+        ]
+      },
+      "images": 26,
+      "structuralSha256": "90ddb61aea9e91fd8ecec9e52d56bd8fb162e26bd5c422fcb7e339b532fe1f19",
+      "embeddedTextureBytes": 18143836,
+      "vramBytesUncompressed": 107653802.66666661
+    },
+    "head": {
+      "path": "public/assets/people/scarlet-knight-head.glb",
+      "bytes": 7595792,
+      "sha256": "4be469bafadef67f34c584ce918ac9a25676886817091fd2e69d9df1ab1045b5",
+      "relativePath": "public/assets/people/scarlet-knight-head.glb",
+      "uri": "assets/people/scarlet-knight-head.glb",
+      "component": "head",
+      "totals": {
+        "vertices": 19282,
+        "triangles": 31180
+      },
+      "bounds": {
+        "min": [
+          -0.132874,
+          0.958962,
+          -0.097636
+        ],
+        "max": [
+          0.132875,
+          1.702515,
+          0.168548
+        ]
+      },
+      "images": 12,
+      "structuralSha256": "8e7b6dca9531d28d84fb583445353444647a69d6ee2c2eae0dd9ebe1618a88be",
+      "embeddedTextureBytes": 6066904,
+      "vramBytesUncompressed": 39845888.00000001
+    },
+    "body": {
+      "path": "public/assets/people/scarlet-knight-body.glb",
+      "bytes": 16320944,
+      "sha256": "5531385b8b52aca42968455cfcb9ea73fee67f5d5abd490ab283281f80b0c2e5",
+      "relativePath": "public/assets/people/scarlet-knight-body.glb",
+      "uri": "assets/people/scarlet-knight-body.glb",
+      "component": "body",
+      "totals": {
+        "vertices": 26911,
+        "triangles": 49092
+      },
+      "bounds": {
+        "min": [
+          -0.516708,
+          0,
+          -0.236639
+        ],
+        "max": [
+          0.516708,
+          1.474383,
+          0.321311
+        ]
+      },
+      "images": 11,
+      "structuralSha256": "8c12b2c1560eded3e860618ff62d76f056759639ad86b718d4992a64b71ac361",
+      "embeddedTextureBytes": 14169995,
+      "vramBytesUncompressed": 67807914.66666667
+    },
+    "armour": {
+      "path": "public/assets/people/scarlet-knight-armour.glb",
+      "bytes": 13406772,
+      "sha256": "f4914e4944c2701adfadd7356b770ae412d10ddb7718ab0dbdef323dece2e8b3",
+      "relativePath": "public/assets/people/scarlet-knight-armour.glb",
+      "uri": "assets/people/scarlet-knight-armour.glb",
+      "component": "armour",
+      "totals": {
+        "vertices": 102707,
+        "triangles": 108454
+      },
+      "bounds": {
+        "min": [
+          -0.506444,
+          0.096395,
+          -0.188056
+        ],
+        "max": [
+          0.506444,
+          1.473933,
+          0.260374
+        ]
+      },
+      "images": 8,
+      "structuralSha256": "e92c76e2d81a3dea3c367535da6ec54fe8a34958f8e3ac79c70ef919dceaca31",
+      "embeddedTextureBytes": 5656342,
+      "vramBytesUncompressed": 39496362.666666664
+    }
+  },
+  "checks": {
+    "componentPartition": true,
+    "armourUnion": true,
+    "inverseBindMatricesShared": true,
+    "rootIdentity": true,
+    "textureBytes": 18143836,
+    "textureBudget": 28000000,
+    "vramBytesUncompressed": 107653802.66666661,
+    "fileBudgets": {
+      "combined": 40000000,
+      "head": 16000000,
+      "body": 22000000,
+      "armour": 26000000
+    },
+    "totals": {
+      "combined": {
+        "vertices": 148900,
+        "triangles": 188726
+      },
+      "head": {
+        "vertices": 19282,
+        "triangles": 31180
+      },
+      "body": {
+        "vertices": 26911,
+        "triangles": 49092
+      },
+      "armour": {
+        "vertices": 102707,
+        "triangles": 108454
+      }
+    },
+    "structural": {
+      "combined": "90ddb61aea9e91fd8ecec9e52d56bd8fb162e26bd5c422fcb7e339b532fe1f19",
+      "head": "8e7b6dca9531d28d84fb583445353444647a69d6ee2c2eae0dd9ebe1618a88be",
+      "body": "8c12b2c1560eded3e860618ff62d76f056759639ad86b718d4992a64b71ac361",
+      "armour": "e92c76e2d81a3dea3c367535da6ec54fe8a34958f8e3ac79c70ef919dceaca31"
+    },
+    "colorspaces": {
+      "skinDiffuse": "sRGB",
+      "skinOrm": "Non-Color",
+      "knitDiffuse": "sRGB",
+      "knitNormal": "Non-Color",
+      "knitOrm": "Non-Color",
+      "terlenkaDiffuse": "sRGB",
+      "terlenkaNormal": "Non-Color",
+      "terlenkaArm": "Non-Color",
+      "leatherColor": "sRGB",
+      "leatherNormal": "Non-Color",
+      "leatherOrm": "Non-Color",
+      "hairDiffuse": "sRGB",
+      "hairOrm": "Non-Color",
+      "fringeDiffuse": "sRGB",
+      "fringeOrm": "Non-Color",
+      "eyeDiffuse": "sRGB",
+      "eyeOrm": "Non-Color",
+      "browDiffuse": "sRGB",
+      "browOrm": "Non-Color",
+      "lashDiffuse": "sRGB",
+      "lashOrm": "Non-Color",
+      "teethDiffuse": "sRGB",
+      "teethOrm": "Non-Color",
+      "steelColor": "sRGB",
+      "steelNormal": "Non-Color",
+      "steelOrm": "Non-Color",
+      "steelDarkColor": "sRGB",
+      "steelDarkOrm": "Non-Color",
+      "rivetOrm": "Non-Color"
+    }
+  },
+  "licenses": {
+    "characterSource": "MakeHuman/MPFB stock assets are CC0-1.0; Blender and the MPFB add-on are GPL tooling and are not redistributed",
+    "plateSteel": "ambientCG Metal009 CC0-1.0 (Lennart Demes)",
+    "bootLeather": "ambientCG Leather026 CC0-1.0 (Lennart Demes)",
+    "skirtFabric": "Poly Haven terlenka CC0-1.0",
+    "armourGeometry": "custom generated plate from tools/character-authoring/armour.py; CC0-1.0 dedication, no third-party armour model",
+    "tooling": "tools/character-authoring/** is pipeline source (GPL-3.0-compatible project tooling); exported meshes/textures remain the CC0 asset set"
+  },
+  "commands": {
+    "build": "yarn vite-node tools/character-authoring/build.ts --all --workspace Temp/t26 --cache Temp/t26/cache",
+    "promote": "yarn vite-node tools/character-authoring/build.ts --promote --workspace Temp/t26 --cache Temp/t26/cache"
+  }
+}

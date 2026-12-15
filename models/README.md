@@ -6,6 +6,12 @@ geometry/normals/UVs, and hands plain `MeshData` to the renderer adapter. There 
 **no textures, glTF/scene files, fonts, HDRIs, binary blobs, or network fetches**.
 A third-party procedural generator only has to emit this format.
 
+> External GLB content is **not** authored in this format. `cinematic.asset/v1`
+> (see [`../assets/README.md`](../assets/README.md)) declares a GLB source plus
+> declared local bounds and root placement; core registers it in this same catalog
+> as a `pending` external record and leaves loading to the renderer adapter. This
+> file remains the complete contract for procedural models.
+
 - JSON Schema: [`schema.json`](./schema.json) (Draft 2020-12). It is the
   **structural** contract (property types, enums, array bounds, numeric ranges,
   required fields). `cinematic-core` additionally enforces semantic rules that the
@@ -273,10 +279,13 @@ The five authored scene models total 16,525 vertices / 28,592 triangles: the
 original four are 7,357 vertices / 11,708 triangles, and
 `landscapes/tidebreak-cove.json` is 9,168 / 16,884. The four modular character
 sources add 18,830 vertices / 23,712 triangles when all are loaded, of which the
-combined character alone is 9,415 / 11,856. The dashboard catalog therefore
-reports nine JSON sources / 35,355 vertices / 52,304 triangles with everything
-loaded (character meshes are counted once per loaded document by design). All
-files stay far below the caps.
+combined character alone is 9,415 / 11,856. The procedural catalog therefore totals
+35,355 vertices / 52,304 triangles with all nine JSON sources loaded (character
+meshes are counted once per loaded document by design). The dashboard also lists
+the two provisional `cinematic.asset/v1` GLB fixtures documented in
+[`../assets/README.md`](../assets/README.md); they are external records with no
+core-measured metrics, so they add no vertices/triangles and must not be read as
+empty procedural models. All files stay far below the caps.
 
 ## Placement of the authored scene
 
@@ -302,7 +311,16 @@ section below). Tidebreak Cove carries the only wave-animated part (the `water`
 heightfield, 5,785 animated vertices) and the only authored cutscene
 (`tidebreak-arrival`, 22 s, five world-space camera keys).
 
-## Modular character set (`people/`)
+## Modular character set (`people/`) — legacy procedural placeholder
+
+> **Legacy placeholder.** The four `people/scarlet-knight*.json` documents are the
+> original procedural low-poly character, kept for backward compatibility, the
+> Rust character tests and the dashboard PEOPLE group. They are **not** the final
+> cinematic deliverable. The final open-base GLB knight set (combined + head +
+> body + armour, one MPFB rig, textured PBR, ambientCG Metal009 plate) is declared
+> by `assets/catalog/scarlet-knight*.json` (group `cinematic.people`) and served
+> from `public/assets/people/`; see `../README.md` (Cinematic GLB knight) and
+> `public/assets/people/ATTRIBUTION.md`.
 
 `models/people/` is an authored modular character produced by
 `tools/generate-people.ts`. Its pure builders live in `tools/people-model.ts`;

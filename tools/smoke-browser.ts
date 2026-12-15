@@ -9,23 +9,30 @@
  *   the dashboard's live runtime contract, and inspects the actual wasm-bindgen
  *   responses served from `dist/pkg/` (the copy of public/pkg).
  * - Proves the startup policy: exactly one deterministic source is loaded
- *   (`architecture/relay-spire`, header `1 / 9`); the other eight catalog sources
- *   stay visible as unloaded rows with source estimates.
+ *   (`architecture/relay-spire`, header `1 / 15`); the other fourteen catalog
+ *   sources stay visible as unloaded rows with source estimates (procedural) or
+ *   no fabricated metrics (external GLB assets).
  * - Loads the non-default Tidebreak Cove film through its sidebar checkbox and
  *   proves its live metrics are exactly +9,168 verts / +16,884 tris, then unloads
  *   it again without disturbing any other source row.
- * - Toggles the default off (0/9, still live), loads all nine through the sidebar
- *   checkboxes, verifies the recorded all-model totals (35,355 verts / 52,304 tris),
- *   inspects every loaded source, and unload/reloads one source to prove no
- *   duplicate roots. Inspection also pins possession affordances: Take control is
- *   disabled for the three inspect-only character components and enabled for the
- *   combined character plus the controllable scene roots.
+ * - Toggles the default off (0/15, still live), loads all fifteen through the
+ *   sidebar checkboxes, verifies the recorded all-model totals (35,355 verts /
+ *   52,304 tris), awaits ready status for all six external GLB sources, inspects
+ *   every loaded source, and unload/reloads one source to prove no duplicate
+ *   roots. Inspection also pins possession affordances: Take control is disabled
+ *   for the three legacy inspect-only components, the three cinematic GLB
+ *   components and both fixtures, and enabled for the combined cinematic knight,
+ *   the legacy combined character and the controllable scene roots.
  * - Exercises select/take-control on Sun Skiff, follow/POV/orbit/reset, and W
  *   movement through the dashboard's set_movement feed without focusing the canvas,
  *   asserting UI/snapshot consequences (the native canvas-focus path is also run).
+ * - Takes control of the combined cinematic GLB knight once, moves it with W and
+ *   releases it: one root per source, so movement can never separate the head,
+ *   body and armour components (the component/combined union is pinned by the
+ *   standalone character browser gate).
  * - Unloads the controlled Sun Skiff from its checkbox and asserts the snapshot no
- *   longer controls/selects it, input is not stuck, and the remaining eight roots
- *   stay loaded.
+ *   longer controls/selects it, input is not stuck, and the remaining fourteen
+ *   roots stay loaded.
  * - Drives the authored Tidebreak Arrival cutscene through the real wasm seam:
  *   play/pause/resume/seek/stop, frozen keyed time while paused, a repeat seek back
  *   to the same second after playback advances, CUTSCENE/DIRECT/OBSERVE stage
@@ -42,9 +49,10 @@
  *   yarn vite-node tools/smoke-browser.ts
  *   yarn vite-node tools/smoke-browser.ts --timeout 120000
  *   CINEMATIC_SMOKE_TIMEOUT_MS=90000 yarn vite-node tools/smoke-browser.ts
+ *   CINEMATIC_SMOKE_TEMP=Temp/t26/smoke yarn vite-node tools/smoke-browser.ts
  *
  * Exit code 0 means every assertion passed and the screenshot is in
- * Temp/cinematic-browser.png. Page/console errors are reported; only an explicit
+ * Temp/cinematic-browser.png (or $CINEMATIC_SMOKE_TEMP/cinematic-browser.png). Page/console errors are reported; only an explicit
  * narrow allowlist of known benign headless-GPU fallback messages is tolerated.
  */
 
@@ -52,26 +60,47 @@ import { chromium, type Browser, type BrowserContext, type Page } from 'playwrig
 import { preview, type PreviewServer } from 'vite';
 import { createServer } from 'node:net';
 import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const distDir = join(packageRoot, 'dist');
-const tempDir = join(packageRoot, 'Temp');
+// Task-scoped evidence directory. The default keeps the historical Temp/ paths;
+// CINEMATIC_SMOKE_TEMP lets a review keep its captures in e.g. Temp/t26/smoke
+// instead of overwriting another task's screenshots.
+const smokeTemp = process.env.CINEMATIC_SMOKE_TEMP;
+const tempDir =
+    smokeTemp === undefined ? join(packageRoot, 'Temp') : isAbsolute(smokeTemp) ? smokeTemp : join(packageRoot, smokeTemp);
 const screenshotPath = join(tempDir, 'cinematic-browser.png');
 const waveAPath = join(tempDir, 'cinematic-wave-a.png');
 const waveBPath = join(tempDir, 'cinematic-wave-b.png');
 const defaultTimeoutMs = 120_000;
 
-// Exact thumbprint of the accepted model catalog. The IDs here are the
-// dashboard's folder-relative handles (`data-model-id`) while the engine entity
-// ids are the authored dotted ids below. Per-model live counts are pinned as
-// well, so a generator regression in any source fails loudly instead of hiding
-// inside an aggregate total. Tideglass/Crystal/Skiff/Spire are the original four
-// (7,357 verts / 11,708 tris); Tidebreak Cove adds 9,168 / 16,884. The modular
-// character group adds four documents (combined + head/body/armour) from one
-// shared builder, so the all-catalog total counts the same meshes four times.
-const EXPECTED_CATALOG = [
+// Exact thumbprint of the accepted catalog. The IDs here are the dashboard's
+// source handles (`data-model-id`) while the engine entity ids are the authored
+// dotted ids below. Per-model live counts are pinned as well, so a generator
+// regression in any source fails loudly instead of hiding inside an aggregate
+// total. Tideglass/Crystal/Skiff/Spire are the original four (7,357 verts /
+// 11,708 tris); Tidebreak Cove adds 9,168 / 16,884. The modular character group
+// adds four documents (combined + head/body/armour) from one shared builder, so
+// the all-catalog total counts the same meshes four times. The four cinematic GLB
+// sources and the two external GLB fixtures register 0 measured metrics (the renderer does not report counts yet),
+// so they contribute nothing to the totals; their readiness is asserted through
+// the additive `asset.status` badge instead.
+interface ExpectedCatalogEntry {
+    modelId: string;
+    title: string;
+    entityId: string;
+    controllable: boolean;
+    vertices: number;
+    triangles: number;
+    /** Served GLB URI for `cinematic.asset/v1` rows. */
+    assetUri?: string;
+    /** Declared default animation on the manifest (may animate on screen). */
+    animated?: boolean;
+}
+
+const EXPECTED_CATALOG: readonly ExpectedCatalogEntry[] = [
     {
         modelId: 'architecture/relay-spire',
         title: 'Relay Spire',
@@ -79,6 +108,46 @@ const EXPECTED_CATALOG = [
         controllable: true,
         vertices: 1537,
         triangles: 1888
+    },
+    // Final cinematic GLB knight set (`assets/catalog/scarlet-knight*.json`,
+    // group `cinematic.people`). Four files from one source scene; the combined
+    // actor is the only possessable one. They are external rows, so the renderer
+    // reports readiness but no measured vertex/triangle metrics (0 here).
+    {
+        modelId: 'catalog/scarlet-knight',
+        title: 'Scarlet Knight (cinematic GLB)',
+        entityId: 'cinematic.person.scarlet-knight',
+        controllable: true,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/people/scarlet-knight.glb'
+    },
+    {
+        modelId: 'catalog/scarlet-knight-armour',
+        title: 'Scarlet Knight Armour (inspect-only component)',
+        entityId: 'cinematic.person.scarlet-knight-armour',
+        controllable: false,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/people/scarlet-knight-armour.glb'
+    },
+    {
+        modelId: 'catalog/scarlet-knight-body',
+        title: 'Scarlet Knight Body (inspect-only component)',
+        entityId: 'cinematic.person.scarlet-knight-body',
+        controllable: false,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/people/scarlet-knight-body.glb'
+    },
+    {
+        modelId: 'catalog/scarlet-knight-head',
+        title: 'Scarlet Knight Head (inspect-only component)',
+        entityId: 'cinematic.person.scarlet-knight-head',
+        controllable: false,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/people/scarlet-knight-head.glb'
     },
     {
         modelId: 'landscapes/crystal-grove',
@@ -106,7 +175,7 @@ const EXPECTED_CATALOG = [
     },
     // Modular character group. All four documents overlap by design in the same
     // person-local frame: the combined source is the controllable actor, while the
-    // head/body/armour sources are inspect-only components. Loading all nine
+    // head/body/armour sources are inspect-only components. Loading all fifteen
     // catalog sources (this smoke's aggregate phase) is safe but intentionally
     // renders four coincident character copies; never use that state for movement.
     {
@@ -141,6 +210,29 @@ const EXPECTED_CATALOG = [
         vertices: 2857,
         triangles: 4056
     },
+    // Provisional external GLB fixtures (`assets/catalog/**` manifests). The
+    // dashboard group label is TECHNICAL FIXTURES, which sorts after PEOPLE and
+    // before VEHICLES, so startup still picks architecture/relay-spire. Both are
+    // authored `controllable:false`; selection/inspection remain available.
+    {
+        modelId: 'catalog/boombox',
+        title: 'PBR BoomBox (technical rendering fixture)',
+        entityId: 'fixture.boombox',
+        controllable: false,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/fixtures/BoomBox.glb'
+    },
+    {
+        modelId: 'catalog/rigged-figure',
+        title: 'Rigged Figure (technical rendering fixture)',
+        entityId: 'fixture.rigged-figure',
+        controllable: false,
+        vertices: 0,
+        triangles: 0,
+        assetUri: 'assets/fixtures/RiggedFigure.glb',
+        animated: true
+    },
     {
         modelId: 'vehicles/sun-skiff',
         title: 'Sun Skiff',
@@ -149,7 +241,7 @@ const EXPECTED_CATALOG = [
         vertices: 949,
         triangles: 1148
     }
-] as const;
+];
 const EXPECTED_TOTAL_VERTICES = 35_355;
 const EXPECTED_TOTAL_TRIANGLES = 52_304;
 const EXPECTED_DEFAULT_VERTICES = 1537;
@@ -158,16 +250,22 @@ const EXPECTED_FOUR_MODEL_VERTICES = 7357;
 const EXPECTED_FOUR_MODEL_TRIANGLES = 11_708;
 const EXPECTED_MODULAR_VERTICES = 18_830;
 const EXPECTED_MODULAR_TRIANGLES = 23_712;
-const EXPECTED_CATALOG_COUNT = '9 sources · 1 / 9 loaded';
-const EXPECTED_MODELS_COUNT = '1 / 9';
-const EXPECTED_TWO_CATALOG_COUNT = '9 sources · 2 / 9 loaded';
-const EXPECTED_TWO_MODELS_COUNT = '2 / 9';
-const EXPECTED_ALL_CATALOG_COUNT = '9 sources · 9 / 9 loaded';
-const EXPECTED_ALL_MODELS_COUNT = '9 / 9';
-const EXPECTED_EMPTY_CATALOG_COUNT = '9 sources · 0 / 9 loaded';
-const EXPECTED_EMPTY_MODELS_COUNT = '0 / 9';
-const EXPECTED_EIGHT_CATALOG_COUNT = '9 sources · 8 / 9 loaded';
-const EXPECTED_EIGHT_MODELS_COUNT = '8 / 9';
+const EXPECTED_CATALOG_COUNT = '15 sources · 1 / 15 loaded';
+const EXPECTED_MODELS_COUNT = '1 / 15';
+const EXPECTED_TWO_CATALOG_COUNT = '15 sources · 2 / 15 loaded';
+const EXPECTED_TWO_MODELS_COUNT = '2 / 15';
+const EXPECTED_ALL_CATALOG_COUNT = '15 sources · 15 / 15 loaded';
+const EXPECTED_ALL_MODELS_COUNT = '15 / 15';
+const EXPECTED_EMPTY_CATALOG_COUNT = '15 sources · 0 / 15 loaded';
+const EXPECTED_EMPTY_MODELS_COUNT = '0 / 15';
+// Fourteen roots stay loaded after one source is removed (Sun Skiff unload and
+// the unload-while-playing cutscene phase). Eight roots is the procedural-only
+// state used for the static pixel-diff baseline after all six external GLB
+// sources are removed.
+const EXPECTED_TEN_CATALOG_COUNT = '15 sources · 14 / 15 loaded';
+const EXPECTED_TEN_MODELS_COUNT = '14 / 15';
+const EXPECTED_EIGHT_CATALOG_COUNT = '15 sources · 8 / 15 loaded';
+const EXPECTED_EIGHT_MODELS_COUNT = '8 / 15';
 // Exact disabled/title contract for an authored inspect-only root. The source
 // catalog and snapshot already carry the flag; the dashboard must not offer an
 // enabled possession action that Rust would reject.
@@ -230,6 +328,8 @@ interface CatalogCard {
     state: string | null;
     metrics: string | null;
     checked: boolean;
+    /** External-asset readiness badge (`pending|ready|failed`), null for procedural. */
+    assetStatus: string | null;
 }
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -285,7 +385,16 @@ function assertBuildArtifacts(): void {
     const required = [
         join(distDir, 'index.html'),
         join(distDir, 'pkg', 'cinematic_engine.js'),
-        join(distDir, 'pkg', 'cinematic_engine_bg.wasm')
+        join(distDir, 'pkg', 'cinematic_engine_bg.wasm'),
+        // External fixtures are served from Vite's public tree; a missing copy must
+        // fail before Chromium reports an opaque HTTP 404/failed asset instead.
+        join(distDir, 'assets', 'fixtures', 'BoomBox.glb'),
+        join(distDir, 'assets', 'fixtures', 'RiggedFigure.glb'),
+        // Final cinematic knight set: all four files must be in the built public tree.
+        join(distDir, 'assets', 'people', 'scarlet-knight.glb'),
+        join(distDir, 'assets', 'people', 'scarlet-knight-head.glb'),
+        join(distDir, 'assets', 'people', 'scarlet-knight-body.glb'),
+        join(distDir, 'assets', 'people', 'scarlet-knight-armour.glb')
     ];
     const missing = required.filter((path) => !existsSync(path));
     assert(
@@ -373,7 +482,7 @@ async function waitForRuntimeReady(page: Page, timeoutMs: number): Promise<void>
                     status.dataset.status === 'ready' &&
                     // Literal because Playwright serializes this function into the
                     // page; module constants are not in scope there.
-                    normalizedModels === '1 / 9'
+                    normalizedModels === '1 / 15'
                 ) {
                     return 'ready';
                 }
@@ -415,10 +524,55 @@ async function readCatalogCards(page: Page): Promise<CatalogCard[]> {
                 title: item.querySelector('.catalog-item-title')?.textContent?.trim() ?? '',
                 state: (item.querySelector('.model-state') as HTMLElement | null)?.dataset.state ?? null,
                 metrics: item.querySelector('.catalog-metrics')?.textContent?.trim() ?? null,
-                checked: checkbox?.checked ?? false
+                checked: checkbox?.checked ?? false,
+                assetStatus:
+                    (item.querySelector('[data-role="catalog-asset-status"]') as HTMLElement | null)
+                        ?.dataset.status ?? null
             };
         })
     );
+}
+
+/**
+ * Wait until an external row's additive asset badge reaches an expected status.
+ * `terminal` accepts ready/failed so the caller can assert which terminal state
+ * the real renderer reported; there is deliberately no indefinite pending wait.
+ */
+async function waitForAssetStatus(
+    page: Page,
+    modelId: string,
+    expected: 'pending' | 'ready' | 'failed' | 'terminal',
+    timeoutMs: number
+): Promise<void> {
+    try {
+        await page.waitForFunction(
+            ({ target, wanted }) => {
+                const item = document.querySelector<HTMLElement>(
+                    `.catalog-item[data-model-id="${target}"]`
+                );
+                const status = item?.querySelector<HTMLElement>(
+                    '[data-role="catalog-asset-status"]'
+                )?.dataset.status;
+                if (wanted === 'terminal') return status === 'ready' || status === 'failed';
+                return status === wanted;
+            },
+            { target: modelId, wanted: expected },
+            { timeout: timeoutMs, polling: 100 }
+        );
+    } catch {
+        const actual = await page.evaluate((target) => {
+            const item = document.querySelector<HTMLElement>(`.catalog-item[data-model-id="${target}"]`);
+            const badge = item?.querySelector<HTMLElement>('[data-role="catalog-asset-status"]');
+            return {
+                status: badge?.dataset.status ?? null,
+                text: badge?.textContent ?? null,
+                row: item?.textContent?.trim().replace(/\s+/g, ' ') ?? null
+            };
+        }, modelId);
+        throw new Error(
+            `Asset ${modelId} did not reach status ${expected} (actual: ${JSON.stringify(actual)})`
+        );
+    }
 }
 
 /** Toggle one sidebar load checkbox and wait for its authoritative checked state. */
@@ -979,8 +1133,9 @@ async function main(): Promise<void> {
             'Header still shows source estimates instead of live engine triangle counts'
         );
 
-        // Startup proof: exactly the first sorted source is loaded; the other eight
-        // remain visible as unloaded sources with honest source estimates. The
+        // Startup proof: exactly the first sorted source is loaded; the other ten
+        // remain visible as unloaded sources with honest source estimates
+        // (procedural) or no fabricated metrics (external GLB fixtures). The
         // default totals must stay exactly the legacy Relay Spire counts.
         const startupCards = await readCatalogCards(page);
         const shape = startupCards.map(({ modelId, title }) => ({ modelId, title }));
@@ -1009,10 +1164,25 @@ async function main(): Promise<void> {
                 card.state === 'unloaded' && card.checked === false,
                 `Offscreen source was eagerly loaded or hidden: ${JSON.stringify(card)}`
             );
-            assert(
-                card.metrics?.includes('source est.') === true,
-                `Unloaded source lacks an explicit source-estimate metric: ${JSON.stringify(card)}`
-            );
+            const entry = expectedModelById(card.modelId);
+            if (entry.assetUri) {
+                // External GLB rows must not invent source metrics or a pre-load
+                // readiness badge; the manifest's URI/provenance is inspectable
+                // locally, but renderer status only exists after load.
+                assert(
+                    card.metrics === null,
+                    `External fixture displayed fabricated metrics before load: ${JSON.stringify(card)}`
+                );
+                assert(
+                    card.assetStatus === null,
+                    `Unloaded external fixture showed a live asset status: ${JSON.stringify(card)}`
+                );
+            } else {
+                assert(
+                    card.metrics?.includes('source est.') === true,
+                    `Unloaded source lacks an explicit source-estimate metric: ${JSON.stringify(card)}`
+                );
+            }
         }
         const startupTriangleText = (await readText(page, '[data-role="header-triangles"]')) ?? '';
         const startupTriangles = Number(startupTriangleText.replaceAll(',', ''));
@@ -1170,13 +1340,17 @@ async function main(): Promise<void> {
             (await readText(page, '[data-role="selection-title"]'))?.trim() === 'No asset selected',
             'Clear-all left a stale selection'
         );
-        console.log('[smoke] clear-all: 0 / 9 loaded, canvas and engine still live');
+        console.log('[smoke] clear-all: 0 / 15 loaded, canvas and engine still live');
 
-        // Re-load ALL nine sources through the sidebar toggles. This proves the
+        // Re-load ALL fifteen sources through the sidebar toggles. This proves the
         // controls load any source (not just the startup default) and that the app
-        // never lost the sources when the scene was empty.
+        // never lost the sources when the scene was empty. External rows must reach
+        // a terminal renderer status; no fabricated metrics are expected.
         for (const entry of EXPECTED_CATALOG) {
             await toggleModel(page, entry.modelId, true, options.timeoutMs);
+            if (entry.assetUri) {
+                await waitForAssetStatus(page, entry.modelId, 'terminal', options.timeoutMs);
+            }
         }
         await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
@@ -1185,6 +1359,28 @@ async function main(): Promise<void> {
             allCards.every((card) => card.state === 'loaded' && card.checked === true),
             `Not every source loaded from its checkbox: ${JSON.stringify(allCards)}`
         );
+        // All external GLB rows are registered synchronously, but the renderer
+        // still has to fetch/decode/spawn their GLBs. Await ready per row (not just
+        // "not pending") and pin the zero-metrics/no-fabrication semantics on the
+        // refreshed cards (the snapshot poll repaints them after readiness).
+        for (const entry of EXPECTED_CATALOG) {
+            if (!entry.assetUri) continue;
+            await waitForAssetStatus(page, entry.modelId, 'ready', options.timeoutMs);
+        }
+        const readyCards = await readCatalogCards(page);
+        for (const entry of EXPECTED_CATALOG) {
+            if (!entry.assetUri) continue;
+            const card = readyCards.find((candidate) => candidate.modelId === entry.modelId);
+            assert(card !== undefined, `Missing catalog card for ${entry.modelId}: ${JSON.stringify(readyCards)}`);
+            assert(
+                card.assetStatus === 'ready',
+                `External fixture is not ready after awaiting its badge: ${JSON.stringify(card)}`
+            );
+            assert(
+                card.metrics === null,
+                `External fixture fabricated measured metrics: ${JSON.stringify(card)}`
+            );
+        }
         const allVertexTotal = allCards.reduce((total, card) => total + parseVertexCount(card.metrics), 0);
         assert(
             allVertexTotal === EXPECTED_TOTAL_VERTICES,
@@ -1231,7 +1427,7 @@ async function main(): Promise<void> {
         );
 
         // Every loaded source must be individually inspectable through the live
-        // snapshot. The three character components are authored controllable=false;
+        // snapshot. The three legacy character components are authored controllable=false;
         // selectModel asserts their Take control action is disabled with the
         // inspect-only title, while every controllable root keeps the enabled action.
         // This loop leaves Sun Skiff as the browser control/movement fixture.
@@ -1244,18 +1440,71 @@ async function main(): Promise<void> {
                 options.timeoutMs,
                 entry.controllable
             );
+            if (entry.assetUri) {
+                // External inspection must expose the served URI, terminal status and
+                // provenance from the manifest while never claiming measured metrics.
+                await waitForDetail(page, 'Asset source', entry.assetUri, options.timeoutMs);
+                await waitForDetail(page, 'Asset status', 'ready', options.timeoutMs);
+                const externalMetrics = await readDetail(page, 'Entity metrics');
+                assert(
+                    externalMetrics === '—',
+                    `External fixture invented entity metrics: ${externalMetrics}`
+                );
+                const license = await readDetail(page, 'License');
+                assert(
+                    license !== null && license.length > 0,
+                    `External fixture is missing license provenance: ${entry.modelId}`
+                );
+            }
         }
         console.log(
-            `[smoke] inspected all loaded sources (control disabled for people components): ` +
+            `[smoke] inspected all loaded sources (control disabled for people components and GLB fixtures): ` +
                 `${EXPECTED_CATALOG.map((entry) => entry.entityId).join(', ')}`
+        );
+
+        // Possess the combined cinematic GLB knight once. This proves the external
+        // actor is controllable and moves as a single root (the four files were
+        // exported from one rig; components are inspect-only and were never loaded
+        // into this controlled state). It does not disturb Sun Skiff, which runs
+        // the dedicated control/movement regression next.
+        const cinematicKnight = expectedModelById('catalog/scarlet-knight');
+        await exerciseModelControl(
+            page,
+            cinematicKnight.modelId,
+            cinematicKnight.title,
+            cinematicKnight.entityId,
+            options.timeoutMs
+        );
+        const knightBeforeText = await readDetail(page, 'Entity position');
+        const knightBefore = parseVector(knightBeforeText);
+        assert(knightBefore !== null, `Knight position is not numeric before movement: ${knightBeforeText}`);
+        await page.keyboard.down('w');
+        await page.waitForTimeout(800);
+        await page.keyboard.up('w');
+        await page.waitForTimeout(400);
+        const knightAfterText = await readDetail(page, 'Entity position');
+        const knightAfter = parseVector(knightAfterText);
+        assert(knightAfter !== null, `Knight position is not numeric after movement: ${knightAfterText}`);
+        const knightMoved = Math.hypot(
+            knightAfter.x - knightBefore.x,
+            knightAfter.y - knightBefore.y,
+            knightAfter.z - knightBefore.z
+        );
+        assert(knightMoved > 0.2, `Combined cinematic knight did not move (${knightBeforeText} -> ${knightAfterText})`);
+        await page.locator('[data-action="release"]').click();
+        await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
+        await waitForDetail(page, 'Engine controlled', '—', options.timeoutMs);
+        console.log(
+            `[smoke] combined cinematic knight moved as one root ${knightBeforeText} -> ` +
+                `${knightAfterText} (delta ${knightMoved.toFixed(2)})`
         );
 
         // Unload + reload one source: a duplicate load would throw inside the
         // dashboard (visible as an error card/page error), so totals must return.
         const reloadedEntry = TIDEGLASS_MODEL;
         await toggleModel(page, reloadedEntry.modelId, false, options.timeoutMs);
-        await waitForText(page, '[data-role="header-models"]', EXPECTED_EIGHT_MODELS_COUNT, options.timeoutMs);
-        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EIGHT_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_TEN_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_TEN_CATALOG_COUNT, options.timeoutMs);
         await toggleModel(page, reloadedEntry.modelId, true, options.timeoutMs);
         await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
@@ -1357,16 +1606,16 @@ async function main(): Promise<void> {
 
         // Unload the CONTROLLED model from its sidebar checkbox instead of pressing
         // Release. The snapshot must clear control/selection, held input must be
-        // released, and the remaining eight loaded roots stay nonzero.
+        // released, and the remaining ten loaded roots stay nonzero.
         await toggleModel(page, controlledModel.modelId, false, options.timeoutMs);
-        await waitForText(page, '[data-role="header-models"]', EXPECTED_EIGHT_MODELS_COUNT, options.timeoutMs);
-        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EIGHT_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_TEN_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_TEN_CATALOG_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
         await waitForText(page, '[data-role="selection-title"]', 'No asset selected', options.timeoutMs);
         await waitForDetail(page, 'Engine controlled', '—', options.timeoutMs);
         await waitForDetail(page, 'Engine selected', '—', options.timeoutMs);
-        await waitForDetail(page, 'Model metrics', '8', options.timeoutMs);
-        await waitForDetail(page, 'Entities', '8', options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '14', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '14', options.timeoutMs);
         const remainingCards = await readCatalogCards(page);
         const remainingLoaded = remainingCards.filter((card) => card.state === 'loaded');
         const remainingVertices = remainingLoaded.reduce(
@@ -1381,7 +1630,7 @@ async function main(): Promise<void> {
             `Unloaded controlled row disappeared instead of becoming an unloaded source: ${JSON.stringify(remainingCards)}`
         );
         assert(
-            remainingLoaded.length === 8 && remainingVertices === expectedRemainingVertices,
+            remainingLoaded.length === 14 && remainingVertices === expectedRemainingVertices,
             `Remaining loaded roots ${remainingVertices} != ${expectedRemainingVertices}: ${JSON.stringify(remainingCards)}`
         );
         // No stuck input: with the native canvas focused, holding W after control
@@ -1406,17 +1655,17 @@ async function main(): Promise<void> {
             'Post-unload UI still reports an engine-controlled root'
         );
         console.log(
-            `[smoke] unloaded controlled ${controlledModel.entityId}: 8 models, ${remainingVertices} vertices, OBSERVE, no stuck input`
+            `[smoke] unloaded controlled ${controlledModel.entityId}: 14 models, ${remainingVertices} vertices, OBSERVE, no stuck input`
         );
 
-        // Reload Sun Skiff so the cutscene phase runs with the full nine-source
+        // Reload Sun Skiff so the cutscene phase runs with the full fifteen-source
         // scene; the authored cutscene camera is world-space and must coexist with
         // every loaded root.
         await toggleModel(page, controlledModel.modelId, true, options.timeoutMs);
         await waitForText(page, '[data-role="header-models"]', EXPECTED_ALL_MODELS_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="catalog-count"]', EXPECTED_ALL_CATALOG_COUNT, options.timeoutMs);
-        await waitForDetail(page, 'Model metrics', '9', options.timeoutMs);
-        await waitForDetail(page, 'Entities', '9', options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '15', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '15', options.timeoutMs);
 
         // ---------- Tidebreak Arrival: real wasm cutscene transport ----------
         // Inspect the loaded film source. The selection transport owns Play and
@@ -1814,27 +2063,27 @@ async function main(): Promise<void> {
         console.log('[smoke] cutscene stop -> idle, camera restored to ORBIT, no stale transport');
 
         // Unload the source that owns the playing cutscene. The Rust catalog must
-        // remove the clip, release the camera, clear selection, leave eight loaded
+        // remove the clip, release the camera, clear selection, leave ten loaded
         // roots, and never autoplay another source.
         await page.locator('[data-action="cutscene-play"]').click();
         await waitForText(page, '[data-role="cutscene-status"]', 'playing', options.timeoutMs);
         await waitForText(page, '[data-role="stage-control"]', 'CUTSCENE', options.timeoutMs);
         await toggleModel(page, TIDEBREAK_MODEL.modelId, false, options.timeoutMs);
-        await waitForText(page, '[data-role="header-models"]', EXPECTED_EIGHT_MODELS_COUNT, options.timeoutMs);
-        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EIGHT_CATALOG_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_TEN_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_TEN_CATALOG_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="selection-title"]', 'No asset selected', options.timeoutMs);
         await waitForText(page, '[data-role="stage-control"]', 'OBSERVE', options.timeoutMs);
         await waitForSnapshotCutscene(page, /^no active clip · idle · 00:00 \/ 00:00$/, options.timeoutMs);
-        await waitForDetail(page, 'Model metrics', '8', options.timeoutMs);
-        await waitForDetail(page, 'Entities', '8', options.timeoutMs);
+        await waitForDetail(page, 'Model metrics', '14', options.timeoutMs);
+        await waitForDetail(page, 'Entities', '14', options.timeoutMs);
         const afterPlayingUnload = await readCatalogCards(page);
         assert(
             afterPlayingUnload.find((card) => card.modelId === TIDEBREAK_MODEL.modelId)?.state === 'unloaded',
             'Unloaded playing film stayed marked loaded'
         );
         assert(
-            afterPlayingUnload.filter((card) => card.state === 'loaded').length === 8,
-            `Unload-while-playing disturbed the other eight sources: ${JSON.stringify(afterPlayingUnload)}`
+            afterPlayingUnload.filter((card) => card.state === 'loaded').length === 14,
+            `Unload-while-playing disturbed the other fourteen sources: ${JSON.stringify(afterPlayingUnload)}`
         );
         await page.waitForTimeout(700);
         assert(
@@ -1846,12 +2095,21 @@ async function main(): Promise<void> {
                 (await page.locator('[data-role="cutscene-status"]').count()) === 0,
             'Unload-while-playing left a stale active transport'
         );
-        console.log('[smoke] unloaded playing film -> idle/removed, no autoplay, eight sources remain');
+        console.log('[smoke] unloaded playing film -> idle/removed, no autoplay, fourteen sources remain');
 
         // ---------- Final beach-only scene + static-vs-wave pixel proof ----------
-        // The eight remaining models are static (Tidebreak is the only authored
-        // motion). Two frames one second apart form the "ordinary unchanged static
-        // render" baseline; the final paused beach frames must differ far beyond it.
+        // Remove all six external GLB sources before the static baseline: the
+        // Rigged Figure manifest requests autoplay animation, so it is not a safe
+        // "unchanged render" reference. The eight remaining procedural models are
+        // static (Tidebreak is the only authored procedural motion). Two frames one
+        // second apart form the ordinary baseline; the paused beach frames must
+        // differ far beyond it.
+        for (const entry of EXPECTED_CATALOG) {
+            if (!entry.assetUri) continue;
+            await toggleModel(page, entry.modelId, false, options.timeoutMs);
+        }
+        await waitForText(page, '[data-role="header-models"]', EXPECTED_EIGHT_MODELS_COUNT, options.timeoutMs);
+        await waitForText(page, '[data-role="catalog-count"]', EXPECTED_EIGHT_CATALOG_COUNT, options.timeoutMs);
         const staticFrameA = await captureCanvasPng(page);
         await page.waitForTimeout(900);
         const staticFrameB = await captureCanvasPng(page);
@@ -1867,8 +2125,12 @@ async function main(): Promise<void> {
 
         // Empty the scene except for the beach film: this is the core user request
         // (one selected JSON beach with its moving ocean), not the original relay.
+        // The six external sources were already unloaded for the baseline above
+        // (the 8/15 assertion proves it); their checkboxes are now unchecked, so
+        // clicking them here would RELOAD them and make the 0/15 state unreachable.
         for (const entry of EXPECTED_CATALOG) {
             if (entry.modelId === TIDEBREAK_MODEL.modelId) continue;
+            if (entry.assetUri) continue;
             await toggleModel(page, entry.modelId, false, options.timeoutMs);
         }
         await waitForText(page, '[data-role="header-models"]', EXPECTED_EMPTY_MODELS_COUNT, options.timeoutMs);
@@ -1969,7 +2231,7 @@ async function main(): Promise<void> {
         screenshotTaken = true;
         const screenshotBytes = statSync(screenshotPath).size;
         console.log(
-            `[smoke] screenshot ${screenshotPath} (${screenshotBytes} bytes, beach-only 1 / 9, ` +
+            `[smoke] screenshot ${screenshotPath} (${screenshotBytes} bytes, beach-only 1 / 15, ` +
                 `9,168 verts / 16,884 tris)`
         );
 
@@ -1995,10 +2257,10 @@ async function main(): Promise<void> {
         assert(failedResponses.length === 0, `Failed HTTP responses:\n${failedResponses.join('\n')}`);
         assert(failedRequests.length === 0, `Failed network requests:\n${failedRequests.join('\n')}`);
         console.log(
-            '[smoke] PASS: live wasm, 1/9 default, Tidebreak exact delta, 0/9 clear, 9/9 toggles ' +
-                '(35,355 verts / 52,304 tris), real WebGL2 pixels, control/movement/camera, ' +
-                'cutscene play/pause/resume/repeat-seek/stop/complete/unload, stop-while-controlled ' +
-                'possession, paused JSON wave motion, beach-only screenshot'
+            '[smoke] PASS: live wasm, 1/15 default, external GLB rows pending→ready, Tidebreak exact ' +
+                'delta, 0/15 clear, 15/15 toggles (35,355 verts / 52,304 tris), real WebGL2 pixels, ' +
+                'control/movement/camera, cutscene play/pause/resume/repeat-seek/stop/complete/unload, ' +
+                'stop-while-controlled possession, paused JSON wave motion, beach-only screenshot'
         );
     } finally {
         clearTimeout(watchdog);

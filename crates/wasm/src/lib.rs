@@ -6,6 +6,10 @@
 // All methods speak strings/numbers and JSON:
 //   * load_model_json parses/generates through cinematic-core and returns the new
 //     entity summary JSON (or throws a descriptive error),
+//   * load_asset_json registers a cinematic.asset/v1 GLB manifest synchronously
+//     (same return/error conventions). The Bevy adapter fetches/spawns the GLB
+//     asynchronously; snapshots expose asset.status pending -> ready|failed. No
+//     blocking promise, no Bevy type, no label/URI crossing this boundary,
 //   * action methods build a ControlRequest, enqueue it, and drain immediately so
 //     unknown ids/views throw synchronously while still exercising the same queue
 //     the Bevy tick drains,
@@ -94,6 +98,27 @@ mod web {
             let summary = engine
                 .entity_summary(&id)
                 .ok_or_else(|| js_error(format!("model \"{id}\" vanished after load")))?;
+            serde_json::to_string(&summary)
+                .map_err(|error| js_error(format!("failed to serialize entity summary: {error}")))
+        }
+
+        /// Parse + validate + register a cinematic.asset/v1 external GLB manifest and
+        /// append its entity row (initially `asset.status = "pending"`). Returns the
+        /// entity summary JSON using the same shape/conventions as
+        /// `load_model_json`; errors throw the same `cinematic: ...` message style.
+        ///
+        /// This is synchronous registration only — exactly like the accepted core
+        /// API. The renderer fetches/spawns the GLB asynchronously and reports
+        /// pending -> ready|failed through snapshots; no blocking promise is exposed.
+        /// Unknown/bad manifests leave the catalog, revision and asset map untouched.
+        pub fn load_asset_json(&self, asset_json: &str) -> Result<String, JsValue> {
+            let mut engine = self.lock()?;
+            let id = engine
+                .load_asset_json(asset_json)
+                .map_err(|error| js_error(error.to_string()))?;
+            let summary = engine
+                .entity_summary(&id)
+                .ok_or_else(|| js_error(format!("asset \"{id}\" vanished after load")))?;
             serde_json::to_string(&summary)
                 .map_err(|error| js_error(format!("failed to serialize entity summary: {error}")))
         }

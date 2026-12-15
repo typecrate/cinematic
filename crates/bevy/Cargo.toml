@@ -2,13 +2,15 @@
 #
 # Everything here is glue: it turns cinematic-core MeshData into Bevy
 # Mesh/StandardMaterial assets, spawns model entities + lights + one 3D camera,
-# polls the shared portable state every frame, and feeds keyboard movement back
-# into it. No Bevy type appears in the wasm-facing API; swapping renderers means
-# replacing this crate and the plugin/mount functions, not the model format or
-# controller state.
+# loads/spawns external `cinematic.asset/v1` GLB scenes asynchronously, polls the
+# shared portable state every frame, and feeds keyboard movement back into it. No
+# Bevy type appears in the wasm-facing API; swapping renderers means replacing
+# this crate and the plugin/mount functions, not the model format or controller
+# state.
 #
-# Native tests: this crate has no GPU-dependent test. `cargo test --workspace`
-# only needs it to compile/link, and core tests own all geometry/state assertions.
+# Native tests: the unit tests in this crate are GPU-free (asset-runtime state
+# mapping, transform planning, mesh mutation); `cargo test --workspace` needs no
+# browser, window or GL context.
 [package]
 name = "cinematic-bevy"
 version.workspace = true

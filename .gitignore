@@ -21,6 +21,9 @@ Temp/
 public/pkg/*
 !public/pkg/.gitkeep
 
+# Python bytecode from the by-path armour module import.
+__pycache__/
+
 # Caches and local logs.
 .eslintcache
 v8-compile-cache-*/

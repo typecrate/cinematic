@@ -38,6 +38,19 @@ export interface CinematicEngineApi {
     /** Parse a universal model JSON string, generate it in Rust, return a summary JSON string. */
     load_model_json(rawJsonText: string): string;
     /**
+     * Parse a `cinematic.asset/v1` manifest, register it as `pending` and return
+     * its stable runtime id (or an entity-summary JSON that carries it — the
+     * dashboard normalizes either). Fetching/decoding the GLB is the renderer
+     * adapter's asynchronous job; readiness is reported through the snapshot's
+     * optional `asset` object. Validation/duplicate failures throw with the same
+     * synchronous semantics as `load_model_json`.
+     *
+     * Declared on the interface but deliberately NOT part of REQUIRED_METHODS: a
+     * stale generated wasm package must still link procedural models, while an
+     * asset load on it fails with ASSET_LOADER_REBUILD_MESSAGE.
+     */
+    load_asset_json(rawJsonText: string): string;
+    /**
      * Remove a previously loaded model root by its exact runtime entity id — the
      * `id` returned by that model's `load_model_json` summary (e.g.
      * "architecture.relay-spire"), never the catalog folder path. Synchronous:
@@ -196,6 +209,21 @@ export type CutsceneControlMethod = (typeof CUTSCENE_CONTROL_METHODS)[number];
 // package lacks one or more transport methods. Keep this a stable string: the
 // browser acceptance script and operators rely on it to know a rebuild is due.
 export const CUTSCENE_REBUILD_MESSAGE = 'Rebuild the engine for cutscene controls';
+
+// External-asset loading arrived after the frozen procedural seam. A stale wasm
+// package must keep working for the nine procedural sources, so this is a
+// call-time capability check (not a REQUIRED_METHODS link failure). The dashboard
+// shows this exact rebuild message on an external row instead of a TypeError.
+export const ASSET_LOADER_REBUILD_MESSAGE = 'Rebuild the engine for external asset loading';
+
+/** True when the generated wasm package exposes the synchronous asset loader. */
+export function hasAssetLoader(engine: unknown): boolean {
+    const record =
+        engine && (typeof engine === 'object' || typeof engine === 'function')
+            ? (engine as Record<string, unknown>)
+            : null;
+    return typeof record?.load_asset_json === 'function';
+}
 
 // Missing cutscene methods on an engine-like object, in declaration order.
 // Pure/never throws so the UI can render on every snapshot poll.

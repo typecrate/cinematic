@@ -15,6 +15,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createModelCatalog } from '../../src/tools/catalog';
 import type { CinematicEngineApi, LoadedEngine } from '../../src/tools/engine';
+import { ASSET_LOADER_REBUILD_MESSAGE } from '../../src/tools/engine';
 import { safeJsonStringify } from '../../src/tools/json';
 import {
     DEFAULT_INITIAL_MODEL_COUNT,
@@ -220,6 +221,14 @@ interface FakeModel {
     /** Authored root flag; omitted fixtures stay legitimately controllable. */
     controllable?: boolean;
     cutscene?: FakeCutscene;
+    /** External GLB descriptor; present only on cinematic.asset/v1 fixtures. */
+    asset?: { uri: string; scene: number; animation?: FakeAssetAnimation };
+}
+
+interface FakeAssetAnimation {
+    clip: number;
+    autoplay: boolean;
+    repeat: boolean;
 }
 
 type FakeCutsceneStatus = 'idle' | 'playing' | 'paused' | 'completed';
@@ -291,6 +300,90 @@ const FAKE_MODELS: Record<string, FakeModel> = {
     }
 };
 
+// External GLB fixture models for the fake engine. Kept separate from
+// FAKE_MODELS because `load_asset_json` selects by authored manifest id (not by
+// display name) and every success is registered with zero measured metrics.
+const FAKE_ASSET_MODELS: Record<string, FakeModel> = {
+    'fixture.boombox': {
+        name: 'PBR BoomBox (technical rendering fixture)',
+        entityId: 'fixture.boombox',
+        group: 'technical-fixtures',
+        vertices: 0,
+        triangles: 0,
+        parts: 0,
+        controllable: false,
+        asset: { uri: 'assets/fixtures/BoomBox.glb', scene: 0 }
+    },
+    'fixture.rigged-figure': {
+        name: 'Rigged Figure (technical rendering fixture)',
+        entityId: 'fixture.rigged-figure',
+        group: 'technical-fixtures',
+        vertices: 0,
+        triangles: 0,
+        parts: 0,
+        controllable: false,
+        asset: {
+            uri: 'assets/fixtures/RiggedFigure.glb',
+            scene: 0,
+            animation: { clip: 0, autoplay: true, repeat: true }
+        }
+    }
+};
+
+// Raw manifests mirror the production assets/catalog documents closely enough
+// to pin the display projection: group label, bounds, placement, provenance and
+// animation parsing all come from these strings, never from hard-coded UI text.
+const boomboxManifestRaw = JSON.stringify({
+    schema: 'cinematic.asset/v1',
+    id: 'fixture.boombox',
+    name: 'PBR BoomBox (technical rendering fixture)',
+    group: 'technical-fixtures',
+    description: 'Technical GLB loader/material fixture.',
+    source: { uri: 'assets/fixtures/BoomBox.glb', scene: 0 },
+    bounds: {
+        min: [-0.009921154, -0.00977163, -0.0100762453],
+        max: [0.009921154, 0.00977163, 0.0100762453]
+    },
+    root: {
+        transform: {
+            translation: [24.0, 0.23451912, -3.0],
+            rotation_deg: [0.0, 0.0, 0.0],
+            scale: [24.0, 24.0, 24.0]
+        },
+        controllable: false
+    },
+    provenance: {
+        license: 'CC0-1.0',
+        author: 'Microsoft',
+        url: 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/BoomBox',
+        attribution: 'BoomBox by Microsoft'
+    }
+});
+const riggedFigureManifestRaw = JSON.stringify({
+    schema: 'cinematic.asset/v1',
+    id: 'fixture.rigged-figure',
+    name: 'Rigged Figure (technical rendering fixture)',
+    group: 'technical-fixtures',
+    description: 'Technical skinned-mesh fixture.',
+    source: {
+        uri: 'assets/fixtures/RiggedFigure.glb',
+        scene: 0,
+        animation: { clip: 0, autoplay: true, repeat: true }
+    },
+    bounds: { min: [-0.589461, 0, -0.13092], max: [0.589464, 1.476142, 0.239956] },
+    root: { transform: { translation: [24, 0, 3] }, controllable: false },
+    provenance: {
+        license: 'CC-BY-4.0',
+        author: 'Cesium',
+        url: 'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/RiggedFigure',
+        attribution: 'Rigged Figure by Cesium'
+    }
+});
+const assetSources: Record<string, string> = {
+    '../../assets/catalog/boombox.json': boomboxManifestRaw,
+    '../../assets/catalog/rigged-figure.json': riggedFigureManifestRaw
+};
+
 function liveEngine() {
     const calls: string[] = [];
     const loadedModels = new Map<string, FakeModel>();
@@ -318,6 +411,23 @@ function liveEngine() {
         unresolvedTargets: []
     };
     let activeCutsceneEntityId: string | null = null;
+    // External readiness is snapshot state, mutable independently of registration
+    // (like Rust mark_asset_ready/failed). Procedural models never get a row.
+    const assetStatuses = new Map<
+        string,
+        { status: 'pending' | 'ready' | 'failed'; error: string | null }
+    >();
+    const assetRowFor = (model: FakeModel) => {
+        if (!model.asset) return undefined;
+        const runtime = assetStatuses.get(model.entityId) ?? { status: 'pending', error: null };
+        return {
+            uri: model.asset.uri,
+            scene: model.asset.scene,
+            ...(model.asset.animation ? { animation: model.asset.animation } : {}),
+            status: runtime.status,
+            ...(runtime.error ? { error: runtime.error } : {})
+        };
+    };
     const syncCutscene = () => {
         state.cutscene = { ...cutscene, unresolvedTargets: [...cutscene.unresolvedTargets] };
     };
@@ -336,7 +446,8 @@ function liveEngine() {
             triangles: model.triangles,
             parts: model.parts,
             position: [0, 0, 0],
-            controllable: model.controllable ?? true
+            controllable: model.controllable ?? true,
+            ...(model.asset ? { asset: assetRowFor(model) } : {})
         }));
         state.models = models.map((model) => ({
             id: model.entityId,
@@ -344,7 +455,8 @@ function liveEngine() {
             vertices: model.vertices,
             triangles: model.triangles,
             parts: model.parts,
-            loaded: true
+            loaded: true,
+            ...(model.asset ? { asset: assetRowFor(model) } : {})
         }));
         if (typeof state.selected_id === 'string' && !loadedModels.has(state.selected_id)) {
             state.selected_id = null;
@@ -377,11 +489,28 @@ function liveEngine() {
                 parts: model.parts
             });
         },
+        load_asset_json(raw) {
+            const parsed = JSON.parse(raw) as { id?: string };
+            const id = parsed.id ?? '';
+            const model = FAKE_ASSET_MODELS[id];
+            if (!model) throw new Error(`unknown fixture asset ${id}`);
+            if (loadedModels.has(model.entityId)) {
+                throw new Error(`duplicate model "${model.entityId}"`);
+            }
+            calls.push(`asset:${id}`);
+            if (loadFailure) throw new Error(loadFailure);
+            loadedModels.set(model.entityId, model);
+            assetStatuses.set(model.entityId, { status: 'pending', error: null });
+            sync();
+            // The real wasm seam returns the bare runtime id synchronously.
+            return model.entityId;
+        },
         unload_model(id) {
             calls.push(`unload:${id}`);
             if (unloadFailure) throw new Error(unloadFailure);
             if (!loadedModels.has(id)) throw new Error(`cinematic: unknown entity "${id}"`);
             loadedModels.delete(id);
+            assetStatuses.delete(id);
             // Rust stops a cutscene owned by the removed root; the snapshot
             // returns to idle and the active transport must disappear.
             if (activeCutsceneEntityId === id) {
@@ -526,11 +655,25 @@ function liveEngine() {
         state,
         loaded,
         loadedModels,
+        assetStatuses,
         setLoadFailure(message: string | null) {
             loadFailure = message;
         },
         setUnloadFailure(message: string | null) {
             unloadFailure = message;
+        },
+        // Mirrors Rust mark_asset_ready/failed: mutates the readiness row and
+        // republishes the snapshot without touching registration/counts.
+        setAssetStatus(
+            entityId: string,
+            status: 'pending' | 'ready' | 'failed',
+            error: string | null = null
+        ) {
+            if (!loadedModels.has(entityId)) {
+                throw new Error(`cinematic: unknown asset entity "${entityId}"`);
+            }
+            assetStatuses.set(entityId, { status, error });
+            sync();
         }
     };
 }
@@ -1707,5 +1850,206 @@ describe('live fake engine', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe('external GLB fixtures', () => {
+    it('groups/sorts manifests separately and loads them through load_asset_json', async () => {
+        const fake = liveEngine();
+        const { container, handle } = mount({
+            sources,
+            assetSources,
+            pollIntervalMs: 0,
+            loadEngine: async () => fake.loaded
+        });
+        await handle.ready;
+
+        // Startup policy is untouched: Hill Castle is still the one loaded source,
+        // and both external rows remain visible as unloaded technical fixtures.
+        expect(requireElement(container, '[data-role="catalog-count"]').textContent).toBe(
+            '5 sources · 1 / 5 loaded'
+        );
+        expect(catalogIds(container)).toEqual([
+            'landscapes/castle',
+            'catalog/boombox',
+            'catalog/rigged-figure',
+            'vehicles/car',
+            'vehicles/unsafe'
+        ]);
+        for (const modelId of ['catalog/boombox', 'catalog/rigged-figure']) {
+            const card = catalogCard(container, modelId);
+            expect(card.querySelector('.catalog-type')?.textContent).toBe('glb asset');
+            expect(card.querySelector('.catalog-metrics')).toBeNull();
+            expect(card.querySelector('[data-role="catalog-asset-status"]')).toBeNull();
+            expect(toggleFor(container, modelId).checked).toBe(false);
+        }
+        expect(fake.calls).toEqual(['load:Hill Castle']);
+
+        // Loading the asset calls exactly the new seam once and never falls back to
+        // the procedural loader. The synchronous id is the authored runtime id.
+        toggleFor(container, 'catalog/boombox').click();
+        expect(fake.calls).toEqual(['load:Hill Castle', 'asset:fixture.boombox']);
+        const assetBadge = requireElement<HTMLElement>(
+            catalogCard(container, 'catalog/boombox'),
+            '[data-role="catalog-asset-status"]'
+        );
+        expect(assetBadge.dataset.status).toBe('pending');
+        expect(assetBadge.textContent).toBe('GLB pending');
+        expect(cardState(container, 'catalog/boombox')).toBe('loaded');
+        expect(fake.loadedModels.get('fixture.boombox')?.vertices).toBe(0);
+
+        // Inspect exposes the manifest projection, provenance and the live readiness
+        // row. Zero metrics are deliberately not printed as measured counts.
+        inspectFor(container, 'catalog/boombox').click();
+        expect(requireElement(container, '[data-role="selection-title"]').textContent).toBe(
+            'PBR BoomBox (technical rendering fixture)'
+        );
+        expect(requireElement(container, '[data-role="json-path"]').textContent).toBe(
+            'assets/catalog/boombox.json'
+        );
+        expect(requireElement(container, '[data-role="selection-meta"]').textContent).toBe(
+            'TECHNICAL FIXTURES · glb asset · GLB pending'
+        );
+        expect(detailText(container, 'Source path')).toBe('assets/catalog/boombox.json');
+        expect(detailText(container, 'Format')).toBe('cinematic.asset/v1 · external GLB');
+        expect(detailText(container, 'Asset source')).toBe('assets/fixtures/BoomBox.glb');
+        expect(detailText(container, 'Asset scene')).toBe('0');
+        expect(detailText(container, 'Local bounds')).toBe(
+            'min -0.0099, -0.0098, -0.0101 · max 0.0099, 0.0098, 0.0101'
+        );
+        expect(detailText(container, 'Root placement')).toBe(
+            't 24, 0.2345, -3 · r 0, 0, 0° · s 24, 24, 24 · inspect-only'
+        );
+        expect(detailText(container, 'License')).toBe('CC0-1.0');
+        expect(detailText(container, 'Author')).toBe('Microsoft');
+        expect(detailText(container, 'Source URL')).toBe(
+            'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/BoomBox'
+        );
+        expect(detailText(container, 'Attribution')).toBe('BoomBox by Microsoft');
+        expect(detailText(container, 'Asset status')).toBe('pending');
+        expect(detailText(container, 'Entity metrics')).toBe('—');
+        expect(detailText(container, 'Source metrics')).toBeNull();
+        expect(requireElement<HTMLButtonElement>(container, '[data-action="take-control"]').disabled).toBe(
+            true
+        );
+        expect(requireElement<HTMLButtonElement>(container, '[data-action="take-control"]').title).toBe(
+            'Inspect-only · this entity is authored controllable:false'
+        );
+
+        // Ready -> failed transitions come from the snapshot only, and a failed GLB
+        // is terminal (retry = unload + reload), never an indefinite spinner.
+        fake.setAssetStatus('fixture.boombox', 'ready');
+        handle.refreshSnapshot();
+        expect(
+            requireElement<HTMLElement>(
+                catalogCard(container, 'catalog/boombox'),
+                '[data-role="catalog-asset-status"]'
+            ).dataset.status
+        ).toBe('ready');
+        expect(requireElement(container, '[data-role="selection-meta"]').textContent).toContain(
+            'GLB ready'
+        );
+        expect(detailText(container, 'Asset status')).toBe('ready');
+
+        fake.setAssetStatus('fixture.boombox', 'failed', 'HTTP 404 for assets/fixtures/BoomBox.glb');
+        handle.refreshSnapshot();
+        const failedBadge = requireElement<HTMLElement>(
+            catalogCard(container, 'catalog/boombox'),
+            '[data-role="catalog-asset-status"]'
+        );
+        expect(failedBadge.dataset.status).toBe('failed');
+        expect(failedBadge.textContent).toBe('GLB failed');
+        expect(
+            catalogCard(container, 'catalog/boombox').querySelector('.catalog-error')?.textContent
+        ).toBe('HTTP 404 for assets/fixtures/BoomBox.glb');
+        expect(detailText(container, 'Asset status')).toBe(
+            'failed · HTTP 404 for assets/fixtures/BoomBox.glb'
+        );
+        expect(
+            requireElement<HTMLElement>(container, '[data-role="runtime-status"]').dataset.status
+        ).toBe('degraded');
+        const retry = requireElement<HTMLButtonElement>(
+            container,
+            '[data-action="retry-model"][data-model-id="catalog/boombox"]'
+        );
+        expect(retry.textContent).toBe('Retry');
+        expect(fake.calls).toEqual([
+            'load:Hill Castle',
+            'asset:fixture.boombox',
+            'select:fixture.boombox'
+        ]);
+        retry.click();
+        expect(fake.calls).toEqual([
+            'load:Hill Castle',
+            'asset:fixture.boombox',
+            'select:fixture.boombox',
+            'unload:fixture.boombox',
+            'asset:fixture.boombox'
+        ]);
+        const retriedBadge = requireElement<HTMLElement>(
+            catalogCard(container, 'catalog/boombox'),
+            '[data-role="catalog-asset-status"]'
+        );
+        expect(retriedBadge.dataset.status).toBe('pending');
+
+        // Unload uses the common model id and leaves the source row visible.
+        toggleFor(container, 'catalog/boombox').click();
+        expect(fake.calls.at(-1)).toBe('unload:fixture.boombox');
+        expect(cardState(container, 'catalog/boombox')).toBe('unloaded');
+        expect(catalogCard(container, 'catalog/boombox').querySelector('[data-role="catalog-asset-status"]')).toBeNull();
+        expect(fake.loadedModels.has('fixture.boombox')).toBe(false);
+    });
+
+    it('reports a stale wasm package instead of crashing on an external load', async () => {
+        const base = liveEngine();
+        const { load_asset_json: _omit, ...engineWithoutAssetLoader } = base.loaded.engine;
+        const { container, handle } = mount({
+            sources,
+            assetSources,
+            pollIntervalMs: 0,
+            loadEngine: async () => ({
+                ...base.loaded,
+                engine: engineWithoutAssetLoader as CinematicEngineApi
+            })
+        });
+        await handle.ready;
+
+        toggleFor(container, 'catalog/boombox').click();
+        expect(base.calls).toEqual(['load:Hill Castle']);
+        expect(cardState(container, 'catalog/boombox')).toBe('error');
+        expect(
+            catalogCard(container, 'catalog/boombox').querySelector('.catalog-error')?.textContent
+        ).toBe(ASSET_LOADER_REBUILD_MESSAGE);
+        expect(toggleFor(container, 'catalog/boombox').checked).toBe(false);
+    });
+
+    it('keeps procedural-only catalogs free of asset badges and rows', async () => {
+        const fake = liveEngine();
+        const { container, handle } = mount({
+            sources,
+            pollIntervalMs: 0,
+            loadEngine: async () => fake.loaded
+        });
+        await handle.ready;
+        inspectFor(container, 'vehicles/car').click();
+        expect(detailText(container, 'Asset status')).toBeNull();
+        expect(
+            catalogCard(container, 'vehicles/car').querySelector('[data-role="catalog-asset-status"]')
+        ).toBeNull();
+        expect(container.querySelectorAll('[data-role="catalog-asset-status"]').length).toBe(0);
+    });
+
+    it('keeps a malformed manifest visible but never loadable', async () => {
+        const { container, handle } = mount({
+            sources,
+            assetSources: { '../../assets/catalog/broken.json': '{' },
+            pollIntervalMs: 0
+        });
+        await handle.ready;
+        const broken = catalogCard(container, 'catalog/broken');
+        expect(broken.dataset.status).toBe('error');
+        expect(broken.querySelector('.catalog-type')?.textContent).toBe('invalid json');
+        expect(broken.querySelector('.catalog-error')?.textContent).toMatch(/JSON/);
+        expect(toggleFor(container, 'catalog/broken').disabled).toBe(true);
     });
 });

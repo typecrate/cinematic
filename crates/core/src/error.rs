@@ -91,6 +91,39 @@ impl ModelError {
     }
 }
 
+/// A failure while parsing/validating one external-asset manifest
+/// (`cinematic.asset/v1`, see asset.rs). Separate from `ModelError` because the
+/// documents are different formats with different invariants; the error surface is
+/// deliberately shaped the same (path + field + reason) so the wasm facade can hand
+/// `Display` text to JS identically.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum AssetError {
+    #[error("invalid asset JSON: {message}")]
+    Json { message: String },
+
+    #[error("asset schema must be \"{expected}\", got \"{actual}\"")]
+    WrongSchema {
+        expected: &'static str,
+        actual: String,
+    },
+
+    #[error("asset id must match [A-Za-z0-9][A-Za-z0-9._-]{{0,127}}, got \"{id}\"")]
+    InvalidAssetId { id: String },
+
+    #[error("asset name must be 1..=128 non-blank characters, got \"{name}\"")]
+    InvalidAssetName { name: String },
+
+    #[error("asset group must match [A-Za-z0-9][A-Za-z0-9._-]{{0,63}}, got \"{group}\"")]
+    InvalidAssetGroup { group: String },
+
+    #[error("invalid field \"{field}\" at \"{path}\": {reason}")]
+    InvalidValue {
+        path: String,
+        field: &'static str,
+        reason: String,
+    },
+}
+
 /// A failure from a control request. Kept separate from `ModelError` because
 /// these are recoverable UI interactions: the snapshot remains valid and the
 /// previous state (selection/control/view/camera) is preserved.
@@ -131,6 +164,21 @@ pub enum EngineError {
 
     #[error("cutscene is not paused")]
     CutsceneNotPaused,
+
+    #[error(
+        "entity \"{id}\" is not a registered external asset (procedural roots and unloaded ids have no asset status)"
+    )]
+    UnknownAsset { id: String },
+
+    #[error("external asset \"{id}\" is {status}; transition to {requested} is not allowed")]
+    AssetStatusConflict {
+        id: String,
+        status: &'static str,
+        requested: &'static str,
+    },
+
+    #[error("asset load failed: {0}")]
+    Asset(#[from] AssetError),
 
     #[error("model load failed: {0}")]
     Model(#[from] ModelError),

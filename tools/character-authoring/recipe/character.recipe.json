@@ -1,0 +1,914 @@
+{
+    "schema": "typecrate.character-authoring.recipe/v1",
+    "recipeId": "scarlet-knight-open-base-v2",
+    "displayName": "Scarlet Knight \u2014 open-base cinematic female knight (base + plate)",
+    "status": "complete asset set: MPFB open base plus T24 fitted plate, exported as combined + head/body/armour GLBs. Photographic realism is not certified: the stock MakeHuman face/body, flat skin and card hair remain game-cinematic, not scan-level.",
+    "notes": [
+        "This recipe owns the base character (body, face, hair, blouse, pleated skirt, boots) AND the T25 armour integration.",
+        "Armour geometry comes from tools/character-authoring/armour.py via its canonical positional API build_knight_armour(body, armature, materials, config); the build only loads that module when armour.enabled is true.",
+        "All coordinates are metres. Blender source is Z-up with the face toward -Y; GLB export is Y-up with the face toward +Z.",
+        "Final deliverables are scarlet-knight.glb (combined), scarlet-knight-head.glb, scarlet-knight-body.glb and scarlet-knight-armour.glb. Raw .blend sources and the unarmoured debug base stay in the Temp workspace and are never published.",
+        "Armour is fitted against a temporary merged clothed-surface proxy (body + blouse + skirt + boots) and skinned to the same 53-joint armature as the body; the proxy is deleted before any export."
+    ],
+    "coordinateSystem": {
+        "source": "blender-z-up-front-minus-y",
+        "export": "gltf-y-up-front-plus-z",
+        "heightReference": "body height measured from the unscaled MPFB basemesh after macros and normalized to character.bodyHeightM",
+        "rootTransform": "identity node transform; the armature and every mesh (body, clothes and armour) are authored at world origin so all four GLBs share one root frame",
+        "frontAxisSource": "-Y",
+        "frontAxisExport": "+Z"
+    },
+    "character": {
+        "sex": "female",
+        "ageBand": "young-adult",
+        "bodyHeightM": 1.7,
+        "maxTotalHeightM": 1.74,
+        "macros": {
+            "gender": 0.0,
+            "age": 0.55,
+            "muscle": 0.32,
+            "weight": 0.48,
+            "proportions": 0.5,
+            "height": 0.575,
+            "cupsize": 0.42,
+            "firmness": 0.5,
+            "race": {
+                "asian": 0.0,
+                "caucasian": 1.0,
+                "african": 0.0
+            }
+        },
+        "rig": {
+            "name": "game_engine",
+            "expectedJoints": 53,
+            "bindPose": "A-pose",
+            "jointNames": [
+                "Root",
+                "pelvis",
+                "spine_01",
+                "spine_02",
+                "spine_03",
+                "clavicle_l",
+                "upperarm_l",
+                "lowerarm_l",
+                "hand_l",
+                "index_01_l",
+                "index_02_l",
+                "index_03_l",
+                "middle_01_l",
+                "middle_02_l",
+                "middle_03_l",
+                "pinky_01_l",
+                "pinky_02_l",
+                "pinky_03_l",
+                "ring_01_l",
+                "ring_02_l",
+                "ring_03_l",
+                "thumb_01_l",
+                "thumb_02_l",
+                "thumb_03_l",
+                "clavicle_r",
+                "upperarm_r",
+                "lowerarm_r",
+                "hand_r",
+                "index_01_r",
+                "index_02_r",
+                "index_03_r",
+                "middle_01_r",
+                "middle_02_r",
+                "middle_03_r",
+                "pinky_01_r",
+                "pinky_02_r",
+                "pinky_03_r",
+                "ring_01_r",
+                "ring_02_r",
+                "ring_03_r",
+                "thumb_01_r",
+                "thumb_02_r",
+                "thumb_03_r",
+                "neck_01",
+                "head",
+                "thigh_l",
+                "calf_l",
+                "foot_l",
+                "ball_l",
+                "thigh_r",
+                "calf_r",
+                "foot_r",
+                "ball_r"
+            ]
+        },
+        "skin": {
+            "sourceAsset": "skins01/toigo_light_skin_with_natural_makeup",
+            "sourceMhmat": "skins/toigo_light_skin_with_natural_makeup/toigo_light_skin_with_natural_makeup.mhmat",
+            "sourceAuthor": "MargaretToigo",
+            "sourceLicense": "CC0-1.0",
+            "sourcePage": "https://www.makehumancommunity.org/node/1125",
+            "roughness": 0.58,
+            "notes": [
+                "The skin is a pale adult female diffuse with natural makeup. It has no pore normal map.",
+                "Skin is intentionally opaque; the texture is the same full-body UV atlas used by the MPFB basemesh."
+            ]
+        }
+    },
+    "assets": {
+        "sources": {
+            "makehumanSystem": {
+                "packId": "makehuman-system",
+                "archive": "makehuman_system_assets_cc0.zip",
+                "license": "CC0-1.0",
+                "provenance": "MakeHuman system asset pack; every mhclo/mhmat header declares CC0"
+            },
+            "shirts01": {
+                "packId": "shirts01",
+                "archive": "shirts01_cc0.zip",
+                "license": "CC0-1.0",
+                "provenance": "https://files.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip; pack manifest author MargaretToigo"
+            },
+            "shoes01": {
+                "packId": "shoes01",
+                "archive": "shoes01_cc0.zip",
+                "license": "CC0-1.0",
+                "provenance": "https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip; pack manifest author culturalibre"
+            },
+            "skins01": {
+                "packId": "skins01",
+                "archive": "skins01_cc0.zip",
+                "license": "CC0-1.0",
+                "provenance": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip; pack manifest author MargaretToigo"
+            }
+        },
+        "textureSources": {
+            "skinDiffuse": {
+                "source": "pack",
+                "pack": "skins01",
+                "relativePath": "skins/toigo_light_skin_with_natural_makeup/young_lightskinned_female_diffuse4.png",
+                "license": "CC0-1.0",
+                "author": "MargaretToigo"
+            },
+            "knitDiffuse": {
+                "source": "pack",
+                "pack": "shirts01",
+                "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit.png",
+                "license": "CC0-1.0",
+                "author": "MargaretToigo"
+            },
+            "knitNormal": {
+                "source": "pack",
+                "pack": "shirts01",
+                "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit-NORM.png",
+                "license": "CC0-1.0",
+                "author": "MargaretToigo"
+            },
+            "eyeDiffuse": {
+                "source": "pack",
+                "pack": "makehumanSystem",
+                "relativePath": "eyes/materials/brown_eye.png",
+                "license": "CC0-1.0",
+                "author": "makehuman_system"
+            },
+            "browDiffuse": {
+                "source": "pack",
+                "pack": "makehumanSystem",
+                "relativePath": "eyebrows/eyebrow001/eyebrow001.png",
+                "license": "CC0-1.0",
+                "author": "makehuman_system"
+            },
+            "lashDiffuse": {
+                "source": "pack",
+                "pack": "makehumanSystem",
+                "relativePath": "eyelashes/eyelashes01/eyelashes01.png",
+                "license": "CC0-1.0",
+                "author": "makehuman_system"
+            },
+            "teethDiffuse": {
+                "source": "pack",
+                "pack": "makehumanSystem",
+                "relativePath": "teeth/teeth_base/teeth.png",
+                "license": "CC0-1.0",
+                "author": "makehuman_system"
+            },
+            "hairDiffuse": {
+                "source": "pack",
+                "pack": "makehumanSystem",
+                "relativePath": "hair/long01/long01_diffuse.png",
+                "license": "CC0-1.0",
+                "author": "makehuman_system"
+            },
+            "terlenkaDiffuse": {
+                "source": "artifact",
+                "artifact": "terlenka-diffuse",
+                "license": "CC0-1.0",
+                "author": "colormass / Rico Cilliers"
+            },
+            "terlenkaNormal": {
+                "source": "artifact",
+                "artifact": "terlenka-normal",
+                "license": "CC0-1.0",
+                "author": "colormass / Rico Cilliers"
+            },
+            "terlenkaArm": {
+                "source": "artifact",
+                "artifact": "terlenka-arm",
+                "license": "CC0-1.0",
+                "author": "colormass / Rico Cilliers"
+            },
+            "leatherColor": {
+                "source": "artifact",
+                "artifact": "leather026-color",
+                "license": "CC0-1.0",
+                "author": "Lennart Demes / ambientCG"
+            },
+            "leatherNormal": {
+                "source": "artifact",
+                "artifact": "leather026-normal",
+                "license": "CC0-1.0",
+                "author": "Lennart Demes / ambientCG"
+            },
+            "leatherRoughness": {
+                "source": "artifact",
+                "artifact": "leather026-roughness",
+                "license": "CC0-1.0",
+                "author": "Lennart Demes / ambientCG"
+            },
+            "steelColor": {
+                "source": "artifact",
+                "artifact": "metal009-color",
+                "license": "CC0-1.0",
+                "author": "ambientCG (Lennart Demes)"
+            },
+            "steelNormal": {
+                "source": "artifact",
+                "artifact": "metal009-normal",
+                "license": "CC0-1.0",
+                "author": "ambientCG (Lennart Demes)"
+            },
+            "steelRoughness": {
+                "source": "artifact",
+                "artifact": "metal009-roughness",
+                "license": "CC0-1.0",
+                "author": "ambientCG (Lennart Demes)"
+            },
+            "steelMetalness": {
+                "source": "artifact",
+                "artifact": "metal009-metalness",
+                "license": "CC0-1.0",
+                "author": "ambientCG (Lennart Demes)"
+            }
+        },
+        "items": [
+            {
+                "slot": "eyes",
+                "component": "head",
+                "nodeName": "KnightBase_Eyes",
+                "sourcePack": "makehumanSystem",
+                "relativePath": "eyes/low-poly/low-poly.mhclo",
+                "assetType": "eyes",
+                "sourceAuthor": "makehuman_system",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1
+            },
+            {
+                "slot": "teeth",
+                "component": "head",
+                "nodeName": "KnightBase_Teeth",
+                "sourcePack": "makehumanSystem",
+                "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+                "assetType": "teeth",
+                "sourceAuthor": "makehuman_system",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1
+            },
+            {
+                "slot": "eyebrows",
+                "component": "head",
+                "nodeName": "KnightBase_Brows",
+                "sourcePack": "makehumanSystem",
+                "relativePath": "eyebrows/eyebrow001/eyebrow001.mhclo",
+                "assetType": "eyebrows",
+                "sourceAuthor": "makehuman_system",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1
+            },
+            {
+                "slot": "eyelashes",
+                "component": "head",
+                "nodeName": "KnightBase_Lashes",
+                "sourcePack": "makehumanSystem",
+                "relativePath": "eyelashes/eyelashes01/eyelashes01.mhclo",
+                "assetType": "eyelashes",
+                "sourceAuthor": "makehuman_system",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1
+            },
+            {
+                "slot": "hair",
+                "component": "head",
+                "nodeName": "KnightBase_Hair",
+                "sourcePack": "makehumanSystem",
+                "relativePath": "hair/long01/long01.mhclo",
+                "assetType": "hair",
+                "sourceAuthor": "makehuman_system",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1
+            },
+            {
+                "slot": "blouse",
+                "component": "body",
+                "nodeName": "KnightBase_Blouse",
+                "sourcePack": "shirts01",
+                "relativePath": "clothes/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo",
+                "assetType": "clothes",
+                "sourceAuthor": "MargaretToigo",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1,
+                "notes": [
+                    "The fisherman sweater is the approved ivory-recolourable long-sleeve top. Its knit atlas and normal map are retained; the red diffuse is tinted ivory offline.",
+                    "Sleeves end at the wrist so they fit under future plate rerebraces and vambraces."
+                ]
+            },
+            {
+                "slot": "boots",
+                "component": "body",
+                "nodeName": "KnightBase_Boots",
+                "sourcePack": "shoes01",
+                "relativePath": "clothes/culturalibre_heroine_boots_1/culturalibre_heroine_boots_1.mhclo",
+                "assetType": "clothes",
+                "sourceAuthor": "culturalibre",
+                "sourceLicense": "CC0-1.0",
+                "subdivLevels": 1,
+                "notes": [
+                    "Heroine boots 1 are dark knee-high boots with a flat sole. They are recoloured with the approved Leather026 PBR maps.",
+                    "The T21 branded casualsuit is not loaded by this recipe."
+                ]
+            }
+        ]
+    },
+    "garments": {
+        "blouse": {
+            "kind": "stock-mhclo",
+            "slot": "blouse",
+            "style": "ivory fisherman-knit blouse with long sleeves under plate",
+            "fit": "subdiv_levels=1, interpolated body weights, delete masks baked",
+            "baseColorTint": "#EFE4CF"
+        },
+        "skirt": {
+            "kind": "generated",
+            "nodeName": "KnightBase_Skirt",
+            "style": "navy knife-pleated A-line skirt, deliberate silhouette under plate",
+            "pleats": 24,
+            "segmentsPerPleat": 4,
+            "waistZ": 1.055,
+            "hipZ": 0.94,
+            "hemZ": 0.42,
+            "waistbandTopZ": 1.075,
+            "waistClearanceM": 0.018,
+            "hipClearanceM": 0.03,
+            "hemMinRadiusX": 0.28,
+            "hemMinRadiusY": 0.22,
+            "hemHipScale": 1.3,
+            "pleatAmplitudeM": 0.044,
+            "thicknessM": 0.0025,
+            "uvTileM": 0.2657,
+            "baseColorTint": "#26304F",
+            "notes": [
+                "No stock CC0 skirt matched a knee-length knife-pleat silhouette; the skirt is generated from the same body/armature.",
+                "Weights are copied from the nearest body surface vertices and blended with pelvis/thigh/calf bone weights so the skirt deforms with the legs.",
+                "Waistband top is generated as part of the same mesh so a future gorget/collar can cover the join."
+            ]
+        },
+        "boots": {
+            "kind": "stock-mhclo",
+            "slot": "boots",
+            "style": "dark tall leather boots, no stiletto or logo",
+            "material": "black-leather"
+        }
+    },
+    "hair": {
+        "slot": "hair",
+        "style": "long dark-burgundy hair with a cautious custom fringe",
+        "baseColorTint": "#6E2B3D",
+        "fringe": {
+            "enabled": false,
+            "cards": 9,
+            "topZ": 1.69,
+            "bottomZ": 1.6,
+            "topWidthM": 0.029,
+            "bottomWidthM": 0.02,
+            "surfaceOffsetM": 0.006,
+            "nodeName": "KnightBase_Fringe",
+            "notes": [
+                "The CC0 long01 hair has a clean long silhouette but no bangs.",
+                "Fringe cards are generated only when enabled and are rendered for visual review. If the render is worse than the clean long hair, set fringe.enabled=false rather than shipping a poor fringe.",
+                "Fringe cards use the same tinted hair material with a generated strand alpha texture."
+            ]
+        }
+    },
+    "teeth": {
+        "mode": "decimated",
+        "decimateRatio": 0.12,
+        "notes": [
+            "T21 shipped 28,480 mostly hidden teeth triangles. Decimation keeps a readable mouth silhouette without shipping the huge hidden mesh."
+        ]
+    },
+    "materials": {
+        "skin": {
+            "materialName": "KnightBase_Skin",
+            "kind": "pbr",
+            "baseColorMap": "skinDiffuse",
+            "baseColorTint": null,
+            "normalMap": null,
+            "ormMap": "skinOrm",
+            "roughness": 0.58,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 2048
+        },
+        "ivory-knit": {
+            "materialName": "KnightBase_IvoryKnit",
+            "kind": "pbr",
+            "baseColorMap": "knitDiffuse",
+            "baseColorTint": "#EFE4CF",
+            "normalMap": "knitNormal",
+            "ormMap": "knitOrm",
+            "roughness": 0.88,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "notes": [
+                "The knit atlas and normal map are authored for this garment's UV islands; they are tinted offline so the exporter cannot drop a procedural tint.",
+                "Fabric019 was evaluated by T22 but is not used because the fisherman sweater already has a purpose-built knit atlas."
+            ]
+        },
+        "navy-skirt": {
+            "materialName": "KnightBase_NavyTerlenka",
+            "kind": "pbr",
+            "baseColorMap": "terlenkaDiffuse",
+            "baseColorTint": "#26304F",
+            "normalMap": "terlenkaNormal",
+            "ormMap": "terlenkaArm",
+            "roughness": 0.66,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "uvTileM": 0.2657,
+            "notes": [
+                "Poly Haven terlenka is a fine polyester twill with a published 0.2657 m tile. The diff map is tinted navy offline; the arm map already packs R=AO/G=roughness/B=metallic."
+            ]
+        },
+        "black-leather": {
+            "materialName": "KnightBase_BlackLeather",
+            "kind": "pbr",
+            "baseColorMap": "leatherColor",
+            "baseColorTint": null,
+            "normalMap": "leatherNormal",
+            "ormMap": "leatherOrm",
+            "roughness": 0.37,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "notes": [
+                "ambientCG Leather026 is already near-black. Its roughness map is packed into an ORM image with R=1 and B=0 because the source has no AO/metalness maps."
+            ]
+        },
+        "hair": {
+            "materialName": "KnightBase_HairBurgundy",
+            "kind": "pbr",
+            "baseColorMap": "hairDiffuse",
+            "baseColorTint": "#6E2B3D",
+            "normalMap": null,
+            "ormMap": "hairOrm",
+            "roughness": 0.55,
+            "metallic": 0.0,
+            "alphaMode": "BLEND",
+            "textureSize": 1024,
+            "notes": [
+                "Hair diffuse keeps its alpha channel and is tinted by luminance to preserve strand variation.",
+                "Hair is the only body-component material that stays alphaMode=BLEND alongside eyelashes."
+            ]
+        },
+        "fringe": {
+            "materialName": "KnightBase_HairFringe",
+            "kind": "generated-alpha",
+            "baseColorMap": "fringeDiffuse",
+            "baseColorTint": "#6E2B3D",
+            "normalMap": null,
+            "ormMap": "fringeOrm",
+            "roughness": 0.55,
+            "metallic": 0.0,
+            "alphaMode": "BLEND",
+            "textureSize": 512
+        },
+        "eyes": {
+            "materialName": "KnightBase_Eyes",
+            "kind": "pbr",
+            "baseColorMap": "eyeDiffuse",
+            "baseColorTint": null,
+            "normalMap": null,
+            "ormMap": "eyeOrm",
+            "roughness": 0.25,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024
+        },
+        "eyebrows": {
+            "materialName": "KnightBase_Brows",
+            "kind": "pbr",
+            "baseColorMap": "browDiffuse",
+            "baseColorTint": null,
+            "normalMap": null,
+            "ormMap": "browOrm",
+            "roughness": 0.7,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 512
+        },
+        "eyelashes": {
+            "materialName": "KnightBase_Lashes",
+            "kind": "pbr",
+            "baseColorMap": "lashDiffuse",
+            "baseColorTint": null,
+            "normalMap": null,
+            "ormMap": "lashOrm",
+            "roughness": 0.55,
+            "metallic": 0.0,
+            "alphaMode": "BLEND",
+            "textureSize": 512
+        },
+        "teeth": {
+            "materialName": "KnightBase_Teeth",
+            "kind": "pbr",
+            "baseColorMap": "teethDiffuse",
+            "baseColorTint": null,
+            "normalMap": null,
+            "ormMap": "teethOrm",
+            "roughness": 0.2,
+            "metallic": 0.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 512
+        },
+        "steel": {
+            "materialName": "KnightBase_Steel",
+            "kind": "pbr",
+            "baseColorMap": "steelColor",
+            "baseColorTint": null,
+            "normalMap": "steelNormal",
+            "ormMap": "steelOrm",
+            "roughness": 0.36,
+            "metallic": 1.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "notes": [
+                "ambientCG Metal009: the lock pins the exact 2K archive, and the shipped baseColor/normal are downscaled to 1K so the four-file set stays practical for raw RGBA8 WebGL2 uploads.",
+                "The roughness channel is remapped offline from the measured 0.318-0.678 range into 0.32-0.40 so the plate reads as satin/polished steel while keeping map variation; metallicFactor stays 1.0.",
+                "metal009 UV.x runs along the brushing direction and armour.py sets U along the plate wrap, so the brush lines follow each plate rather than the object.",
+                "Steel ORM is authored at 1K from the 2K roughness/metalness maps; the dark rim shares it, and rivets use a 256 px constant ORM."
+            ]
+        },
+        "steel-dark": {
+            "materialName": "KnightBase_SteelDark",
+            "kind": "pbr",
+            "baseColorMap": "steelDarkColor",
+            "baseColorTint": null,
+            "normalMap": "steelNormal",
+            "ormMap": "steelDarkOrm",
+            "roughness": 0.46,
+            "metallic": 1.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "notes": [
+                "Solidified rim/edge slot. BaseColor is Metal009 scaled to 0.62 luminance (offline, deterministic) and the roughness channel is lifted ~0.10 so thin rims read darker and less polished.",
+                "Shares the steel normal map so the two slots stay one material family."
+            ]
+        },
+        "rivet": {
+            "materialName": "KnightBase_Rivet",
+            "kind": "pbr",
+            "baseColorMap": "steelColor",
+            "baseColorTint": null,
+            "normalMap": "steelNormal",
+            "ormMap": "rivetOrm",
+            "roughness": 0.22,
+            "metallic": 1.0,
+            "alphaMode": "OPAQUE",
+            "textureSize": 1024,
+            "notes": [
+                "Rivets/beads reuse the steel baseColor and normal images (embedded once) with a 256 px constant ORM at roughness 0.22.",
+                "The armour builder merges all trim into one KnightBase_Armour_Trim mesh to limit draw calls."
+            ]
+        }
+    },
+    "split": {
+        "neckCutZ": 1.47,
+        "method": "bmesh-bisect-plane-no-fill",
+        "notes": [
+            "The head and body components are both bisected from the exact same baked body mesh and armature.",
+            "No seam caps are generated. The open neck seam is designed to be covered by the T24/T25 collar/gorget.",
+            "The union of the head and body body-part triangles equals the unsplit baked body; combined base.glb uses those same split objects, not a separately regenerated body."
+        ]
+    },
+    "nodeMaterials": {
+        "KnightBase_Head": "KnightBase_Skin",
+        "KnightBase_Body": "KnightBase_Skin",
+        "KnightBase_Eyes": "KnightBase_Eyes",
+        "KnightBase_Brows": "KnightBase_Brows",
+        "KnightBase_Lashes": "KnightBase_Lashes",
+        "KnightBase_Teeth": "KnightBase_Teeth",
+        "KnightBase_Hair": "KnightBase_HairBurgundy",
+        "KnightBase_Blouse": "KnightBase_IvoryKnit",
+        "KnightBase_Skirt": "KnightBase_NavyTerlenka",
+        "KnightBase_Boots": "KnightBase_BlackLeather"
+    },
+    "components": {
+        "combined": {
+            "description": "final combined actor: exact union of the head, body and armour components",
+            "nodes": [
+                "KnightBase_Head",
+                "KnightBase_Eyes",
+                "KnightBase_Brows",
+                "KnightBase_Lashes",
+                "KnightBase_Teeth",
+                "KnightBase_Hair",
+                "KnightBase_Body",
+                "KnightBase_Blouse",
+                "KnightBase_Skirt",
+                "KnightBase_Boots",
+                "KnightBase_Armour_Breastplate",
+                "KnightBase_Armour_Backplate",
+                "KnightBase_Armour_GorgetLower",
+                "KnightBase_Armour_GorgetUpper",
+                "KnightBase_Armour_Fauld1",
+                "KnightBase_Armour_Fauld2",
+                "KnightBase_Armour_Fauld3",
+                "KnightBase_Armour_TassetFrontL",
+                "KnightBase_Armour_TassetFrontR",
+                "KnightBase_Armour_TassetSideL",
+                "KnightBase_Armour_TassetSideR",
+                "KnightBase_Armour_Straps",
+                "KnightBase_Armour_PauldronLCap",
+                "KnightBase_Armour_PauldronL1",
+                "KnightBase_Armour_PauldronL2",
+                "KnightBase_Armour_PauldronL3",
+                "KnightBase_Armour_RerebraceL",
+                "KnightBase_Armour_CouterUpperL",
+                "KnightBase_Armour_CouterCopL",
+                "KnightBase_Armour_VambraceL",
+                "KnightBase_Armour_WristCuffL",
+                "KnightBase_Armour_GauntletL",
+                "KnightBase_Armour_KnuckleL",
+                "KnightBase_Armour_PauldronRCap",
+                "KnightBase_Armour_PauldronR1",
+                "KnightBase_Armour_PauldronR2",
+                "KnightBase_Armour_PauldronR3",
+                "KnightBase_Armour_RerebraceR",
+                "KnightBase_Armour_CouterUpperR",
+                "KnightBase_Armour_CouterCopR",
+                "KnightBase_Armour_VambraceR",
+                "KnightBase_Armour_WristCuffR",
+                "KnightBase_Armour_GauntletR",
+                "KnightBase_Armour_KnuckleR",
+                "KnightBase_Armour_PoleynUpperL",
+                "KnightBase_Armour_PoleynCopL",
+                "KnightBase_Armour_GreaveL",
+                "KnightBase_Armour_PoleynUpperR",
+                "KnightBase_Armour_PoleynCopR",
+                "KnightBase_Armour_GreaveR",
+                "KnightBase_Armour_Trim"
+            ]
+        },
+        "head": {
+            "description": "neck/head split, eyes, brows, lashes, teeth, hair and fringe",
+            "nodes": [
+                "KnightBase_Head",
+                "KnightBase_Eyes",
+                "KnightBase_Brows",
+                "KnightBase_Lashes",
+                "KnightBase_Teeth",
+                "KnightBase_Hair"
+            ]
+        },
+        "body": {
+            "description": "headless body, blouse, skirt and boots",
+            "nodes": [
+                "KnightBase_Body",
+                "KnightBase_Blouse",
+                "KnightBase_Skirt",
+                "KnightBase_Boots"
+            ]
+        },
+        "armour": {
+            "description": "T24/T25 plate, straps and trim only; shares the body's armature and bind pose",
+            "nodes": [
+                "KnightBase_Armour_Breastplate",
+                "KnightBase_Armour_Backplate",
+                "KnightBase_Armour_GorgetLower",
+                "KnightBase_Armour_GorgetUpper",
+                "KnightBase_Armour_Fauld1",
+                "KnightBase_Armour_Fauld2",
+                "KnightBase_Armour_Fauld3",
+                "KnightBase_Armour_TassetFrontL",
+                "KnightBase_Armour_TassetFrontR",
+                "KnightBase_Armour_TassetSideL",
+                "KnightBase_Armour_TassetSideR",
+                "KnightBase_Armour_Straps",
+                "KnightBase_Armour_PauldronLCap",
+                "KnightBase_Armour_PauldronL1",
+                "KnightBase_Armour_PauldronL2",
+                "KnightBase_Armour_PauldronL3",
+                "KnightBase_Armour_RerebraceL",
+                "KnightBase_Armour_CouterUpperL",
+                "KnightBase_Armour_CouterCopL",
+                "KnightBase_Armour_VambraceL",
+                "KnightBase_Armour_WristCuffL",
+                "KnightBase_Armour_GauntletL",
+                "KnightBase_Armour_KnuckleL",
+                "KnightBase_Armour_PauldronRCap",
+                "KnightBase_Armour_PauldronR1",
+                "KnightBase_Armour_PauldronR2",
+                "KnightBase_Armour_PauldronR3",
+                "KnightBase_Armour_RerebraceR",
+                "KnightBase_Armour_CouterUpperR",
+                "KnightBase_Armour_CouterCopR",
+                "KnightBase_Armour_VambraceR",
+                "KnightBase_Armour_WristCuffR",
+                "KnightBase_Armour_GauntletR",
+                "KnightBase_Armour_KnuckleR",
+                "KnightBase_Armour_PoleynUpperL",
+                "KnightBase_Armour_PoleynCopL",
+                "KnightBase_Armour_GreaveL",
+                "KnightBase_Armour_PoleynUpperR",
+                "KnightBase_Armour_PoleynCopR",
+                "KnightBase_Armour_GreaveR",
+                "KnightBase_Armour_Trim"
+            ]
+        }
+    },
+    "export": {
+        "format": "GLB",
+        "yUp": true,
+        "metres": true,
+        "identityRoot": true,
+        "allowCameras": false,
+        "allowLights": false,
+        "allowAnimations": false,
+        "tangents": true,
+        "texcoords": true,
+        "influenceCount": 4,
+        "allInfluences": false,
+        "restPositionArmature": true,
+        "textureFormat": "source PNG/JPEG embedded, no KTX2 in this task",
+        "maxTextureSize": 2048,
+        "maxTextureBytes": 28000000,
+        "fileBudgetsBytes": {
+            "combined": 40000000,
+            "head": 16000000,
+            "body": 22000000,
+            "armour": 26000000
+        },
+        "notes": [
+            "Export uses select-only selection sets so cameras, lights and hidden helpers can never leak into a component.",
+            "Every material slot is an explicit glTF-compatible Principled setup. No procedural displacement is expected to survive.",
+            "Head/body/armour components duplicate the same 53-joint armature and the same inverse bind matrices.",
+            "The armour component carries only plate meshes plus the shared armature (no underlying body); the combined file is the exact union of the three components.",
+            "Budgets: combined 40 MB, head 16 MB, body 22 MB, armour 26 MB; embedded textures <= 28 MB. Steel maps ship at 1K (baseColor/normal/ORM) from the pinned 2K Metal009 archive."
+        ],
+        "outputNames": {
+            "combined": "scarlet-knight.glb",
+            "head": "scarlet-knight-head.glb",
+            "body": "scarlet-knight-body.glb",
+            "armour": "scarlet-knight-armour.glb"
+        }
+    },
+    "armourInterface": {
+        "owner": "T24 (armour.py) / T25 (integration)",
+        "module": "tools/character-authoring/armour.py",
+        "function": "build_knight_armour",
+        "signature": "build_knight_armour(body, armature, materials, config=None) -> list[bpy.types.Object]",
+        "enabledByDefault": true,
+        "cliFlag": "--with-armour",
+        "notes": [
+            "T25 reconciles the T23 context-dict contract to T24's canonical positional API instead of keeping two interfaces.",
+            "body is a temporary merged clothed-surface proxy (body + blouse + skirt + boots) built at final ground height; it is deleted after fitting and never exported.",
+            "materials keys: steel, steel_dark, rivet, leather (T23 black-leather).",
+            "Returned objects are renamed Armour_* -> KnightBase_Armour_* deterministically; bones, materials and transforms are untouched."
+        ]
+    },
+    "quality": {
+        "claims": [
+            "One complete open-base adult female knight asset set from one source scene and one 53-joint armature: combined + head + body + armour GLBs whose union is exact.",
+            "Ivory knit blouse, navy pleated skirt, dark leather boots and burgundy long hair from the T23 base; fitted satin-brushed steel plate (ambientCG Metal009) with dark rim, rivets and leather side straps from T24.",
+            "Structurally verified GLBs: tangents, UVs, <=4 normalized influences, embedded textures, no cameras/lights/helpers/nude parts, identical inverse bind matrices and identity root across all four files.",
+            "Armour was fitted against a merged clothed-surface proxy at final height, so faulds/tassets clear the skirt and greaves clear the boots; the proxy is not exported."
+        ],
+        "notClaimed": [
+            "Photorealism. The output is cinematic game quality, not scan-level: stock MakeHuman face, flat skin (no pore normal map), card-based hair shell, painted brows and approximated tucked blouse.",
+            "Simulated cloth, strand hair, facial morphs, animation/retargeting, LOD, KTX2 or a production environment/IBL.",
+            "Measured renderer metrics for external GLBs: the dashboard reports readiness but not vertex/triangle counts for external assets yet."
+        ],
+        "knownRisks": [
+            "AlphaMode BLEND on hair/lashes can sort poorly in some real-time renderers.",
+            "Steel is a 2K satin sheet without hammer marks or wear; close-ups read as clean new plate.",
+            "The custom skirt weights are interpolated from body vertices, not cloth-simulated.",
+            "Runtime shadow-map acne on a 1.7 m subject can darken large surfaces under the dashboard's key light; that is a lighting artifact, not a texture defect."
+        ]
+    },
+    "componentMaterials": {
+        "armour": [
+            "KnightBase_Steel",
+            "KnightBase_SteelDark",
+            "KnightBase_Rivet",
+            "KnightBase_BlackLeather"
+        ]
+    },
+    "armourNodes": {
+        "prefix": "KnightBase_Armour_",
+        "builderPrefix": "Armour_",
+        "count": 41
+    },
+    "armour": {
+        "enabled": true,
+        "module": "tools/character-authoring/armour.py",
+        "config": {
+            "schema": 1,
+            "collection": "KnightBase_Armour",
+            "replace_existing": true,
+            "thickness_mm": 1.7,
+            "bevel_mm": 0.8,
+            "bevel_segments": 2,
+            "sharp_angle_deg": 35,
+            "fauld_lames": 3,
+            "pauldron_lames": 3,
+            "resolution": {
+                "torso_angles": 80,
+                "torso_rings": 26,
+                "limb_angles": 32,
+                "band_angles": 72,
+                "band_rings": 5
+            },
+            "clearance_mm": {
+                "torso": 18,
+                "bust": 18,
+                "gorget": 17,
+                "arm": 9,
+                "elbow": 10,
+                "hand": 6,
+                "leg": 22,
+                "knee": 28,
+                "fauld": 24,
+                "tasset": 32
+            },
+            "detail": {
+                "keel": true,
+                "fluting": true,
+                "rivets": true,
+                "rivet_spacing_mm": 44,
+                "rivet_radius_mm": 2.8,
+                "edge_rolls": true,
+                "side_straps": true,
+                "flute_depth_mm": 0.5,
+                "keel_height_mm": 3.0,
+                "bead_radius_mm": 2.2
+            },
+            "pieces": {
+                "breastplate": true,
+                "backplate": true,
+                "gorget": true,
+                "fauld": true,
+                "tassets": true,
+                "pauldrons": true,
+                "rerebraces": true,
+                "couters": true,
+                "vambraces": true,
+                "wrist_cuffs": true,
+                "gauntlets": true,
+                "poleyns": true,
+                "greaves": true,
+                "sabatons": false
+            },
+            "fit": {
+                "clearance_scale": 1.0,
+                "bust_amp": 0.15,
+                "arm_wrap_deg": 350,
+                "greave_wrap_deg": 290,
+                "gauntlet_wrap_deg": 170
+            }
+        },
+        "materials": {
+            "steel": "KnightBase_Steel",
+            "steel_dark": "KnightBase_SteelDark",
+            "rivet": "KnightBase_Rivet",
+            "leather": "KnightBase_BlackLeather"
+        },
+        "fitProxy": [
+            "KnightBase_BodyFull",
+            "KnightBase_Blouse",
+            "KnightBase_Skirt",
+            "KnightBase_Boots"
+        ],
+        "notes": [
+            "Clearances are sized for T23 cloth (torso 18, bust 18, gorget 17, arm 9, elbow 10, hand 6, leg 22, knee 28, fauld 24, tasset 32 mm); the T26 calibration raised bust clearance to torso level and reduced bust_amp to 0.15 so the breastplate reads as a fitted cuirass rather than moulded cups. greave_wrap 290 closes more of the shin.",
+            "Sabatons stay disabled: T23 boots own the foot and T24 declares them unimplemented.",
+            "The fit proxy is the union of the four listed final-scale surfaces plus the shared armature, never a hidden extra export."
+        ]
+    }
+}
