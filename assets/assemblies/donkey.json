@@ -1,0 +1,59 @@
+{
+  "schema": "cinematic.assembly/v1",
+  "id": "cinematic.animal.donkey.rig",
+  "name": "Donkey",
+  "group": "cinematic.animals",
+  "description": "Single-body assembly wrapper for Donkey. The body leaf joins the 'idle' animation group (clip 2 = Idle); future modular parts can join the same group if they share the clip order.",
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "animation_groups": {
+    "idle": {
+      "clip": 2,
+      "play": true,
+      "repeat": true,
+      "speed": 1
+    }
+  },
+  "components": [
+    {
+      "name": "body",
+      "asset": "cinematic.animal.donkey",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idle"
+    }
+  ]
+}

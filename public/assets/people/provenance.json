@@ -1,225 +1,1435 @@
 {
-  "schema": "typecrate.cinematic.people.provenance/v1",
-  "generatedAt": "2026-12-15T02:28:00.875Z",
-  "recipe": {
-    "path": "tools/character-authoring/recipe/character.recipe.json",
-    "bytes": 38829,
-    "sha256": "8d7e2fc83476cda9c850ce4dc9e2f35bb51627143bd0f761149243b190dc3784",
-    "relativePath": "tools/character-authoring/recipe/character.recipe.json",
-    "recipeId": "scarlet-knight-open-base-v2"
-  },
-  "downloadLock": {
-    "path": "tools/character-authoring/recipe/assets.download.lock.json",
-    "bytes": 15161,
-    "sha256": "4a09145b2d5880e8521f542a3cf661d7e25cbbb914a9625655db9e17c2a112d9",
-    "relativePath": "tools/character-authoring/recipe/assets.download.lock.json",
-    "lockId": "knight-base-female-v1"
-  },
-  "toolchain": {
-    "blender": "pinned Blender 4.5.17 LTS (download lock; not redistributed)",
-    "gltfGenerator": "Khronos glTF Blender I/O v4.5.51"
-  },
-  "attribution": "public/assets/people/ATTRIBUTION.md",
-  "calibration": {
-    "scope": "breastplate fit",
-    "bustClearanceMm": 18,
-    "bustSweepAmplitude": 0.15,
-    "note": "Recipe-only fit calibration: torso-level bust clearance with reduced sweep; no sculpt, rig or material redesign."
-  },
-  "outputs": {
-    "combined": {
-      "path": "public/assets/people/scarlet-knight.glb",
-      "bytes": 29539044,
-      "sha256": "d7a769bf9729e165b7028f81e2d11cf8cb6e372259943e9f4b3fc2c341bc6221",
-      "relativePath": "public/assets/people/scarlet-knight.glb",
-      "uri": "assets/people/scarlet-knight.glb",
-      "component": "combined",
-      "totals": {
-        "vertices": 148900,
-        "triangles": 188726
+  "schema": "typecrate.cinematic.people.provenance/v4",
+  "generatedAt": "2026-12-16T01:20:43.834Z",
+  "note": "Provenance for the animated people this document describes. It ships inside the promotion bundle and is install-agnostic: it names no install state and no absolute checkout path. `retouch.maskPath` is relative to the variant's `out/<variant>/` build directory (`retouch.maskPathScope`).",
+  "people": [
+    {
+      "id": "scarlet-knight",
+      "displayName": "Scarlet Knight",
+      "published": true,
+      "prefix": "KnightBase",
+      "heightM": 1.702515,
+      "declaredBodyHeightM": 1.7,
+      "maxTotalHeightM": 1.74,
+      "animationGroup": "idle",
+      "defaultClip": "idle",
+      "defaultClipIndex": 0,
+      "components": {
+        "head": {
+          "uri": "assets/people/scarlet-knight-head.glb",
+          "bytes": 8144812,
+          "sha256": "ccd47f746c0ffe6606ada46caaa301b258775895ccc6c03ac2c70d363cf87c2a",
+          "structuralSha256": "8e7b6dca9531d28d84fb583445353444647a69d6ee2c2eae0dd9ebe1618a88be",
+          "vertices": 19282,
+          "triangles": 31180,
+          "bounds": {
+            "min": [
+              -0.229174,
+              0.724058,
+              -0.216687
+            ],
+            "max": [
+              0.218588,
+              1.707016,
+              0.510069
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 6066904,
+          "vramBytesUncompressed": 39845888.00000001
+        },
+        "body": {
+          "uri": "assets/people/scarlet-knight-body.glb",
+          "bytes": 13906768,
+          "sha256": "3c075b6181594d5aa717e36e72227be281e5f9751ca8b1196aa697d1aa1743e7",
+          "structuralSha256": "8c12b2c1560eded3e860618ff62d76f056759639ad86b718d4992a64b71ac361",
+          "vertices": 26911,
+          "triangles": 49092,
+          "bounds": {
+            "min": [
+              -0.543569,
+              -0.000074,
+              -0.724826
+            ],
+            "max": [
+              0.516708,
+              1.489824,
+              0.702799
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 11206171,
+          "vramBytesUncompressed": 51030698.66666667
+        },
+        "armour": {
+          "uri": "assets/people/scarlet-knight-armour.glb",
+          "bytes": 13961628,
+          "sha256": "a04956726e6aa45ba8aaad21daff76d9dd9cb62634193cd829f7a713d5c4e577",
+          "structuralSha256": "e92c76e2d81a3dea3c367535da6ec54fe8a34958f8e3ac79c70ef919dceaca31",
+          "vertices": 102771,
+          "triangles": 108454,
+          "bounds": {
+            "min": [
+              -0.506444,
+              0.053462,
+              -0.603875
+            ],
+            "max": [
+              0.506444,
+              1.497318,
+              0.570371
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 5656342,
+          "vramBytesUncompressed": 39496362.666666664
+        },
+        "sword": {
+          "uri": "assets/people/scarlet-knight-sword.glb",
+          "bytes": 2617568,
+          "sha256": "f7970a598782a9fd56f650c42238902cd4cfb628f69e3528999b742c2ab146d2",
+          "structuralSha256": "b7d9efb1216bea76b18e6fa3e6f3a34ff3371bbea0909455fc7f5b24edb1632d",
+          "vertices": 623,
+          "triangles": 332,
+          "bounds": {
+            "min": [
+              -0.586911,
+              0.326682,
+              -0.071201
+            ],
+            "max": [
+              0.75151,
+              1.175887,
+              0.565609
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 2001800,
+          "vramBytesUncompressed": 9786709.333333332
+        }
       },
-      "bounds": {
-        "min": [
-          -0.516708,
-          0,
-          -0.236639
+      "boundsMethod": {
+        "containsAnimated": true,
+        "restPlusEnvelope": true,
+        "sampling": "every integer frame of every clip at 30 fps",
+        "perClipSamples": [
+          {
+            "name": "idle",
+            "sampled": 76
+          },
+          {
+            "name": "walk",
+            "sampled": 41
+          },
+          {
+            "name": "run",
+            "sampled": 29
+          },
+          {
+            "name": "sword_idle",
+            "sampled": 51
+          }
         ],
-        "max": [
-          0.516708,
-          1.702515,
-          0.321311
+        "note": "Declared bounds are the union of the rest AABB and the animated envelope measured on the shipped skinning; `cinematic.asset/v1` cannot carry this flag because core rejects unknown fields."
+      },
+      "groundClamp": {
+        "enabled": true,
+        "method": "lowest evaluated mesh vertex per frame, constant pelvis lift per clip",
+        "toleranceM": 0.0005,
+        "maxLiftM": 0.05,
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "meshMinZM": -0.000074,
+            "meshMinZAfterM": -0.0000741,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": -0.000074
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "meshMinZM": 0.0038197,
+            "meshMinZAfterM": 0.00382,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": 0.0038197
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "meshMinZM": -0.008591,
+            "pelvisLocationChannelsShifted": 2,
+            "meshMinZAfterM": 2e-7,
+            "appliedLiftM": 0.008591,
+            "meshMinZAfterInMemoryM": 0
+          },
+          {
+            "name": "sword_idle",
+            "frames": 51,
+            "meshMinZM": -1e-7,
+            "meshMinZAfterM": 0,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": -1e-7
+          }
+        ],
+        "ok": true
+      },
+      "shippedGround": {
+        "enabled": true,
+        "source": "scarlet-knight.glb",
+        "method": "imported GLB, every frame of every clip, all exported meshes, Z-up",
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "minZM": -0.0000741
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "minZM": 0.00382
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "minZM": 2e-7
+          },
+          {
+            "name": "sword_idle",
+            "frames": 51,
+            "minZM": 0
+          }
         ]
       },
-      "images": 26,
-      "structuralSha256": "90ddb61aea9e91fd8ecec9e52d56bd8fb162e26bd5c422fcb7e339b532fe1f19",
-      "embeddedTextureBytes": 18143836,
-      "vramBytesUncompressed": 107653802.66666661
-    },
-    "head": {
-      "path": "public/assets/people/scarlet-knight-head.glb",
-      "bytes": 7595792,
-      "sha256": "4be469bafadef67f34c584ce918ac9a25676886817091fd2e69d9df1ab1045b5",
-      "relativePath": "public/assets/people/scarlet-knight-head.glb",
-      "uri": "assets/people/scarlet-knight-head.glb",
-      "component": "head",
-      "totals": {
-        "vertices": 19282,
-        "triangles": 31180
+      "retouch": null,
+      "textureCaps": {
+        "body": 1024,
+        "sword": 512,
+        "armour": 1024
       },
-      "bounds": {
-        "min": [
-          -0.132874,
-          0.958962,
-          -0.097636
+      "vramBytesUncompressed": 140159658.6666667,
+      "embeddedTextureBytes": 24931217,
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; culturalibre; makehuman_system",
+        "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+        "attribution": "Scarlet Knight (head, body, armour, sword) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+      },
+      "sources": {
+        "skin": {
+          "sourceAsset": "skins01/toigo_light_skin_with_natural_makeup",
+          "sourceMhmat": "skins/toigo_light_skin_with_natural_makeup/toigo_light_skin_with_natural_makeup.mhmat",
+          "sourceAuthor": "MargaretToigo",
+          "sourceLicense": "CC0-1.0",
+          "sourcePage": "https://www.makehumancommunity.org/node/1125",
+          "roughness": 0.58,
+          "notes": [
+            "The skin is a pale adult female diffuse with natural makeup. It has no pore normal map.",
+            "Skin is intentionally opaque; the texture is the same full-body UV atlas used by the MPFB basemesh."
+          ]
+        },
+        "items": [
+          {
+            "slot": "eyes",
+            "component": "head",
+            "nodeName": "KnightBase_Eyes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyes/low-poly/low-poly.mhclo",
+            "assetType": "eyes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "teeth",
+            "component": "head",
+            "nodeName": "KnightBase_Teeth",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+            "assetType": "teeth",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyebrows",
+            "component": "head",
+            "nodeName": "KnightBase_Brows",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow001/eyebrow001.mhclo",
+            "assetType": "eyebrows",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyelashes",
+            "component": "head",
+            "nodeName": "KnightBase_Lashes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes01/eyelashes01.mhclo",
+            "assetType": "eyelashes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "hair",
+            "component": "head",
+            "nodeName": "KnightBase_Hair",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "hair/long01/long01.mhclo",
+            "assetType": "hair",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "blouse",
+            "component": "body",
+            "nodeName": "KnightBase_Blouse",
+            "sourcePack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "MargaretToigo",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "The fisherman sweater is the approved ivory-recolourable long-sleeve top. Its knit atlas and normal map are retained; the red diffuse is tinted ivory offline.",
+              "Sleeves end at the wrist so they fit under future plate rerebraces and vambraces."
+            ]
+          },
+          {
+            "slot": "boots",
+            "component": "body",
+            "nodeName": "KnightBase_Boots",
+            "sourcePack": "shoes01",
+            "relativePath": "clothes/culturalibre_heroine_boots_1/culturalibre_heroine_boots_1.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "culturalibre",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "Heroine boots 1 are dark knee-high boots with a flat sole. They are recoloured with the approved Leather026 PBR maps.",
+              "The T21 branded casualsuit is not loaded by this recipe."
+            ]
+          }
         ],
-        "max": [
-          0.132875,
-          1.702515,
-          0.168548
-        ]
-      },
-      "images": 12,
-      "structuralSha256": "8e7b6dca9531d28d84fb583445353444647a69d6ee2c2eae0dd9ebe1618a88be",
-      "embeddedTextureBytes": 6066904,
-      "vramBytesUncompressed": 39845888.00000001
-    },
-    "body": {
-      "path": "public/assets/people/scarlet-knight-body.glb",
-      "bytes": 16320944,
-      "sha256": "5531385b8b52aca42968455cfcb9ea73fee67f5d5abd490ab283281f80b0c2e5",
-      "relativePath": "public/assets/people/scarlet-knight-body.glb",
-      "uri": "assets/people/scarlet-knight-body.glb",
-      "component": "body",
-      "totals": {
-        "vertices": 26911,
-        "triangles": 49092
-      },
-      "bounds": {
-        "min": [
-          -0.516708,
-          0,
-          -0.236639
-        ],
-        "max": [
-          0.516708,
-          1.474383,
-          0.321311
-        ]
-      },
-      "images": 11,
-      "structuralSha256": "8c12b2c1560eded3e860618ff62d76f056759639ad86b718d4992a64b71ac361",
-      "embeddedTextureBytes": 14169995,
-      "vramBytesUncompressed": 67807914.66666667
-    },
-    "armour": {
-      "path": "public/assets/people/scarlet-knight-armour.glb",
-      "bytes": 13406772,
-      "sha256": "f4914e4944c2701adfadd7356b770ae412d10ddb7718ab0dbdef323dece2e8b3",
-      "relativePath": "public/assets/people/scarlet-knight-armour.glb",
-      "uri": "assets/people/scarlet-knight-armour.glb",
-      "component": "armour",
-      "totals": {
-        "vertices": 102707,
-        "triangles": 108454
-      },
-      "bounds": {
-        "min": [
-          -0.506444,
-          0.096395,
-          -0.188056
-        ],
-        "max": [
-          0.506444,
-          1.473933,
-          0.260374
-        ]
-      },
-      "images": 8,
-      "structuralSha256": "e92c76e2d81a3dea3c367535da6ec54fe8a34958f8e3ac79c70ef919dceaca31",
-      "embeddedTextureBytes": 5656342,
-      "vramBytesUncompressed": 39496362.666666664
-    }
-  },
-  "checks": {
-    "componentPartition": true,
-    "armourUnion": true,
-    "inverseBindMatricesShared": true,
-    "rootIdentity": true,
-    "textureBytes": 18143836,
-    "textureBudget": 28000000,
-    "vramBytesUncompressed": 107653802.66666661,
-    "fileBudgets": {
-      "combined": 40000000,
-      "head": 16000000,
-      "body": 22000000,
-      "armour": 26000000
-    },
-    "totals": {
-      "combined": {
-        "vertices": 148900,
-        "triangles": 188726
-      },
-      "head": {
-        "vertices": 19282,
-        "triangles": 31180
-      },
-      "body": {
-        "vertices": 26911,
-        "triangles": 49092
-      },
-      "armour": {
-        "vertices": 102707,
-        "triangles": 108454
+        "textures": {
+          "skinDiffuse": {
+            "source": "pack",
+            "pack": "skins01",
+            "relativePath": "skins/toigo_light_skin_with_natural_makeup/young_lightskinned_female_diffuse4.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "knitDiffuse": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "knitNormal": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit-NORM.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "eyeDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyes/materials/brown_eye.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "browDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow001/eyebrow001.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "lashDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes01/eyelashes01.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "teethDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "hairDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "hair/long01/long01_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "terlenkaDiffuse": {
+            "source": "artifact",
+            "artifact": "terlenka-diffuse",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaNormal": {
+            "source": "artifact",
+            "artifact": "terlenka-normal",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaArm": {
+            "source": "artifact",
+            "artifact": "terlenka-arm",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "leatherColor": {
+            "source": "artifact",
+            "artifact": "leather026-color",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherNormal": {
+            "source": "artifact",
+            "artifact": "leather026-normal",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherRoughness": {
+            "source": "artifact",
+            "artifact": "leather026-roughness",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "steelColor": {
+            "source": "artifact",
+            "artifact": "metal009-color",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelNormal": {
+            "source": "artifact",
+            "artifact": "metal009-normal",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelRoughness": {
+            "source": "artifact",
+            "artifact": "metal009-roughness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelMetalness": {
+            "source": "artifact",
+            "artifact": "metal009-metalness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          }
+        },
+        "animation": {
+          "artifact": "ual1-standard",
+          "clipFps": 30,
+          "license": "CC0-1.0",
+          "officialSource": "https://quaternius.com/packs/universalanimationlibrary.html",
+          "mirrorUrl": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+          "notes": [
+            "Hand-keyed Universal Animation Library 1 Standard clips (not mocap); no photorealism claim.",
+            "Official project page: https://quaternius.com/packs/universalanimationlibrary.html (CC0-1.0). The GitHub mirror URL is a byte-pinned rehost, not the licence authority.",
+            "Source is a 65-joint UE-style T-pose rig at 30 fps; target is MPFB's 53-joint A-pose game_engine rig.",
+            "Retarget applies the world-space rotation delta from the source rest pose to the target rest pose, so the A/T bind-pose difference is not baked in."
+          ],
+          "mirrorNote": "The official Quaternius page is the licence/citation authority (CC0). The download lock pins a community mirror of UAL1 Standard because the official pack is distributed as a zip without a stable per-file URL; bytes are size+SHA-256 verified."
+        }
       }
     },
-    "structural": {
-      "combined": "90ddb61aea9e91fd8ecec9e52d56bd8fb162e26bd5c422fcb7e339b532fe1f19",
-      "head": "8e7b6dca9531d28d84fb583445353444647a69d6ee2c2eae0dd9ebe1618a88be",
-      "body": "8c12b2c1560eded3e860618ff62d76f056759639ad86b718d4992a64b71ac361",
-      "armour": "e92c76e2d81a3dea3c367535da6ec54fe8a34958f8e3ac79c70ef919dceaca31"
+    {
+      "id": "forest-ranger",
+      "displayName": "Forest Ranger",
+      "published": false,
+      "prefix": "Ranger",
+      "heightM": 1.667126,
+      "declaredBodyHeightM": 1.66,
+      "maxTotalHeightM": 1.71,
+      "animationGroup": "idle",
+      "defaultClip": "idle",
+      "defaultClipIndex": 0,
+      "components": {
+        "head": {
+          "uri": "assets/people/forest-ranger-head.glb",
+          "bytes": 9532580,
+          "sha256": "450dc5b6b3c070e20b9009747c3094446166f7fcd21de21cdf68798888319081",
+          "structuralSha256": "5ae9d0b3edb1412fa22a3d6d1ee54d39f92cae32c608fbc131dcc661f2037c19",
+          "vertices": 21711,
+          "triangles": 36157,
+          "bounds": {
+            "min": [
+              -0.217082,
+              1.090976,
+              -0.113436
+            ],
+            "max": [
+              0.17338,
+              1.667126,
+              0.498911
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 7283479,
+          "vramBytesUncompressed": 39845888.00000001
+        },
+        "body": {
+          "uri": "assets/people/forest-ranger-body.glb",
+          "bytes": 11644444,
+          "sha256": "f5c96ea0bc5600cbc177dce56b8e614df1d3e6b9aff1705eac61a6993f834453",
+          "structuralSha256": "eb8b9363d9c0ceb968c5844907b0ba4f9f91e43eda2ba9354d0ffd67deaf9d92",
+          "vertices": 46860,
+          "triangles": 86660,
+          "bounds": {
+            "min": [
+              -0.507887,
+              -0.000073,
+              -0.702594
+            ],
+            "max": [
+              0.507887,
+              1.451887,
+              0.68857
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 7387703,
+          "vramBytesUncompressed": 39496362.666666664
+        },
+        "armour": {
+          "uri": "assets/people/forest-ranger-armour.glb",
+          "bytes": 6499776,
+          "sha256": "719782a1319199246e720f2e58c3343ab80f71acea510d14863e71fc82b4f9c3",
+          "structuralSha256": "a7013e84d3c90fae0934a5be98a87a1f7a89abab1ba597f5ef5ca51d4b2db55c",
+          "vertices": 7915,
+          "triangles": 8880,
+          "bounds": {
+            "min": [
+              -0.477376,
+              0.713352,
+              -0.053793
+            ],
+            "max": [
+              0.477376,
+              1.17467,
+              0.280607
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 5352809,
+          "vramBytesUncompressed": 23068671.999999996
+        }
+      },
+      "boundsMethod": {
+        "containsAnimated": true,
+        "restPlusEnvelope": true,
+        "sampling": "every integer frame of every clip at 30 fps",
+        "perClipSamples": [
+          {
+            "name": "idle",
+            "sampled": 76
+          },
+          {
+            "name": "walk",
+            "sampled": 41
+          },
+          {
+            "name": "run",
+            "sampled": 29
+          },
+          {
+            "name": "formal_walk",
+            "sampled": 41
+          }
+        ],
+        "note": "Declared bounds are the union of the rest AABB and the animated envelope measured on the shipped skinning; `cinematic.asset/v1` cannot carry this flag because core rejects unknown fields."
+      },
+      "groundClamp": {
+        "enabled": true,
+        "method": "lowest evaluated mesh vertex per frame, constant pelvis lift per clip",
+        "toleranceM": 0.0005,
+        "maxLiftM": 0.05,
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "meshMinZM": -0.0000733,
+            "meshMinZAfterM": -0.0000734,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": -0.0000733
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "meshMinZM": 0.003312,
+            "meshMinZAfterM": 0.0033119,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": 0.003312
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "meshMinZM": -0.0035662,
+            "pelvisLocationChannelsShifted": 2,
+            "meshMinZAfterM": 0,
+            "appliedLiftM": 0.0035662,
+            "meshMinZAfterInMemoryM": 0
+          },
+          {
+            "name": "formal_walk",
+            "frames": 41,
+            "meshMinZM": 0.0033119,
+            "meshMinZAfterM": 0.0033119,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": 0.0033119
+          }
+        ],
+        "ok": true
+      },
+      "shippedGround": {
+        "enabled": true,
+        "source": "forest-ranger.glb",
+        "method": "imported GLB, every frame of every clip, all exported meshes, Z-up",
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "minZM": -0.0000734
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "minZM": 0.0033119
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "minZM": 0
+          },
+          {
+            "name": "formal_walk",
+            "frames": 41,
+            "minZM": 0.0033119
+          }
+        ]
+      },
+      "retouch": null,
+      "textureCaps": {
+        "body": 1024,
+        "armour": 1024
+      },
+      "vramBytesUncompressed": 102410922.66666667,
+      "embeddedTextureBytes": 20023991,
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "Data Collection AB / MakeHuman; Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; grinsegold; makehuman_system",
+        "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+        "attribution": "Forest Ranger (head, body, armour) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+      },
+      "sources": {
+        "skin": {
+          "sourcePack": "skins01",
+          "sourceAsset": "skins01/toigo_light_skin_female_freckles",
+          "sourceMhmat": "skins/toigo_light_skin_female_freckles/toigo_light_skin_female_freckles.mhmat",
+          "sourceAuthor": "MargaretToigo",
+          "sourceLicense": "CC0-1.0",
+          "sourcePage": "https://www.makehumancommunity.org",
+          "roughness": 0.6
+        },
+        "items": [
+          {
+            "slot": "eyes",
+            "component": "head",
+            "nodeName": "Ranger_Eyes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyes/low-poly/low-poly.mhclo",
+            "assetType": "eyes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "teeth",
+            "component": "head",
+            "nodeName": "Ranger_Teeth",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+            "assetType": "teeth",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyebrows",
+            "component": "head",
+            "nodeName": "Ranger_Brows",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow004/eyebrow004.mhclo",
+            "assetType": "eyebrows",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyelashes",
+            "component": "head",
+            "nodeName": "Ranger_Lashes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes02/eyelashes02.mhclo",
+            "assetType": "eyelashes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "hair",
+            "component": "head",
+            "nodeName": "Ranger_Hair",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "hair/ponytail01/ponytail01.mhclo",
+            "assetType": "hair",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "Ponytail mesh, auburn tint: a different silhouette from the knight's long01 hair."
+            ]
+          },
+          {
+            "slot": "suit",
+            "component": "body",
+            "nodeName": "Ranger_Suit",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "clothes/female_casualsuit01/female_casualsuit01.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "Data Collection AB / MakeHuman",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "female_casualsuit01 (short-sleeve top + capri trousers) tinted olive; the tall boots cover the calf gap.",
+              "A different garment family from the knight's knit blouse + pleated skirt."
+            ]
+          },
+          {
+            "slot": "boots",
+            "component": "body",
+            "nodeName": "Ranger_Boots",
+            "sourcePack": "shoes01",
+            "relativePath": "clothes/grinsegold_female_pirate_boots/grinsegold_female_pirate_boots.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "grinsegold",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "Knee-high brown leather pirate boots (heeled; female character, so the heel is intentional).",
+              "They cover the suit's mid-calf trouser hem, which matters because MPFB's helper bake leaves the skin body without shins.",
+              "The asset is authored at ~32k quads, so the export decimates it to 0.24 (measured in the build report)."
+            ]
+          }
+        ],
+        "textures": {
+          "skinDiffuse": {
+            "source": "pack",
+            "pack": "skins01",
+            "relativePath": "skins/toigo_light_skin_female_freckles/young_lightskinned_female_diffuse_freckles.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "knitDiffuse": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "knitNormal": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit-NORM.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "eyeDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyes/materials/green_eye.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "browDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow004/eyebrow004.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "lashDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes02/eyelashes02.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "teethDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "hairDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "hair/ponytail01/ponytail01_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "terlenkaDiffuse": {
+            "source": "artifact",
+            "artifact": "terlenka-diffuse",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaNormal": {
+            "source": "artifact",
+            "artifact": "terlenka-normal",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaArm": {
+            "source": "artifact",
+            "artifact": "terlenka-arm",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "leatherColor": {
+            "source": "artifact",
+            "artifact": "leather026-color",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherNormal": {
+            "source": "artifact",
+            "artifact": "leather026-normal",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherRoughness": {
+            "source": "artifact",
+            "artifact": "leather026-roughness",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "steelColor": {
+            "source": "artifact",
+            "artifact": "metal009-color",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelNormal": {
+            "source": "artifact",
+            "artifact": "metal009-normal",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelRoughness": {
+            "source": "artifact",
+            "artifact": "metal009-roughness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelMetalness": {
+            "source": "artifact",
+            "artifact": "metal009-metalness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "suitDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/female_casualsuit01/female_casualsuit01_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "suitNormal": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/female_casualsuit01/female_casualsuit01_normal.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "suitAo": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/female_casualsuit01/female_casualsuit01_ao.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          }
+        },
+        "animation": {
+          "artifact": "ual1-standard",
+          "clipFps": 30,
+          "license": "CC0-1.0",
+          "officialSource": "https://quaternius.com/packs/universalanimationlibrary.html",
+          "mirrorUrl": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+          "notes": [
+            "Hand-keyed Universal Animation Library 1 Standard clips (not mocap); no photorealism claim.",
+            "Official project page: https://quaternius.com/packs/universalanimationlibrary.html (CC0-1.0). The GitHub mirror URL is a byte-pinned rehost, not the licence authority.",
+            "Source is a 65-joint UE-style T-pose rig at 30 fps; target is MPFB's 53-joint A-pose game_engine rig.",
+            "Retarget applies the world-space rotation delta from the source rest pose to the target rest pose, so the A/T bind-pose difference is not baked in."
+          ],
+          "mirrorNote": "The official Quaternius page is the licence/citation authority (CC0). The download lock pins a community mirror of UAL1 Standard because the official pack is distributed as a zip without a stable per-file URL; bytes are size+SHA-256 verified."
+        }
+      }
     },
-    "colorspaces": {
-      "skinDiffuse": "sRGB",
-      "skinOrm": "Non-Color",
-      "knitDiffuse": "sRGB",
-      "knitNormal": "Non-Color",
-      "knitOrm": "Non-Color",
-      "terlenkaDiffuse": "sRGB",
-      "terlenkaNormal": "Non-Color",
-      "terlenkaArm": "Non-Color",
-      "leatherColor": "sRGB",
-      "leatherNormal": "Non-Color",
-      "leatherOrm": "Non-Color",
-      "hairDiffuse": "sRGB",
-      "hairOrm": "Non-Color",
-      "fringeDiffuse": "sRGB",
-      "fringeOrm": "Non-Color",
-      "eyeDiffuse": "sRGB",
-      "eyeOrm": "Non-Color",
-      "browDiffuse": "sRGB",
-      "browOrm": "Non-Color",
-      "lashDiffuse": "sRGB",
-      "lashOrm": "Non-Color",
-      "teethDiffuse": "sRGB",
-      "teethOrm": "Non-Color",
-      "steelColor": "sRGB",
-      "steelNormal": "Non-Color",
-      "steelOrm": "Non-Color",
-      "steelDarkColor": "sRGB",
-      "steelDarkOrm": "Non-Color",
-      "rivetOrm": "Non-Color"
+    {
+      "id": "harbour-warden",
+      "displayName": "Harbour Warden",
+      "published": false,
+      "prefix": "Warden",
+      "heightM": 1.813813,
+      "declaredBodyHeightM": 1.8,
+      "maxTotalHeightM": 1.86,
+      "animationGroup": "idle",
+      "defaultClip": "idle",
+      "defaultClipIndex": 0,
+      "components": {
+        "head": {
+          "uri": "assets/people/harbour-warden-head.glb",
+          "bytes": 8546356,
+          "sha256": "be7d98926eacb4e3e07fef05e0c5ec1343d0f00cdf54505729c17e598a5c1a8f",
+          "structuralSha256": "1581c9def661d3fc7676ba7e4d618c6df992c7210a18921b2d7a22533f7e9161",
+          "vertices": 15196,
+          "triangles": 27508,
+          "bounds": {
+            "min": [
+              -0.244768,
+              1.223129,
+              -0.049909
+            ],
+            "max": [
+              0.196,
+              1.813813,
+              0.505139
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 6769521,
+          "vramBytesUncompressed": 45438293.33333334
+        },
+        "body": {
+          "uri": "assets/people/harbour-warden-body.glb",
+          "bytes": 11962820,
+          "sha256": "785286000cb6fb017b88c092973c4ca9463dcbfba555771ee88ac48da8fa95e1",
+          "structuralSha256": "73f7f368751b7956e5d2ce27bb3cc87eb7b206604ec23574025c2d13166df215",
+          "vertices": 64715,
+          "triangles": 112976,
+          "bounds": {
+            "min": [
+              -0.573821,
+              0,
+              -0.835071
+            ],
+            "max": [
+              0.573821,
+              1.612027,
+              0.774367
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 6311597,
+          "vramBytesUncompressed": 39496362.666666664
+        },
+        "armour": {
+          "uri": "assets/people/harbour-warden-armour.glb",
+          "bytes": 5380748,
+          "sha256": "cfffa7079c230e2b71061b474435a1138f19a95e0c9f4fe24a12b70fa7fae66c",
+          "structuralSha256": "2a22edd1e66890c477d5c53153306283e1a47fb48c99e8ec27d9bc6a6dcca565",
+          "vertices": 35993,
+          "triangles": 29312,
+          "bounds": {
+            "min": [
+              -0.545174,
+              0.718253,
+              -0.205305
+            ],
+            "max": [
+              0.541726,
+              1.628404,
+              0.384281
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 2160960,
+          "vramBytesUncompressed": 22719146.666666664
+        },
+        "sword": {
+          "uri": "assets/people/harbour-warden-sword.glb",
+          "bytes": 2520936,
+          "sha256": "85acd94e735b6863971695799616e7fd6a93ec738a9965407725c4e0d237fe64",
+          "structuralSha256": "1b50d2004e3e4be9fab2c7270fde7c978803eca9ddf1df5fc2431f2b01d1367b",
+          "vertices": 629,
+          "triangles": 332,
+          "bounds": {
+            "min": [
+              -0.636526,
+              0.379239,
+              -0.073146
+            ],
+            "max": [
+              0.757915,
+              1.274729,
+              0.558803
+            ],
+            "source": "component-envelope"
+          },
+          "containsAnimated": true,
+          "embeddedTextureBytes": 1906011,
+          "vramBytesUncompressed": 9786709.333333332
+        }
+      },
+      "boundsMethod": {
+        "containsAnimated": true,
+        "restPlusEnvelope": true,
+        "sampling": "every integer frame of every clip at 30 fps",
+        "perClipSamples": [
+          {
+            "name": "idle",
+            "sampled": 76
+          },
+          {
+            "name": "walk",
+            "sampled": 41
+          },
+          {
+            "name": "run",
+            "sampled": 29
+          },
+          {
+            "name": "sword_idle",
+            "sampled": 51
+          }
+        ],
+        "note": "Declared bounds are the union of the rest AABB and the animated envelope measured on the shipped skinning; `cinematic.asset/v1` cannot carry this flag because core rejects unknown fields."
+      },
+      "groundClamp": {
+        "enabled": true,
+        "method": "lowest evaluated mesh vertex per frame, constant pelvis lift per clip",
+        "toleranceM": 0.0005,
+        "maxLiftM": 0.05,
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "meshMinZM": 0.000026,
+            "meshMinZAfterM": 0.0000259,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": 0.000026
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "meshMinZM": -0.0027949,
+            "pelvisLocationChannelsShifted": 2,
+            "meshMinZAfterM": 0,
+            "appliedLiftM": 0.0027949,
+            "meshMinZAfterInMemoryM": 1e-7
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "meshMinZM": -0.0022696,
+            "pelvisLocationChannelsShifted": 2,
+            "meshMinZAfterM": 0,
+            "appliedLiftM": 0.0022696,
+            "meshMinZAfterInMemoryM": 0
+          },
+          {
+            "name": "sword_idle",
+            "frames": 51,
+            "meshMinZM": 0.0001119,
+            "meshMinZAfterM": 0.0001122,
+            "appliedLiftM": 0,
+            "meshMinZAfterInMemoryM": 0.0001119
+          }
+        ],
+        "ok": true
+      },
+      "shippedGround": {
+        "enabled": true,
+        "source": "harbour-warden.glb",
+        "method": "imported GLB, every frame of every clip, all exported meshes, Z-up",
+        "clips": [
+          {
+            "name": "idle",
+            "frames": 76,
+            "minZM": 0.0000259
+          },
+          {
+            "name": "walk",
+            "frames": 41,
+            "minZM": 0
+          },
+          {
+            "name": "run",
+            "frames": 29,
+            "minZM": 0
+          },
+          {
+            "name": "sword_idle",
+            "frames": 51,
+            "minZM": 0.0001122
+          }
+        ]
+      },
+      "retouch": {
+        "mapId": "skinDiffuse",
+        "paleTexelsInMask": 4465,
+        "mode": "nailMask",
+        "colorSpace": "sRGB-encoded stored bytes (no linearisation of either operand)",
+        "textureSize": 2048,
+        "faces": 1070,
+        "facesByBone": {
+          "index_03_l": 104,
+          "index_03_r": 104,
+          "middle_03_l": 113,
+          "middle_03_r": 113,
+          "pinky_03_l": 108,
+          "pinky_03_r": 108,
+          "ring_03_l": 108,
+          "ring_03_r": 108,
+          "thumb_03_l": 102,
+          "thumb_03_r": 102
+        },
+        "bonePatterns": [
+          "*_03_*"
+        ],
+        "minWeight": 0.5,
+        "dilateTexels": 0,
+        "maskTexels": 11225,
+        "maskFraction": 0.002676,
+        "maskUvBounds": [
+          0.3615,
+          0.0112,
+          0.9907,
+          0.9668
+        ],
+        "maskPath": "textures/Warden_nailMask.png",
+        "maskPathScope": "out/harbour-warden/",
+        "pixelsRetouched": 4465,
+        "pixelsTotal": 4194304,
+        "luminanceThreshold": 0.42,
+        "strength": 1,
+        "tint": "#6B4A3A",
+        "tintRgb": [
+          107,
+          74,
+          58
+        ],
+        "afterMeanRgb": [
+          107,
+          74,
+          58
+        ]
+      },
+      "textureCaps": {
+        "body": 1024,
+        "sword": 512,
+        "armour": 1024
+      },
+      "vramBytesUncompressed": 117440511.99999999,
+      "embeddedTextureBytes": 17148089,
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "Data Collection AB / Joel Palmius / Jonas Hauquier; Data Collection AB / MakeHuman; Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; culturalibre; makehuman_system",
+        "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+        "attribution": "Harbour Warden (head, body, armour, sword) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+      },
+      "sources": {
+        "skin": {
+          "sourcePack": "makehumanSystem",
+          "sourceAsset": "makehumanSystem/skins/middleage_african_male",
+          "sourceMhmat": "skins/middleage_african_male/middleage_african_male.mhmat",
+          "sourceAuthor": "Data Collection AB / Joel Palmius / Jonas Hauquier",
+          "sourceLicense": "CC0-1.0",
+          "sourcePage": "https://www.makehumancommunity.org",
+          "roughness": 0.62
+        },
+        "items": [
+          {
+            "slot": "eyes",
+            "component": "head",
+            "nodeName": "Warden_Eyes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyes/low-poly/low-poly.mhclo",
+            "assetType": "eyes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "brownlight_eye.png replaces grey_eye.png: the grey iris read as a blank white eye at head-close distance."
+            ]
+          },
+          {
+            "slot": "teeth",
+            "component": "head",
+            "nodeName": "Warden_Teeth",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth_base.mhclo",
+            "assetType": "teeth",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyebrows",
+            "component": "head",
+            "nodeName": "Warden_Brows",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow005/eyebrow005.mhclo",
+            "assetType": "eyebrows",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "eyelashes",
+            "component": "head",
+            "nodeName": "Warden_Lashes",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes01/eyelashes01.mhclo",
+            "assetType": "eyelashes",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1
+          },
+          {
+            "slot": "hair",
+            "component": "head",
+            "nodeName": "Warden_Hair",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "hair/short02/short02.mhclo",
+            "assetType": "hair",
+            "sourceAuthor": "makehuman_system",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "Short male hair with a normal map, tinted dark iron-grey for the weathered warden.",
+              "Shipped OPAQUE: short02's diffuse alpha is a sparse strand mask, so glTF BLEND showed a see-through crown with holes at the hairline."
+            ]
+          },
+          {
+            "slot": "suit",
+            "component": "body",
+            "nodeName": "Warden_Suit",
+            "sourcePack": "makehumanSystem",
+            "relativePath": "clothes/male_casualsuit01/male_casualsuit01.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "Data Collection AB / MakeHuman",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "male_casualsuit01 (long-sleeve shirt + full-length trousers) tinted dark navy: the coast-work uniform."
+            ]
+          },
+          {
+            "slot": "boots",
+            "component": "body",
+            "nodeName": "Warden_Boots",
+            "sourcePack": "shoes01",
+            "relativePath": "clothes/culturalibre_male_boots/culturalibre_male_boots.mhclo",
+            "assetType": "clothes",
+            "sourceAuthor": "culturalibre",
+            "sourceLicense": "CC0-1.0",
+            "subdivLevels": 1,
+            "notes": [
+              "Flat-soled tall male boots (no heel block) replacing toigo_ankle_boots_male, which is heeled.",
+              "The folded cuff sits over the work trousers; the flat sole keeps both feet on the ground plane."
+            ]
+          }
+        ],
+        "textures": {
+          "skinDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "skins/middleage_african_male/middleage_darkskinned_male_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "knitDiffuse": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "knitNormal": {
+            "source": "pack",
+            "pack": "shirts01",
+            "relativePath": "clothes/toigo_fisherman_sweater/shirt-knit-NORM.png",
+            "license": "CC0-1.0",
+            "author": "MargaretToigo"
+          },
+          "eyeDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyes/materials/brownlight_eye.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "browDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyebrows/eyebrow005/eyebrow005.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "lashDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "eyelashes/eyelashes01/eyelashes01.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "teethDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "teeth/teeth_base/teeth.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "hairDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "hair/short02/short02_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          },
+          "terlenkaDiffuse": {
+            "source": "artifact",
+            "artifact": "terlenka-diffuse",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaNormal": {
+            "source": "artifact",
+            "artifact": "terlenka-normal",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "terlenkaArm": {
+            "source": "artifact",
+            "artifact": "terlenka-arm",
+            "license": "CC0-1.0",
+            "author": "colormass / Rico Cilliers"
+          },
+          "leatherColor": {
+            "source": "artifact",
+            "artifact": "leather026-color",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherNormal": {
+            "source": "artifact",
+            "artifact": "leather026-normal",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "leatherRoughness": {
+            "source": "artifact",
+            "artifact": "leather026-roughness",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes / ambientCG"
+          },
+          "steelColor": {
+            "source": "artifact",
+            "artifact": "metal009-color",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelNormal": {
+            "source": "artifact",
+            "artifact": "metal009-normal",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelRoughness": {
+            "source": "artifact",
+            "artifact": "metal009-roughness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "steelMetalness": {
+            "source": "artifact",
+            "artifact": "metal009-metalness",
+            "license": "CC0-1.0",
+            "author": "ambientCG (Lennart Demes)"
+          },
+          "suitDiffuse": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/male_casualsuit01/male_casualsuit01_diffuse.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "suitNormal": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/male_casualsuit01/male_casualsuit01_normal.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "suitAo": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "clothes/male_casualsuit01/male_casualsuit01_ao.png",
+            "license": "CC0-1.0",
+            "author": "Data Collection AB / MakeHuman"
+          },
+          "hairNormal": {
+            "source": "pack",
+            "pack": "makehumanSystem",
+            "relativePath": "hair/short02/short02_normal.png",
+            "license": "CC0-1.0",
+            "author": "makehuman_system"
+          }
+        },
+        "animation": {
+          "artifact": "ual1-standard",
+          "clipFps": 30,
+          "license": "CC0-1.0",
+          "officialSource": "https://quaternius.com/packs/universalanimationlibrary.html",
+          "mirrorUrl": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
+          "notes": [
+            "Hand-keyed Universal Animation Library 1 Standard clips (not mocap); no photorealism claim.",
+            "Official project page: https://quaternius.com/packs/universalanimationlibrary.html (CC0-1.0). The GitHub mirror URL is a byte-pinned rehost, not the licence authority.",
+            "Source is a 65-joint UE-style T-pose rig at 30 fps; target is MPFB's 53-joint A-pose game_engine rig.",
+            "Retarget applies the world-space rotation delta from the source rest pose to the target rest pose, so the A/T bind-pose difference is not baked in."
+          ],
+          "mirrorNote": "The official Quaternius page is the licence/citation authority (CC0). The download lock pins a community mirror of UAL1 Standard because the official pack is distributed as a zip without a stable per-file URL; bytes are size+SHA-256 verified."
+        }
+      }
     }
-  },
-  "licenses": {
-    "characterSource": "MakeHuman/MPFB stock assets are CC0-1.0; Blender and the MPFB add-on are GPL tooling and are not redistributed",
-    "plateSteel": "ambientCG Metal009 CC0-1.0 (Lennart Demes)",
-    "bootLeather": "ambientCG Leather026 CC0-1.0 (Lennart Demes)",
-    "skirtFabric": "Poly Haven terlenka CC0-1.0",
-    "armourGeometry": "custom generated plate from tools/character-authoring/armour.py; CC0-1.0 dedication, no third-party armour model",
-    "tooling": "tools/character-authoring/** is pipeline source (GPL-3.0-compatible project tooling); exported meshes/textures remain the CC0 asset set"
-  },
-  "commands": {
-    "build": "yarn vite-node tools/character-authoring/build.ts --all --workspace Temp/t26 --cache Temp/t26/cache",
-    "promote": "yarn vite-node tools/character-authoring/build.ts --promote --workspace Temp/t26 --cache Temp/t26/cache"
-  }
+  ]
 }

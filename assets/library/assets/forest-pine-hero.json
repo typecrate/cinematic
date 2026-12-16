@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-pine-hero",
+    "name": "Forest — Sol Duc conifer slope — forest-pine-hero",
+    "group": "cinematic.environment",
+    "description": "hero forest-pine-hero from pine_tree_01 (card canopy).",
+    "source": {
+        "uri": "assets/environments/forest-pine-hero.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -4.4483,
+            0,
+            -4.4483
+        ],
+        "max": [
+            4.4483,
+            20.3748,
+            4.4483
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/pine_tree_01",
+        "attribution": "Poly Haven CC0 1.0 — pine_tree_01. Decimated, canopy rebuilt as baked alpha-mask cards for real-time use."
+    }
+}

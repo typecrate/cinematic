@@ -19,7 +19,7 @@ import sys
 import time
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 ARGV = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 PARSER = argparse.ArgumentParser()
@@ -89,14 +89,50 @@ def world_bounds(objects):
     return low, high
 
 
-def add_studio(bounds_low, bounds_high):
+def reset_rest_pose(armature):
+    """Clear the imported animation state so a still render shows the BIND pose.
+
+    T40 found that the T34 "front / back / three-quarter" stills were not the rest
+    pose at all: Blender's glTF importer recreates every glTF animation as an action
+    plus an NLA track, and those tracks evaluate on frame 1. The stills therefore
+    showed the first frame of whichever clip was active (which is why the knight
+    appeared with both fists forward and empty hands). Evidence must show what the
+    file's node/default pose is, so this mutes the tracks, drops the active action and
+    resets every pose bone basis to identity before the studio renders.
+    """
+    muted = 0
+    active = None
+    if armature.animation_data is not None:
+        active = armature.animation_data.action.name if armature.animation_data.action else None
+        armature.animation_data.action = None
+        for track in armature.animation_data.nla_tracks:
+            if not track.mute:
+                track.mute = True
+                muted += 1
+    for pose_bone in armature.pose.bones:
+        pose_bone.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    return {"mutedTracks": muted, "clearedAction": active, "bonesReset": len(armature.pose.bones)}
+
+
+def add_studio(bounds_low, bounds_high, backdrop="dark"):
+    """Studio floor + world + three area lights.
+
+    `backdrop="dark"` is the T21/T26 look used for the full character stills (dark blue
+    world, grey floor). `backdrop="light"` is the T50 component-only look: a mid-grey
+    world and lighter floor so dark leather / black plate components silhouette against
+    the backdrop instead of vanishing into it (the ranger bracers and the warden's dark
+    plate were unreadable on the dark backdrop).
+    """
     bpy.ops.mesh.primitive_plane_add(size=8, location=(0, 0, 0))
     floor = bpy.context.active_object
     floor.name = "T23_StudioFloor"
     floor_material = bpy.data.materials.new("T23_Floor")
     floor_material.use_nodes = True
     floor_bsdf = floor_material.node_tree.nodes.get("Principled BSDF")
-    floor_bsdf.inputs["Base Color"].default_value = (0.22, 0.23, 0.25, 1.0)
+    light = backdrop == "light"
+    floor_color = (0.46, 0.47, 0.5, 1.0) if light else (0.22, 0.23, 0.25, 1.0)
+    floor_bsdf.inputs["Base Color"].default_value = floor_color
     floor_bsdf.inputs["Roughness"].default_value = 0.65
     floor.data.materials.append(floor_material)
 
@@ -104,8 +140,9 @@ def add_studio(bounds_low, bounds_high):
     bpy.context.scene.world = world
     world.use_nodes = True
     background = world.node_tree.nodes.get("Background")
-    background.inputs["Color"].default_value = (0.055, 0.065, 0.085, 1.0)
-    background.inputs["Strength"].default_value = 0.5
+    world_color = (0.42, 0.44, 0.48, 1.0) if light else (0.055, 0.065, 0.085, 1.0)
+    background.inputs["Color"].default_value = world_color
+    background.inputs["Strength"].default_value = 1.1 if light else 0.5
 
     def add_area(name, location, energy, size, color):
         data = bpy.data.lights.new(name, type="AREA")
@@ -121,9 +158,14 @@ def add_studio(bounds_low, bounds_high):
         return obj
 
     height = max(0.6, bounds_high.z - bounds_low.z)
-    add_area("T23_Key", (-1.6, FRONT_SIGN * 2.4, bounds_high.z + 0.9), 420, 2.2, (1.0, 0.92, 0.84))
-    add_area("T23_Fill", (1.9, FRONT_SIGN * 1.8, bounds_low.z + height * 0.55), 150, 2.0, (0.78, 0.86, 1.0))
-    add_area("T23_Rim", (0.4, -FRONT_SIGN * 2.2, bounds_high.z + 0.6), 260, 1.6, (0.92, 0.96, 1.0))
+    # The light rig keeps the same geometry (key/fill/rim) but lifts fill and rim on the
+    # light backdrop: a black plate needs an edge light, not just a brighter world.
+    key = 420 if not light else 520
+    fill = 150 if not light else 420
+    rim = 260 if not light else 520
+    add_area("T23_Key", (-1.6, FRONT_SIGN * 2.4, bounds_high.z + 0.9), key, 2.2, (1.0, 0.92, 0.84))
+    add_area("T23_Fill", (1.9, FRONT_SIGN * 1.8, bounds_low.z + height * 0.55), fill, 2.0, (0.78, 0.86, 1.0))
+    add_area("T23_Rim", (0.4, -FRONT_SIGN * 2.2, bounds_high.z + 0.6), rim, 1.6, (0.92, 0.96, 1.0))
 
 
 def add_camera():
@@ -228,6 +270,8 @@ def render_file(entry):
     armatures = [obj for obj in imported if obj.type == "ARMATURE"]
     if not meshes or not armatures:
         fail(f"{entry['id']}: import produced no mesh or armature")
+    # Static stills must show the file's bind pose, not an imported clip frame.
+    rest_pose = reset_rest_pose(armatures[0])
     low, high = world_bounds(imported)
     center = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2))
     height = high.z - low.z
@@ -253,6 +297,7 @@ def render_file(entry):
                 "max": [round(value, 6) for value in high],
             },
             "heightM": round(height, 6),
+            "restPose": rest_pose,
             "armature": {
                 "name": armatures[0].name,
                 "bones": len(armatures[0].data.bones),
@@ -265,10 +310,20 @@ def render_file(entry):
         }
     )
 
-    add_studio(low, high)
+    # Component-only files (head/body/armour/sword) are small and often dark, so they
+    # are framed by their own WIDEST axis. A height-only fit cropped the warden's
+    # pauldron shells (T40 review: "render armour-only views after fixes" must actually
+    # show the plate). Only the ARMOUR gets the light backdrop: the ranger's leather
+    # bracers and the warden's black plate are near-black on the dark studio, while the
+    # head/body/sword stills were correctly exposed on the dark one and clip on a bright
+    # one (T50 measured: the scarlet head close-up blew out).
+    component_only = entry.get("component", entry["id"]) != "combined"
+    light_backdrop = entry.get("component") == "armour"
+    add_studio(low, high, "light" if light_backdrop else "dark")
     camera = add_camera()
     scene = configure_render()
-    distance = max(1.4, height * 2.45)
+    span = max(height, high.x - low.x, high.y - low.y)
+    distance = max(1.4, height * 2.45, span * 2.9)
     aim(camera, (0, FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
     render_to(scene, f"{entry['id']}-front.png", 720, 1000)
     aim(camera, (0, -FRONT_SIGN * distance, center.z + 0.02), (0, 0, center.z), 70)
@@ -277,17 +332,78 @@ def render_file(entry):
     render_to(scene, f"{entry['id']}-three-quarter.png", 720, 1000)
 
     if entry.get("headClose", False):
-        aim(camera, (0, FRONT_SIGN * 1.15, 1.57), (0, 0, 1.57), 85)
+        # T44: the face is ~11 cm below the top of the hair on every adult head, so the
+        # close-up uses that absolute offset instead of the T26 knight's fixed 1.57 m
+        # (which framed the 1.81 m warden under the chin).
+        head_z = high.z - 0.11
+        aim(camera, (0, FRONT_SIGN * 0.75, head_z), (0, 0, head_z), 85)
         render_to(scene, f"{entry['id']}-head-close.png", 720, 720)
     if entry.get("detailClose", False):
-        aim(camera, (0, FRONT_SIGN * 1.9, 0.78), (0, 0, 0.78), 80)
+        detail_z = low.z + height * 0.46
+        aim(camera, (0, FRONT_SIGN * max(1.2, height * 1.1), detail_z), (0, 0, detail_z), 80)
         render_to(scene, f"{entry['id']}-detail-close.png", 720, 720)
     if entry.get("armourClose", False):
-        # T25 plate evidence: torso/gorget at 1.12 m and tassets/greaves at 0.5 m.
-        aim(camera, (0.42, FRONT_SIGN * 1.05, 1.16), (0, 0, 1.14), 85)
-        render_to(scene, f"{entry['id']}-armour-close.png", 720, 720)
-        aim(camera, (0.34, FRONT_SIGN * 1.5, 0.78), (0, 0, 0.45), 58)
-        render_to(scene, f"{entry['id']}-legs-close.png", 720, 720)
+        if component_only:
+            # The file IS the plate set, so the character's torso ratio is meaningless
+            # (the warden has no cuirass, the ranger has bracers only). Frame the plates
+            # themselves: a raised three-quarter for the dome/band design and plate rims,
+            # then a tight low view of the lowest plates.
+            close = max(0.9, span * 1.55)
+            aim(camera, (close * 0.5, FRONT_SIGN * close, center.z + height * 0.18), center, 60)
+            render_to(scene, f"{entry['id']}-armour-close.png", 720, 720)
+            low_z = low.z + height * 0.14
+            aim(camera, (close * 0.45, FRONT_SIGN * close, low_z + height * 0.22), (0, 0, low_z), 58)
+            render_to(scene, f"{entry['id']}-legs-close.png", 720, 720)
+        else:
+            # Plate evidence: the target height ratio is chosen by build.ts from the pieces
+            # the variant actually enables (cuirass -> chest, gorget/pauldrons -> neck), so
+            # a plate-less-chest variant does not frame empty cloth.
+            torso_z = low.z + height * float(entry.get("armourCloseZRatio", 0.67))
+            aim(camera, (0.42, FRONT_SIGN * max(1.0, height * 0.62), torso_z), (0, 0, torso_z), 85)
+            render_to(scene, f"{entry['id']}-armour-close.png", 720, 720)
+            legs_z = low.z + height * 0.26
+            aim(camera, (0.34, FRONT_SIGN * max(1.4, height * 0.9), legs_z + 0.33), (0, 0, legs_z), 58)
+            render_to(scene, f"{entry['id']}-legs-close.png", 720, 720)
+    if entry.get("handClose", False):
+        # T54 nail-retouch evidence: aim at the right hand bone. The retouch is a UV-mask
+        # change on the skin diffuse, so the only honest proof is a close-up of the hand
+        # itself (the mask PNG next to the build evidence shows the texels).
+        hand = armatures[0].pose.bones.get("hand_r")
+        if hand is not None:
+            # Aim at the DISTAL PHALANGES, not the wrist: the `hand_r` bone origin sits at
+            # the wrist, so aiming there cut the fingers (and therefore every nail) out of
+            # the bottom of the frame in the first T54 render.
+            tips = [
+                armatures[0].matrix_world @ bone.tail
+                for name, bone in armatures[0].pose.bones.items()
+                if "_03_" in name and name.endswith("_r")
+            ]
+            if tips:
+                hand_point = sum(tips, Vector()) / float(len(tips))
+            else:
+                hand_point = armatures[0].matrix_world @ hand.tail
+            # The nails live on the DORSAL side of the hand, so the camera has to look
+            # down the hand's own dorsal axis (bone local Z) instead of at a fixed world
+            # offset: a world-space guess framed the fingers edge-on and hid every nail.
+            matrix = armatures[0].matrix_world @ hand.matrix
+            dorsal = (matrix.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
+            along = (matrix.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()
+            # Nail side, then palm side, at the same distance so the pair proves the
+            # retouch changed the nail beds and left the palm alone.
+            aim(camera, hand_point + dorsal * 0.24 - along * 0.03, hand_point, 95)
+            render_to(scene, f"{entry['id']}-hand-close.png", 720, 720)
+            aim(camera, hand_point - dorsal * 0.24 + along * 0.03, hand_point, 95)
+            render_to(scene, f"{entry['id']}-hand-close-inner.png", 720, 720)
+        else:
+            warning(f"{entry['id']}: no hand_r bone, hand close-up skipped")
+    if entry.get("swordClose", False):
+        # T44 prop evidence: frame the whole sword (the file is just the prop, so the
+        # camera distance follows its own height, not the character's).
+        prop_distance = max(1.5, height * 2.3)
+        aim(camera, (0.35, FRONT_SIGN * prop_distance, center.z), center, 45)
+        render_to(scene, f"{entry['id']}-sword-front.png", 720, 720)
+        aim(camera, (-prop_distance * 0.8, FRONT_SIGN * prop_distance * 0.6, center.z + 0.05), center, 45)
+        render_to(scene, f"{entry['id']}-sword-three-quarter.png", 720, 720)
 
     # Skinning proof on the imported armature. Imported GLBs prove that the
     # shipped skin weights, joints and bind matrices actually deform the meshes.
@@ -352,8 +468,37 @@ def render_file(entry):
         bpy.context.view_layer.update()
         aim(camera, (-distance * 0.55, FRONT_SIGN * distance * 0.8, center.z + 0.05), (0, 0, center.z), 65)
         render_to(scene, f"{entry['id']}-posed-joints.png", 720, 1000)
-        aim(camera, (0.42, FRONT_SIGN * 1.05, 1.16), (0, 0, 1.14), 85)
-        render_to(scene, f"{entry['id']}-posed-joints-close.png", 720, 720)
+        if component_only:
+            # Same rule as the still close-up: a plate-only file has no character torso
+            # ratio to aim at, so the posed close-up frames the plates themselves.
+            close = max(0.9, span * 1.55)
+            aim(camera, (close * 0.5, FRONT_SIGN * close, center.z + height * 0.15), center, 60)
+            render_to(scene, f"{entry['id']}-posed-joints-close.png", 720, 720)
+        else:
+            # T54: frame the POSED bounds. The fixed torso ratio aimed at the rest-pose
+            # chest, so the armed/elbowed pose left the close-up staring at an empty
+            # shoulder (the T53 "unusable warden posed-joints-close").
+            posed_low, posed_high = world_bounds(imported)
+            posed_span = max(posed_high.z - posed_low.z, posed_high.x - posed_low.x)
+            # A real close-up of the posed figure: aim at the chest/head band and get
+            # close enough that the joint pose is readable. The T50 version aimed at a
+            # fixed TORSO RATIO on the REST bounds, so the warden's raised arms left the
+            # frame pointing at empty backdrop (T53: unusable).
+            posed_aim = Vector(
+                (
+                    (posed_low.x + posed_high.x) / 2,
+                    (posed_low.y + posed_high.y) / 2,
+                    posed_low.z + (posed_high.z - posed_low.z) * 0.72,
+                )
+            )
+            posed_close = max(0.55, posed_span * 0.95)
+            aim(
+                camera,
+                (posed_close * 0.45, FRONT_SIGN * posed_close, posed_aim.z + posed_span * 0.10),
+                posed_aim,
+                70,
+            )
+            render_to(scene, f"{entry['id']}-posed-joints-close.png", 720, 720)
         for pose_bone in applied:
             pose_bone.rotation_euler = (0.0, 0.0, 0.0)
         bpy.context.view_layer.update()
@@ -452,6 +597,10 @@ def render_assembled(entry):
     meshes = mesh_objects(imported)
     if not meshes:
         fail(f"{entry['id']}: assembled import produced no meshes")
+    # Same bind-pose rule as the single-file stills: the assembled view proves the
+    # components line up on one rig, not that an imported clip happens to look right.
+    for armature in [obj for obj in imported if obj.type == "ARMATURE"]:
+        reset_rest_pose(armature)
     low, high = world_bounds(imported)
     center = Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2))
     add_studio(low, high)

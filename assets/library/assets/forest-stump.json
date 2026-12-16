@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-stump",
+    "name": "Forest — Sol Duc conifer slope — forest-stump",
+    "group": "cinematic.environment",
+    "description": "prop forest-stump from tree_stump_01.",
+    "source": {
+        "uri": "assets/environments/forest-stump.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.713,
+            -0.001,
+            -0.7946
+        ],
+        "max": [
+            0.7119,
+            0.5732,
+            0.7951
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/tree_stump_01",
+        "attribution": "Poly Haven CC0 1.0 — tree_stump_01. Decimated for real-time use."
+    }
+}

@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.landscape-trecime.landscape-trecime-terrain",
+    "name": "Landscape — Dolomites alpine basin — landscape-trecime-terrain",
+    "group": "cinematic.environment",
+    "description": "Terrain heightfield for Landscape — Dolomites alpine basin: 480 m DEM-derived grid with Poly Haven CC0 material bands.",
+    "source": {
+        "uri": "assets/environments/landscape-trecime-terrain.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -240,
+            -10.262,
+            -240
+        ],
+        "max": [
+            240,
+            470.084,
+            240
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC-BY-4.0",
+        "author": "Tilezen/Mapzen terrain-tiles (SRTM, USGS/GMTED, ETOPO1) + Poly Haven CC0 texture sets",
+        "url": "https://registry.opendata.aws/terrain-tiles/",
+        "attribution": "Terrain: AWS Open Data terrain-tiles (CC-BY-4.0), DEM modified by bilinear resampling and procedural micro-relief. Textures: Poly Haven CC0."
+    }
+}

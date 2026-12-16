@@ -124,6 +124,98 @@ pub enum AssetError {
     },
 }
 
+/// A failure while parsing/validating/resolving an assembly library document
+/// (`cinematic.assembly/v1`, see assembly.rs). Kept separate from `ModelError` and
+/// `AssetError`: the formats are different documents with different invariants,
+/// while the error surface is deliberately shaped the same (path + field + reason).
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum AssemblyError {
+    #[error("invalid assembly JSON: {message}")]
+    Json { message: String },
+
+    #[error("assembly schema must be \"{expected}\", got \"{actual}\"")]
+    WrongSchema {
+        expected: &'static str,
+        actual: String,
+    },
+
+    #[error("assembly id must match [A-Za-z0-9][A-Za-z0-9._-]{{0,127}}, got \"{id}\"")]
+    InvalidAssemblyId { id: String },
+
+    #[error("assembly name must be 1..=128 non-blank characters, got \"{name}\"")]
+    InvalidAssemblyName { name: String },
+
+    #[error("assembly group must match [A-Za-z0-9][A-Za-z0-9._-]{{0,63}}, got \"{group}\"")]
+    InvalidAssemblyGroup { group: String },
+
+    #[error("assembly \"{id}\" has no components")]
+    EmptyComponents { id: String },
+
+    #[error("assembly \"{id}\" has {count} components, exceeding the {max}-component limit")]
+    TooManyComponents {
+        id: String,
+        count: usize,
+        max: usize,
+    },
+
+    #[error("assembly resolution produced {count} leaves, exceeding the {max}-leaf instance limit")]
+    TooManyLeaves {
+        id: String,
+        count: usize,
+        max: usize,
+    },
+
+    #[error("assembly \"{id}\" nests deeper than the {max}-definition depth limit")]
+    TooDeep { id: String, max: usize },
+
+    #[error("assembly \"{id}\" has more than {max} animation groups")]
+    TooManyGroups {
+        id: String,
+        count: usize,
+        max: usize,
+    },
+
+    #[error("assembly \"{id}\" has duplicate component name \"{name}\"")]
+    DuplicateComponentName { id: String, name: String },
+
+    #[error("nested assembly cycle: {chain}")]
+    Cycle { chain: String },
+
+    #[error("animation group \"{name}\" is declared with conflicting states by nested definitions")]
+    AnimationGroupConflict { name: String },
+
+    #[error("{kind} library id \"{id}\" is already registered with different content")]
+    LibraryConflict { kind: &'static str, id: String },
+
+    #[error("unknown library asset \"{id}\" referenced at \"{path}\"")]
+    UnknownLibraryAsset { id: String, path: String },
+
+    #[error("unknown library assembly \"{id}\" referenced at \"{path}\"")]
+    UnknownLibraryAssembly { id: String, path: String },
+
+    #[error("asset library id must match [A-Za-z0-9][A-Za-z0-9._-]{{0,127}}, got \"{id}\"")]
+    InvalidAssetId { id: String },
+
+    #[error("asset name must be 1..=128 non-blank characters, got \"{name}\"")]
+    InvalidAssetName { name: String },
+
+    #[error("asset group must match [A-Za-z0-9][A-Za-z0-9._-]{{0,63}}, got \"{group}\"")]
+    InvalidAssetGroup { group: String },
+
+    #[error("asset schema must be \"{expected}\", got \"{actual}\"")]
+    WrongAssetSchema {
+        expected: &'static str,
+        actual: String,
+    },
+
+    #[error("invalid field \"{field}\" at \"{path}\": {reason}")]
+    InvalidValue {
+        path: String,
+        field: &'static str,
+        reason: String,
+    },
+}
+
 /// A failure from a control request. Kept separate from `ModelError` because
 /// these are recoverable UI interactions: the snapshot remains valid and the
 /// previous state (selection/control/view/camera) is preserved.
@@ -177,8 +269,30 @@ pub enum EngineError {
         requested: &'static str,
     },
 
+    #[error("entity \"{id}\" is not a loaded assembly instance")]
+    UnknownAssembly { id: String },
+
+    #[error("assembly \"{id}\" has no component \"{component}\"")]
+    UnknownAssemblyComponent { id: String, component: String },
+
+    #[error("assembly \"{id}\" has no animation group \"{group}\"")]
+    UnknownAssemblyGroup { id: String, group: String },
+
+    #[error(
+        "assembly \"{id}\" component \"{component}\" is {status}; transition to {requested} is not allowed"
+    )]
+    AssemblyStatusConflict {
+        id: String,
+        component: String,
+        status: &'static str,
+        requested: &'static str,
+    },
+
     #[error("asset load failed: {0}")]
     Asset(#[from] AssetError),
+
+    #[error("assembly load failed: {0}")]
+    Assembly(#[from] AssemblyError),
 
     #[error("model load failed: {0}")]
     Model(#[from] ModelError),

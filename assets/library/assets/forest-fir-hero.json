@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-fir-hero",
+    "name": "Forest — Sol Duc conifer slope — forest-fir-hero",
+    "group": "cinematic.environment",
+    "description": "hero forest-fir-hero from fir_tree_01 (card canopy).",
+    "source": {
+        "uri": "assets/environments/forest-fir-hero.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -3.5283,
+            0,
+            -3.5283
+        ],
+        "max": [
+            3.5283,
+            18.9251,
+            3.5283
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/fir_tree_01",
+        "attribution": "Poly Haven CC0 1.0 — fir_tree_01. Decimated, canopy rebuilt as baked alpha-mask cards for real-time use."
+    }
+}

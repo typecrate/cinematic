@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-moss-rock",
+    "name": "Forest — Sol Duc conifer slope — forest-moss-rock",
+    "group": "cinematic.environment",
+    "description": "prop forest-moss-rock from rock_moss_set_01.",
+    "source": {
+        "uri": "assets/environments/forest-moss-rock.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.9087,
+            -0.0001,
+            -1.4993
+        ],
+        "max": [
+            0.9087,
+            1.2055,
+            1.4993
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Kless Gyzen",
+        "url": "https://polyhaven.com/a/rock_moss_set_01",
+        "attribution": "Poly Haven CC0 1.0 — rock_moss_set_01. Decimated for real-time use."
+    }
+}

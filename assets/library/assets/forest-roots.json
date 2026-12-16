@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-roots",
+    "name": "Forest — Sol Duc conifer slope — forest-roots",
+    "group": "cinematic.environment",
+    "description": "prop forest-roots from pine_roots.",
+    "source": {
+        "uri": "assets/environments/forest-roots.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.8695,
+            0.0001,
+            -0.4135
+        ],
+        "max": [
+            0.8698,
+            0.1441,
+            0.4128
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/pine_roots",
+        "attribution": "Poly Haven CC0 1.0 — pine_roots. Decimated for real-time use."
+    }
+}

@@ -1,0 +1,1267 @@
+{
+  "schema": "typecrate.cinematic.vehicles.provenance/v1",
+  "note": "Machine provenance for the bundled vehicle GLBs. No wall-clock fields: a pure function of the T43 reports/manifests/GLBs, the T43 source lock and packages/typecrate/cinematic/tools/vehicle-authoring/ATTRIBUTION.md.",
+  "package": "packages/typecrate/cinematic",
+  "routing": {
+    "hiddenAssets": "assets/library/assets",
+    "hiddenAssemblies": "assets/library/assemblies",
+    "assemblies": "assets/assemblies",
+    "glbs": "public/assets/vehicles",
+    "catalog": "unchanged; component definitions never enter assets/catalog",
+    "uriBase": "public root (the document base of a served manifest), mirrored in the bundle under bundle/public"
+  },
+  "attribution": "public/assets/vehicles/ATTRIBUTION.md",
+  "assets": [
+    {
+      "assetId": "asset.car.body",
+      "component": "car-body",
+      "manifest": "Temp/t65/bundle/assets/library/assets/car-body.json",
+      "glb": "public/assets/vehicles/car-body.glb",
+      "uri": "assets/vehicles/car-body.glb",
+      "bytes": 4807616,
+      "sha256": "ffeb7d4dbe2c23e0678e4efbe9b2e9a0b47d9142e3584147ffa88f037e2d4650",
+      "defaultClip": null,
+      "bounds": {
+        "min": [
+          -0.872,
+          0.141,
+          -2.24
+        ],
+        "max": [
+          0.872,
+          1.352,
+          2.122
+        ]
+      },
+      "inspection": {
+        "triangles": 80047,
+        "vertices": 52520,
+        "nodes": 1,
+        "meshes": 1,
+        "materials": 9,
+        "images": 4,
+        "textureBytes": 1795171,
+        "vramBytes": 22369620,
+        "animations": []
+      },
+      "metrics": {
+        "bytes": 4807616,
+        "triangles": 80047,
+        "vertices": 52520,
+        "textureBytes": 1795171,
+        "vramBytes": 22369620
+      },
+      "provenance": {
+        "license": "CC-BY-4.0",
+        "author": "Martin Trafas (TinoD2)",
+        "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+        "attribution": "E30-style 1980s coupe derived from \"[FREE] BMW M3 E30\" by Martin Trafas (TinoD2), licensed CC BY 4.0. De-badged: BMW roundel colour and BMW lettering, the Firestone tyre wordmark/shield/size/safety text and the Brembo decal are removed from the base-colour AND normal maps; the bonnet/boot roundel relief is retained but repainted body paint, the wheel centre cap is a flat painted fill, and the M3 boot lettering geometry was deleted; brake disc/caliper textures replaced with CC0 ambientCG steel and an untextured caliper. BMW and M3 appear only as nominative reference to the modelled car; no affiliation or endorsement is implied."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/car-body.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/car-body.json"
+      }
+    },
+    {
+      "assetId": "asset.car.wheel",
+      "component": "car-wheel",
+      "manifest": "Temp/t65/bundle/assets/library/assets/car-wheel.json",
+      "glb": "public/assets/vehicles/car-wheel.glb",
+      "uri": "assets/vehicles/car-wheel.glb",
+      "bytes": 4237256,
+      "sha256": "24ff369d87667a96ec9657a58260d484014d2d481229995e9047a8a26900ae3f",
+      "defaultClip": 0,
+      "bounds": {
+        "min": [
+          -0.208,
+          -0.312,
+          -0.319
+        ],
+        "max": [
+          0.208,
+          0.312,
+          0.319
+        ]
+      },
+      "inspection": {
+        "triangles": 8932,
+        "vertices": 8615,
+        "nodes": 4,
+        "meshes": 2,
+        "materials": 4,
+        "images": 9,
+        "textureBytes": 3755480,
+        "vramBytes": 24117245,
+        "animations": [
+          {
+            "index": 0,
+            "name": "spin",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.046,
+            "carriedOrbitRadiusMax": 0.046,
+            "rotationXAtSubtreePeak": 90
+          },
+          {
+            "index": 1,
+            "name": "spin-reverse",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.046,
+            "carriedOrbitRadiusMax": 0.046,
+            "rotationXAtSubtreePeak": 90
+          },
+          {
+            "index": 2,
+            "name": "drive-steer",
+            "channels": 2,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 2,
+            "sweptKeyDegrees": 720,
+            "sweepRangeDegrees": 720,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.046,
+            "carriedOrbitRadiusMax": 0.046,
+            "rotationXAtSubtreePeak": 90
+          },
+          {
+            "index": 3,
+            "name": "drive-steer-reverse",
+            "channels": 2,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 2,
+            "sweptKeyDegrees": 720,
+            "sweepRangeDegrees": 720,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.046,
+            "carriedOrbitRadiusMax": 0.046,
+            "rotationXAtSubtreePeak": 90
+          },
+          {
+            "index": 4,
+            "name": "steer",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 2,
+            "sweptKeyDegrees": 0,
+            "sweepRangeDegrees": 40,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.042,
+            "carriedOrbitRadiusMax": 0.042,
+            "rotationXAtSubtreePeak": 0
+          }
+        ]
+      },
+      "metrics": {
+        "bytes": 4237256,
+        "triangles": 8932,
+        "vertices": 8615,
+        "textureBytes": 3755480,
+        "vramBytes": 24117245
+      },
+      "provenance": {
+        "license": "CC-BY-4.0",
+        "author": "Martin Trafas (TinoD2)",
+        "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+        "attribution": "E30-style 1980s coupe derived from \"[FREE] BMW M3 E30\" by Martin Trafas (TinoD2), licensed CC BY 4.0. De-badged: BMW roundel colour and BMW lettering, the Firestone tyre wordmark/shield/size/safety text and the Brembo decal are removed from the base-colour AND normal maps; the bonnet/boot roundel relief is retained but repainted body paint, the wheel centre cap is a flat painted fill, and the M3 boot lettering geometry was deleted; brake disc/caliper textures replaced with CC0 ambientCG steel and an untextured caliper. BMW and M3 appear only as nominative reference to the modelled car; no affiliation or endorsement is implied."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/car-wheel.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/car-wheel.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.hull",
+      "component": "tank-hull",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-hull.json",
+      "glb": "public/assets/vehicles/tank-hull.glb",
+      "uri": "assets/vehicles/tank-hull.glb",
+      "bytes": 4620520,
+      "sha256": "e058c58cdc8e79670999e89285ed5f099b3627c81734287d2b39762bdf800f8e",
+      "defaultClip": null,
+      "bounds": {
+        "min": [
+          -1.521,
+          0.21,
+          -3.162
+        ],
+        "max": [
+          1.521,
+          1.79,
+          3.06
+        ]
+      },
+      "inspection": {
+        "triangles": 8736,
+        "vertices": 21677,
+        "nodes": 1,
+        "meshes": 1,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 3525684,
+        "vramBytes": 12582911,
+        "animations": []
+      },
+      "metrics": {
+        "bytes": 4620520,
+        "triangles": 8736,
+        "vertices": 21677,
+        "textureBytes": 3525684,
+        "vramBytes": 12582911
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-hull.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-hull.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.idler",
+      "component": "tank-idler",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-idler.json",
+      "glb": "public/assets/vehicles/tank-idler.glb",
+      "uri": "assets/vehicles/tank-idler.glb",
+      "bytes": 1384984,
+      "sha256": "f49406ebe7d126c70be45586220f530de8500aacb1a66ea60c6c6799ee51eb9c",
+      "defaultClip": 0,
+      "bounds": {
+        "min": [
+          -0.11,
+          -0.3,
+          -0.3
+        ],
+        "max": [
+          0.11,
+          0.3,
+          0.3
+        ]
+      },
+      "inspection": {
+        "triangles": 2776,
+        "vertices": 6440,
+        "nodes": 2,
+        "meshes": 1,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727,
+        "animations": [
+          {
+            "index": 0,
+            "name": "spin",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0,
+            "carriedOrbitRadiusMax": 0,
+            "rotationXAtSubtreePeak": 0
+          },
+          {
+            "index": 1,
+            "name": "spin-reverse",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0,
+            "carriedOrbitRadiusMax": 0,
+            "rotationXAtSubtreePeak": 0
+          }
+        ]
+      },
+      "metrics": {
+        "bytes": 1384984,
+        "triangles": 2776,
+        "vertices": 6440,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-idler.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-idler.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.road-wheel",
+      "component": "tank-road-wheel",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-road-wheel.json",
+      "glb": "public/assets/vehicles/tank-road-wheel.glb",
+      "uri": "assets/vehicles/tank-road-wheel.glb",
+      "bytes": 1824772,
+      "sha256": "f592338234012d131996fdb3aa4ab8888e626b81f82a94ac8c7bfaea4dc4a825",
+      "defaultClip": 0,
+      "bounds": {
+        "min": [
+          -0.125,
+          -0.415,
+          -0.415
+        ],
+        "max": [
+          0.115,
+          0.415,
+          0.415
+        ]
+      },
+      "inspection": {
+        "triangles": 6504,
+        "vertices": 15136,
+        "nodes": 2,
+        "meshes": 1,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727,
+        "animations": [
+          {
+            "index": 0,
+            "name": "spin",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.002,
+            "carriedOrbitRadiusMax": 0.002,
+            "rotationXAtSubtreePeak": 0
+          },
+          {
+            "index": 1,
+            "name": "spin-reverse",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.002,
+            "carriedOrbitRadiusMax": 0.002,
+            "rotationXAtSubtreePeak": 0
+          }
+        ]
+      },
+      "metrics": {
+        "bytes": 1824772,
+        "triangles": 6504,
+        "vertices": 15136,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-road-wheel.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-road-wheel.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.sprocket",
+      "component": "tank-sprocket",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-sprocket.json",
+      "glb": "public/assets/vehicles/tank-sprocket.glb",
+      "uri": "assets/vehicles/tank-sprocket.glb",
+      "bytes": 1286544,
+      "sha256": "64d022dfff8e759a156bcebfb77fc960dc64ba6539b201b4f1af2a1a5ebba6bf",
+      "defaultClip": 0,
+      "bounds": {
+        "min": [
+          -0.2,
+          -0.372,
+          -0.372
+        ],
+        "max": [
+          0.2,
+          0.372,
+          0.372
+        ]
+      },
+      "inspection": {
+        "triangles": 1904,
+        "vertices": 4498,
+        "nodes": 2,
+        "meshes": 1,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727,
+        "animations": [
+          {
+            "index": 0,
+            "name": "spin",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0,
+            "carriedOrbitRadiusMax": 0,
+            "rotationXAtSubtreePeak": 90
+          },
+          {
+            "index": 1,
+            "name": "spin-reverse",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 1,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0,
+            "carriedOrbitRadiusMax": 0,
+            "rotationXAtSubtreePeak": -90
+          }
+        ]
+      },
+      "metrics": {
+        "bytes": 1286544,
+        "triangles": 1904,
+        "vertices": 4498,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-sprocket.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-sprocket.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.track",
+      "component": "tank-track",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-track.json",
+      "glb": "public/assets/vehicles/tank-track.glb",
+      "uri": "assets/vehicles/tank-track.glb",
+      "bytes": 1354896,
+      "sha256": "1c36da0be12e4e4e7c0e6d34b54b3835079f59344dfbc182fd8e9f0c80f649ce",
+      "defaultClip": null,
+      "bounds": {
+        "min": [
+          -0.25,
+          0,
+          -2.907
+        ],
+        "max": [
+          0.25,
+          1.063,
+          2.923
+        ]
+      },
+      "inspection": {
+        "triangles": 2904,
+        "vertices": 5832,
+        "nodes": 1,
+        "meshes": 1,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727,
+        "animations": []
+      },
+      "metrics": {
+        "bytes": 1354896,
+        "triangles": 2904,
+        "vertices": 5832,
+        "textureBytes": 1055668,
+        "vramBytes": 3145727
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-track.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-track.json"
+      }
+    },
+    {
+      "assetId": "asset.tank.turret",
+      "component": "tank-turret",
+      "manifest": "Temp/t65/bundle/assets/library/assets/tank-turret.json",
+      "glb": "public/assets/vehicles/tank-turret.glb",
+      "uri": "assets/vehicles/tank-turret.glb",
+      "bytes": 4643400,
+      "sha256": "0ecc7fa0c278e6e43e5d8af0d47a7e5ed47fc6df8ef250603eba454b7d80a6fd",
+      "defaultClip": 0,
+      "bounds": {
+        "min": [
+          -5.51,
+          -0.184,
+          -5.51
+        ],
+        "max": [
+          5.51,
+          2.181,
+          5.511
+        ]
+      },
+      "inspection": {
+        "triangles": 9136,
+        "vertices": 21953,
+        "nodes": 3,
+        "meshes": 2,
+        "materials": 1,
+        "images": 3,
+        "textureBytes": 3525684,
+        "vramBytes": 12582911,
+        "animations": [
+          {
+            "index": 0,
+            "name": "yaw",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 8,
+            "sweptKeyDegrees": 360,
+            "sweepRangeDegrees": 360,
+            "carriedOrbitRadius": 0.55,
+            "carriedOrbitRadiusMin": 0.51,
+            "carriedOrbitRadiusMax": 0.51,
+            "rotationXAtSubtreePeak": 0
+          },
+          {
+            "index": 1,
+            "name": "pitch",
+            "channels": 1,
+            "targetPaths": [
+              "rotation"
+            ],
+            "duration": 3,
+            "sweptKeyDegrees": 0,
+            "sweepRangeDegrees": 25.3,
+            "carriedOrbitRadius": 0,
+            "carriedOrbitRadiusMin": 0.901,
+            "carriedOrbitRadiusMax": 0.966,
+            "rotationXAtSubtreePeak": -20
+          }
+        ]
+      },
+      "metrics": {
+        "bytes": 4643400,
+        "triangles": 9136,
+        "vertices": 21953,
+        "textureBytes": 3525684,
+        "vramBytes": 12582911
+      },
+      "provenance": {
+        "license": "CC0-1.0",
+        "author": "noobscript tools/vehicle-authoring (authored)",
+        "url": "https://opengameart.org/content/t-3485",
+        "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+      },
+      "install": {
+        "glb": "packages/typecrate/cinematic/public/assets/vehicles/tank-turret.glb",
+        "manifest": "packages/typecrate/cinematic/assets/library/assets/tank-turret.json"
+      }
+    }
+  ],
+  "assemblies": [
+    {
+      "assemblyId": "vehicle.car.e30-style",
+      "vehicle": "car",
+      "manifest": "Temp/t65/bundle/assets/assemblies/car.json",
+      "install": "packages/typecrate/cinematic/assets/assemblies/car.json",
+      "components": 5,
+      "groups": [
+        {
+          "name": "wheel-front-left",
+          "clip": 3,
+          "play": false
+        },
+        {
+          "name": "wheel-front-right",
+          "clip": 2,
+          "play": false
+        },
+        {
+          "name": "wheel-rear-left",
+          "clip": 1,
+          "play": false
+        },
+        {
+          "name": "wheel-rear-right",
+          "clip": 0,
+          "play": false
+        }
+      ],
+      "resolved": {
+        "path": "out/assemblies/vehicle.car.e30-style.assembly.json",
+        "leaves": 5,
+        "groups": 4,
+        "size": [
+          1.834,
+          1.352,
+          4.362
+        ],
+        "minY": 0,
+        "assets": {
+          "asset.car.body": 1,
+          "asset.car.wheel": 4
+        }
+      }
+    },
+    {
+      "assemblyId": "vehicle.tank.t34-85-inspired",
+      "vehicle": "tank",
+      "manifest": "Temp/t65/bundle/assets/assemblies/tank.json",
+      "install": "packages/typecrate/cinematic/assets/assemblies/tank.json",
+      "components": 18,
+      "groups": [
+        {
+          "name": "turret",
+          "clip": 0,
+          "play": false
+        },
+        {
+          "name": "road-wheels-left",
+          "clip": 1,
+          "play": false
+        },
+        {
+          "name": "road-wheels-right",
+          "clip": 0,
+          "play": false
+        },
+        {
+          "name": "sprockets-left",
+          "clip": 1,
+          "play": false
+        },
+        {
+          "name": "sprockets-right",
+          "clip": 0,
+          "play": false
+        },
+        {
+          "name": "idlers-left",
+          "clip": 1,
+          "play": false
+        },
+        {
+          "name": "idlers-right",
+          "clip": 0,
+          "play": false
+        }
+      ],
+      "resolved": {
+        "path": "out/assemblies/vehicle.tank.t34-85-inspired.assembly.json",
+        "leaves": 18,
+        "groups": 7,
+        "size": [
+          11.02,
+          3.651,
+          11.021
+        ],
+        "minY": 0,
+        "assets": {
+          "asset.tank.hull": 1,
+          "asset.tank.turret": 1,
+          "asset.tank.road-wheel": 10,
+          "asset.tank.sprocket": 2,
+          "asset.tank.idler": 2,
+          "asset.tank.track": 2
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "assets": 8,
+    "glbs": 8,
+    "bytes": 24159988,
+    "triangles": 120939,
+    "vertices": 136671,
+    "textureBytes": 16824691,
+    "vramGrossBytes": 84235595,
+    "vramGrossLabel": "80.33 MiB",
+    "vramDuplicatedBytes": 25165819,
+    "vramDuplicatedLabel": "24.00 MiB",
+    "vramUniqueBytes": 59069776,
+    "vramUniqueLabel": "56.33 MiB",
+    "vramDuplicateGroups": [
+      {
+        "sha256": "15c0797f2102db438ce2d5c5932f291651b771c16a3b9dbcfc1c7efcffda4837",
+        "copies": 5,
+        "vramBytes": 1398101,
+        "images": [
+          {
+            "file": "car-wheel.glb",
+            "name": "car-steel-basecolor"
+          },
+          {
+            "file": "tank-idler.glb",
+            "name": "tank-steel-basecolor"
+          },
+          {
+            "file": "tank-road-wheel.glb",
+            "name": "tank-steel-basecolor"
+          },
+          {
+            "file": "tank-sprocket.glb",
+            "name": "tank-steel-basecolor"
+          },
+          {
+            "file": "tank-track.glb",
+            "name": "tank-steel-basecolor"
+          }
+        ]
+      },
+      {
+        "sha256": "406a9f4eabf4cb190ed70ae17b533a42b4b6484c57798aef86457dc1b4928bd4",
+        "copies": 5,
+        "vramBytes": 349525,
+        "images": [
+          {
+            "file": "car-wheel.glb",
+            "name": "car-steel-orm"
+          },
+          {
+            "file": "tank-idler.glb",
+            "name": "tank-steel-orm"
+          },
+          {
+            "file": "tank-road-wheel.glb",
+            "name": "tank-steel-orm"
+          },
+          {
+            "file": "tank-sprocket.glb",
+            "name": "tank-steel-orm"
+          },
+          {
+            "file": "tank-track.glb",
+            "name": "tank-steel-orm"
+          }
+        ]
+      },
+      {
+        "sha256": "61841710da5d1459cb9a2a5cdcea4c05a0ab6c121f0404c12d9adb2a1a1773ac",
+        "copies": 2,
+        "vramBytes": 5592405,
+        "images": [
+          {
+            "file": "tank-hull.glb",
+            "name": "tank-paint-basecolor"
+          },
+          {
+            "file": "tank-turret.glb",
+            "name": "tank-paint-basecolor"
+          }
+        ]
+      },
+      {
+        "sha256": "83e45cea417d7075550619927460bc5884095bcfa6aa7f748afbc5b941966df0",
+        "copies": 5,
+        "vramBytes": 1398101,
+        "images": [
+          {
+            "file": "car-wheel.glb",
+            "name": "car-steel-normal"
+          },
+          {
+            "file": "tank-idler.glb",
+            "name": "tank-steel-normal"
+          },
+          {
+            "file": "tank-road-wheel.glb",
+            "name": "tank-steel-normal"
+          },
+          {
+            "file": "tank-sprocket.glb",
+            "name": "tank-steel-normal"
+          },
+          {
+            "file": "tank-track.glb",
+            "name": "tank-steel-normal"
+          }
+        ]
+      },
+      {
+        "sha256": "d8e9ed661d218db15b03a52a943bfc6a43570da9017ab0264f083fdb6463db47",
+        "copies": 2,
+        "vramBytes": 5592405,
+        "images": [
+          {
+            "file": "tank-hull.glb",
+            "name": "tank-paint-normal"
+          },
+          {
+            "file": "tank-turret.glb",
+            "name": "tank-paint-normal"
+          }
+        ]
+      },
+      {
+        "sha256": "e8dd87cbaedc9d9c6cf2bc681c4bff0de98c31afd89a08ad3d44cef46edf437a",
+        "copies": 2,
+        "vramBytes": 1398101,
+        "images": [
+          {
+            "file": "tank-hull.glb",
+            "name": "tank-paint-orm"
+          },
+          {
+            "file": "tank-turret.glb",
+            "name": "tank-paint-orm"
+          }
+        ]
+      }
+    ]
+  },
+  "envelopes": {
+    "rest": {
+      "car": {
+        "min": [
+          -0.87205,
+          0.00040000000000001146,
+          -2.23991
+        ],
+        "max": [
+          0.87205,
+          1.35157,
+          2.12214
+        ]
+      },
+      "tank": {
+        "min": [
+          -1.52112,
+          0,
+          -3.16234
+        ],
+        "max": [
+          1.52112,
+          2.7401999999999997,
+          5.859999999999999
+        ]
+      }
+    },
+    "swept": [
+      {
+        "assembly": "vehicle.car.e30-style",
+        "size": [
+          1.834,
+          1.352,
+          4.362
+        ],
+        "minY": 0
+      },
+      {
+        "assembly": "vehicle.tank.t34-85-inspired",
+        "size": [
+          11.02,
+          3.651,
+          11.021
+        ],
+        "minY": 0
+      }
+    ],
+    "note": "Rest is the physical vehicle envelope composed from per-asset REST bounds. Swept is what cinematic-core derives from the declared animation envelopes: the combined turret+gun asset is an ~11 m traverse disc, so a consumer that frames/culls on those bounds must expect the larger box."
+  },
+  "pitchSemantics": {
+    "clips": {
+      "yaw": 0,
+      "pitch": 1
+    },
+    "sign": "Elevation is a NEGATIVE rotation about the component +X axis: the barrel points +Z, so R_x(+θ) presses it down. Elevation key −20°, depression key +6°.",
+    "measured": {
+      "rotationXAtSubtreePeak": -20,
+      "sweepRangeDegrees": 25.3,
+      "subtreeMaxYStart": 0.68,
+      "subtreeMaxYPeak": 2.181,
+      "muzzleRise": 1.501
+    },
+    "mapping": "clip 1 sweeps 0 → 20 (elevation; quaternion X −20 deg) → −6 (depression; X +6) → 0 over 3 s. Selecting clip 1 on the turret group gives elevation with the turret parked; simultaneous traverse+elevation is NOT representable on one leaf.",
+    "limitation": "A leaf joins one group and a group selects one clip, so the single turret leaf scrubs yaw (clip 0) by default; elevation (clip 1) cannot run at the same time."
+  },
+  "checks": {
+    "stage07": {
+      "checks": 222,
+      "failures": 0
+    },
+    "carBuild": {
+      "exports": [
+        {
+          "label": "car-wheel",
+          "bytes": 4237256
+        },
+        {
+          "label": "car-body",
+          "bytes": 4807616
+        }
+      ],
+      "markRegions": [
+        {
+          "id": "rim-cap",
+          "kind": "disc",
+          "baseColorPatched": true,
+          "normalPatched": true,
+          "compositePatched": true,
+          "centerRow": 2291.2,
+          "centerCol": 1686.3,
+          "radius": 560.3
+        },
+        {
+          "id": "tyre-sidewall",
+          "kind": "rect",
+          "baseColorPatched": true,
+          "normalPatched": true,
+          "compositePatched": true,
+          "centerRow": null,
+          "centerCol": null,
+          "radius": null
+        }
+      ]
+    },
+    "tyreBands": {
+      "gate": 0.03,
+      "bands": [
+        {
+          "map": "baseColor",
+          "rowStart": 0,
+          "columnSpread": 0,
+          "ok": true
+        },
+        {
+          "map": "baseColor",
+          "rowStart": 1140,
+          "columnSpread": 0.0196078431372549,
+          "ok": true
+        },
+        {
+          "map": "baseColor",
+          "rowStart": 2000,
+          "columnSpread": 0,
+          "ok": true
+        },
+        {
+          "map": "baseColor",
+          "rowStart": 3640,
+          "columnSpread": 0,
+          "ok": true
+        },
+        {
+          "map": "normal",
+          "rowStart": 0,
+          "columnSpread": 0,
+          "ok": true
+        },
+        {
+          "map": "normal",
+          "rowStart": 1140,
+          "columnSpread": 0,
+          "ok": true
+        },
+        {
+          "map": "normal",
+          "rowStart": 2000,
+          "columnSpread": 0.01888460285257684,
+          "ok": true
+        },
+        {
+          "map": "normal",
+          "rowStart": 3640,
+          "columnSpread": 0,
+          "ok": true
+        }
+      ],
+      "maxColumnSpread": 0.0196078431372549,
+      "note": "One base-colour band edge measures 0.0196 (normal 0.0189), below the gate; bands are near-constant, not exact fills."
+    },
+    "pitchRestBasis": {
+      "canonicalRestBasis": true,
+      "frames": [
+        {
+          "frame": 0,
+          "rotations": {}
+        },
+        {
+          "frame": 24,
+          "rotations": {
+            "tank-gun-barrel": [
+              0.9919,
+              -0.1271,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "frame": 48,
+          "rotations": {
+            "tank-gun-barrel": [
+              1,
+              0.0088,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "frame": 71,
+          "rotations": {
+            "tank-gun-barrel": [
+              0.9998,
+              -0.0174,
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "note": "Turret body is absent from every non-identity rotation map; only tank-gun-barrel moves."
+    },
+    "reports": {
+      "report/validation.json": {
+        "bytes": 55192,
+        "sha256": "5f8e07a61fd00d8e5393f52c53f59207b5092145977a077bd839342d3c8e9788"
+      },
+      "report/metrics.json": {
+        "bytes": 8729,
+        "sha256": "d04bb4265d7e7e89341f55b7f2294c6c73afe6f273f81948d4120d32f633f842"
+      },
+      "report/verification.json": {
+        "bytes": 47923,
+        "sha256": "64b51d6f870280f94699804fae33d874bb5df697e6c27ee0ae9a6097f37ea22a"
+      },
+      "report/manifest-report.json": {
+        "bytes": 6614,
+        "sha256": "ea1207dacba21e842fe19e82a14dffbf44887052d685bf82468a61e7d2df6d36"
+      },
+      "report/resolved-assemblies.json": {
+        "bytes": 811,
+        "sha256": "94a264437361ec91f7ad856777e921ee45505ec3b4d718c95e1e52d5276146a5"
+      },
+      "report/car-build.json": {
+        "bytes": 13937,
+        "sha256": "d9568275fa47f9f8b9224a51b6e8cc776a93df836cc89b183560ed6a3f8e4ccd"
+      },
+      "report/car-clips.json": {
+        "bytes": 2092,
+        "sha256": "f6d77982d87daa00d77250bbd88102bca553aecc308a5ee43471d68fe8eb0eaf"
+      },
+      "render/tank/render-report.json": {
+        "bytes": 8116,
+        "sha256": "9e46145413b765e92897a560ed15c9c44577cd0a9379108048a1d342210b59f6"
+      },
+      "sources.lock.json": {
+        "bytes": 20487,
+        "sha256": "984747ab920aefb19cb89ba0b18bcc7f0d364c24866bf6eba211a1333a1c8635"
+      }
+    }
+  },
+  "limitations": [
+    "No autoplay: every animation group is play=false and must be driven by the runtime.",
+    "A leaf can join exactly one group, so front wheels use the combined drive-steer clip rather than separate spin+steer groups.",
+    "A leaf can join exactly one clip, so the combined turret+gun leaf scrubs traverse (clip 0) by default; elevation is clip 1 in the same GLB and cannot be scrubbed at the same time. Yaw DOES carry the gun (the gun is a child of the yaw node).",
+    "Track motion is not animated; track bands are static geometry.",
+    "The car has no separate door/bonnet components (source shell is one mesh).",
+    "The tank is an authored blockout-plus, not a scan; see ATTRIBUTION.md for measured dimensions.",
+    "The wire-spoke rim is source geometry: at close range the thin spokes alias and overlap (a render sampling/geometry property, not a texture defect); the rim was not redesigned.",
+    "Texture VRAM is 80.33 MiB gross if each of the 8 GLBs uploads its own embedded images; 24.00 MiB of that is byte-identical steel/paint content duplicated across files (car-wheel/tank running gear share the steel set; tank hull/turret share the paint set), so unique content is 56.33 MiB.",
+    "One shipped base-colour tyre band (rows 1140-1620) retains 0.0196 column spread at its edge (the matching normal band 0.0189), below the 0.03 gate; the bands are near-constant, not exact constant fills.",
+    "Yaw orbit radii: the gun node origin (trunnion) sits 0.55 m from the yaw axis; the carried gun vertices orbit with a 0.51 m centroid radius. 0.55 m is the node-origin distance, not the vertex centroid.",
+    "The pitch strip evidence is rendered in the canonical glTF rest basis: frame 0 with the yaw track muted evaluates to identity, so the turret body is unrotated in every pitch frame and only the gun elevation channel moves."
+  ],
+  "sources": [
+    {
+      "id": "bmw-e30-m3-tinod2",
+      "kind": "model",
+      "page": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+      "license": "CC-BY-4.0",
+      "author": "TinoD2",
+      "bytes": 144188594,
+      "sha256": "5d21fb238d02fb6c9a10f53e9b790f6a9924616071c3eab90c3027505d1f0828"
+    },
+    {
+      "id": "t34-85-lotnik-blockout",
+      "kind": "model",
+      "page": "https://opengameart.org/content/t-3485",
+      "license": "CC0-1.0",
+      "author": "OpenGameArt contributor 'Lotnik' (CC0); archive file is named Rudy.blend",
+      "bytes": 704628,
+      "sha256": "cb7eec5d87a652119d742ed3e5ff188cb2b465446b75ba99f40baeabe7bc1d1b"
+    },
+    {
+      "id": "ambientcg-paint003",
+      "kind": "material",
+      "page": "https://ambientcg.com/view?id=Paint003",
+      "license": "CC0-1.0",
+      "author": "Lennart Demes (ambientCG)",
+      "bytes": 20986502,
+      "sha256": "4fdda11bd7ef4b9a94a038ea8207c7449d0280ba6bf33d5ffa64862faf3d0d56"
+    },
+    {
+      "id": "ambientcg-metalplates013",
+      "kind": "material",
+      "page": "https://ambientcg.com/view?id=MetalPlates013",
+      "license": "CC0-1.0",
+      "author": "Lennart Demes (ambientCG)",
+      "bytes": 23076294,
+      "sha256": "83687a9d4fe9cbba5cfa1898a47bd8c90a0e999d648543fa75e30db597c78cf1"
+    },
+    {
+      "id": "blender-4.5.18-linux-x64",
+      "kind": "tool",
+      "page": "https://download.blender.org/release/Blender4.5/",
+      "license": "GPL-2.0-or-later (Blender itself); used as an external authoring tool, not redistributed",
+      "author": "Blender Foundation",
+      "bytes": 377791068,
+      "sha256": "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "sketchfab-e30-model",
+      "page": "https://api.sketchfab.com/v3/models/ac3c7013434e403e8faff87948caf422",
+      "license": "CC-BY-4.0 record",
+      "author": "Sketchfab API record",
+      "bytes": 5686,
+      "sha256": "df0bbedfa9dcb5fcf368b149175c43b1abddc5fc583d2225492e32a6b7f37ec4"
+    },
+    {
+      "id": "sketchfab-e30-page",
+      "page": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+      "license": "CC-BY-4.0 record",
+      "author": "TinoD2 / Martin Trafas",
+      "bytes": 117324,
+      "sha256": "da5cb06603c457ba4831f3a8f0d3c30dce13579094fe4674e96a1a2b572ecadb"
+    },
+    {
+      "id": "sketchfab-author-page",
+      "page": "https://sketchfab.com/TinoD2",
+      "license": "author credit",
+      "author": "TinoD2 / Martin Trafas",
+      "bytes": 450385,
+      "sha256": "1fd7dd0c4b12fcdbfcfec508453bdfe25624092bfaf5dc0358922f07d90cbbb4"
+    },
+    {
+      "id": "cc-by-4-0-deed",
+      "page": "https://creativecommons.org/licenses/by/4.0/",
+      "license": "CC-BY-4.0",
+      "author": "Creative Commons",
+      "bytes": 32708,
+      "sha256": "b50a41ceeda16673bf99e5ba38b0a578a4ff8d3e72b5fd6cdc6b80155531554b"
+    },
+    {
+      "id": "cc-by-4-0-legalcode",
+      "page": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+      "license": "CC-BY-4.0",
+      "author": "Creative Commons",
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    {
+      "id": "opengameart-t34-85-page",
+      "page": "https://opengameart.org/content/t-3485",
+      "license": "CC0-1.0 record",
+      "author": "OpenGameArt submission 't-34/85' by Lotnik",
+      "bytes": 21449,
+      "sha256": "00f2b767be698fc24dad35df060aeb76a32ed445b281fceec1fd8e72a51e2863"
+    },
+    {
+      "id": "ambientcg-paint003-page",
+      "page": "https://ambientcg.com/view?id=Paint003",
+      "license": "CC0-1.0 record",
+      "author": "Lennart Demes (ambientCG)",
+      "bytes": 28480,
+      "sha256": "4cb0c791bdcd2b389cde7dd06c6b764aaf4809cbce9b3d2627e8e26061fe4ffc"
+    },
+    {
+      "id": "ambientcg-metalplates013-page",
+      "page": "https://ambientcg.com/view?id=MetalPlates013",
+      "license": "CC0-1.0 record",
+      "author": "Lennart Demes (ambientCG)",
+      "bytes": 29190,
+      "sha256": "2d441f44eb9b7018c5a89aa0c58bbedb3e48c3632ff60b75741faa2823349b04"
+    },
+    {
+      "id": "cc0-1-0-deed",
+      "page": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "license": "CC0-1.0",
+      "author": "Creative Commons",
+      "bytes": 31006,
+      "sha256": "377a0571c14fea4b79e2f483897f7ebc7811c8274f0ac5c5687fb4aae3dba291"
+    },
+    {
+      "id": "cc0-1-0-legalcode",
+      "page": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+      "license": "CC0-1.0",
+      "author": "Creative Commons",
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    }
+  ],
+  "outputs": {
+    "car": {
+      "license": "CC-BY-4.0",
+      "name": "E30-style 1980s coupe",
+      "note": "Derivative of the TinoD2 model; distributed under the same CC BY 4.0 with the attribution in ATTRIBUTION.md. BMW roundel colour, BMW/M3 and Brembo lettering/decals and Firestone sidewall marks are removed from both the base-colour and normal maps; the bonnet/boot roundel relief is repainted body paint rather than deleted; BMW/M3 appear only as nominative reference to the modelled car."
+    },
+    "tank": {
+      "license": "CC0-1.0",
+      "name": "T-34/85-inspired modular blockout-plus",
+      "note": "Authored from published dimensions; no third-party geometry copied. Released CC0."
+    }
+  },
+  "promotion": {
+    "performed": false,
+    "plan": "promotion-plan.json",
+    "note": "T65 stops before copying any file into packages/typecrate/cinematic; promotion is an explicit separate step driven by the plan."
+  }
+}

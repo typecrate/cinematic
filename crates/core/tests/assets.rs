@@ -194,6 +194,8 @@ fn valid_manifest_registers_a_pending_external_record() {
     assert_eq!(
         model.asset,
         Some(AssetDescriptor {
+            // EngineState stamps a per-registration generation (first load = 1).
+            generation: 1,
             uri: "assets/people/human-a.glb".to_owned(),
             scene: 2,
             animation: Some(AssetAnimation {
@@ -235,6 +237,8 @@ fn valid_manifest_registers_a_pending_external_record() {
             }),
             status: "pending",
             error: None,
+            // No adapter metric report in this pure-core test: absent, not zero.
+            measured: None,
         })
     );
     let entity = engine.entity_summary("asset.human-a").unwrap();

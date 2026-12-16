@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-pfeiffer-terrain",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-pfeiffer-terrain",
+    "group": "cinematic.environment",
+    "description": "Terrain heightfield for Shore — Pfeiffer Beach cliff-backed cove: 200 m DEM-derived grid with Poly Haven CC0 material bands.",
+    "source": {
+        "uri": "assets/environments/shore-pfeiffer-terrain.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -100,
+            -8.1916,
+            -100
+        ],
+        "max": [
+            100,
+            116.645,
+            100
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC-BY-4.0",
+        "author": "Tilezen/Mapzen terrain-tiles (SRTM, USGS/GMTED, ETOPO1) + Poly Haven CC0 texture sets",
+        "url": "https://registry.opendata.aws/terrain-tiles/",
+        "attribution": "Terrain: AWS Open Data terrain-tiles (CC-BY-4.0), DEM modified by bilinear resampling and procedural micro-relief. Textures: Poly Haven CC0."
+    }
+}

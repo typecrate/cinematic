@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-rock-cluster",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-rock-cluster",
+    "group": "cinematic.environment",
+    "description": "prop shore-rock-cluster from coast_rocks_05.",
+    "source": {
+        "uri": "assets/environments/shore-rock-cluster.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -2.0198,
+            0.0037,
+            -1.874
+        ],
+        "max": [
+            2.0197,
+            1.3324,
+            1.8742
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/coast_rocks_05",
+        "attribution": "Poly Haven CC0 1.0 — coast_rocks_05. Decimated for real-time use."
+    }
+}

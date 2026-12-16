@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.person.forest-ranger-body",
+  "name": "Forest Ranger Body (modular component)",
+  "group": "cinematic.people",
+  "description": "Headless body component of the modular Forest Ranger: body surface plus garment and boots (Ranger_* nodes). Shares the person's 53-joint rig, identity root and coordinates. Start every component of this person on the shared animation group; the same clip index means the same pose in each file.",
+  "source": {
+    "uri": "assets/people/forest-ranger-body.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.507887,
+      -0.000073,
+      -0.702594
+    ],
+    "max": [
+      0.507887,
+      1.451887,
+      0.68857
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": false
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "Data Collection AB / MakeHuman; Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; grinsegold; makehuman_system",
+    "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+    "attribution": "Forest Ranger (body) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+  }
+}

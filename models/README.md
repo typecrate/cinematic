@@ -1,16 +1,24 @@
 # Cinematic Engine Model Format (`cinematic.model/v1`)
 
-Every asset in the Cinematic Engine is generated from a JSON document in this
-directory. Rust (`cinematic-core`) parses the JSON, validates it, generates all
-geometry/normals/UVs, and hands plain `MeshData` to the renderer adapter. There are
-**no textures, glTF/scene files, fonts, HDRIs, binary blobs, or network fetches**.
-A third-party procedural generator only has to emit this format.
+The procedural format is still a first-class engine feature: Rust (`cinematic-core`)
+parses the JSON, validates it, generates all geometry/normals/UVs, and hands plain
+`MeshData` to the renderer adapter. There are **no textures, glTF/scene files, fonts,
+HDRIs, binary blobs, or network fetches** in this format. A third-party procedural
+generator only has to emit this format.
+
+**Shipped `models/` is schema-only.** The nine authored procedural documents that used
+to live here were moved to `crates/core/tests/fixtures/models/` in T70 (they are
+`include_str!` fixtures for the Rust integration tests and are not catalog content).
+This directory now contains only [`schema.json`](./schema.json) and this README. The
+dashboard's `models/**/*.json` glob therefore yields no model rows; the shipped
+sidebar is the 13-assembly GLB library described in
+[`../assets/README.md`](../assets/README.md).
 
 > External GLB content is **not** authored in this format. `cinematic.asset/v1`
-> (see [`../assets/README.md`](../assets/README.md)) declares a GLB source plus
-> declared local bounds and root placement; core registers it in this same catalog
-> as a `pending` external record and leaves loading to the renderer adapter. This
-> file remains the complete contract for procedural models.
+> declares a GLB source plus declared local bounds and root placement; core registers
+> it in the same catalog as a `pending` external record and leaves loading to the
+> renderer adapter. `cinematic.assembly/v1` composes those records into one root.
+> This file remains the complete contract for procedural models.
 
 - JSON Schema: [`schema.json`](./schema.json) (Draft 2020-12). It is the
   **structural** contract (property types, enums, array bounds, numeric ranges,
@@ -22,8 +30,10 @@ A third-party procedural generator only has to emit this format.
 - Rust source: `crates/core/src/schema.rs` (types/defaults), `generate.rs`
   (primitives + flattening), `mesh.rs` (output contract)
 - Subfolders are source groups, but the canonical group name is the model's
-  `group` field (fallback: the id prefix before the first `.`). The dashboard
-  discovers `models/**/*.json`; `schema.json` is not a model.
+  `group` field (fallback: the id prefix before the first `.`). A host that serves
+  procedural documents discovers `models/**/*.json`; `schema.json` is not a model.
+  The shipped dashboard globs `models/**/*.json` but this tree is schema-only, so it
+  contributes no rows.
 
 ## File shape
 
@@ -275,21 +285,19 @@ catalog**; `unload_model(sourceId)` removes the definition and stops it if activ
 - JSON is parsed into the core with `serde`; oversized resolution is rejected
   before mesh generation, not clamped silently.
 
-The five authored scene models total 16,525 vertices / 28,592 triangles: the
-original four are 7,357 vertices / 11,708 triangles, and
-`landscapes/tidebreak-cove.json` is 9,168 / 16,884. The four modular character
-sources add 18,830 vertices / 23,712 triangles when all are loaded, of which the
-combined character alone is 9,415 / 11,856. The procedural catalog therefore totals
-35,355 vertices / 52,304 triangles with all nine JSON sources loaded (character
-meshes are counted once per loaded document by design). The dashboard also lists
-the two provisional `cinematic.asset/v1` GLB fixtures documented in
-[`../assets/README.md`](../assets/README.md); they are external records with no
-core-measured metrics, so they add no vertices/triangles and must not be read as
-empty procedural models. All files stay far below the caps.
+The nine procedural fixture documents under `crates/core/tests/fixtures/models/`
+total 16,525 vertices / 28,592 triangles for the five scene models (Relay Spire,
+Crystal Grove, Tideglass Isle, Sun Skiff and Tidebreak Cove); Tidebreak Cove alone is
+9,168 / 16,884. The four modular character fixtures add 18,830 vertices / 23,712
+triangles when all are loaded, of which the combined character alone is 9,415 /
+11,856. These are **fixture totals for the Rust tests**, not shipped catalog totals:
+the dashboard catalog is the 13 GLB assemblies and contains no procedural rows. The
+format's size caps still apply to any generator.
 
-## Placement of the authored scene
+## Placement of the procedural fixtures
 
-These files are authored as one coherent scene (all in terms of the shared origin):
+These fixture documents are authored as one coherent scene (all in terms of the
+shared origin) for the Rust integration tests:
 
 | File | Entity id | Placement |
 |---|---|---|
@@ -303,30 +311,28 @@ These files are authored as one coherent scene (all in terms of the shared origi
 | `people/scarlet-knight-body.json` | `people.scarlet-knight-body` | same root `(20, 0, 2)`, yaw 0°; inspect-only component |
 | `people/scarlet-knight-armour.json` | `people.scarlet-knight-armour` | same root `(20, 0, 2)`, yaw 0°; inspect-only component |
 
-The engine auto-frames the union of these bounds on initial load. All five scene
-roots are selectable and possessable. The four character sources deliberately
-share one root transform and therefore overlap in scene space; that is an
-assembly/inspection contract, not a four-actor scene (see the modular character
-section below). Tidebreak Cove carries the only wave-animated part (the `water`
-heightfield, 5,785 animated vertices) and the only authored cutscene
-(`tidebreak-arrival`, 22 s, five world-space camera keys).
+The engine auto-frames the union of these bounds on initial load. All fixture roots
+are selectable and possessable. The four character fixtures deliberately share one
+root transform and therefore overlap in scene space; that is an engine test contract,
+not a four-actor scene (see the fixture character section below). Tidebreak Cove
+carries the only wave-animated part (the `water` heightfield, 5,785 animated vertices)
+and the only authored cutscene (`tidebreak-arrival`, 22 s, five world-space camera
+keys); both remain covered by the Rust tests.
 
-## Modular character set (`people/`) — legacy procedural placeholder
+## Modular character fixtures (`people/`) — engine test only
 
-> **Legacy placeholder.** The four `people/scarlet-knight*.json` documents are the
-> original procedural low-poly character, kept for backward compatibility, the
-> Rust character tests and the dashboard PEOPLE group. They are **not** the final
-> cinematic deliverable. The final open-base GLB knight set (combined + head +
-> body + armour, one MPFB rig, textured PBR, ambientCG Metal009 plate) is declared
-> by `assets/catalog/scarlet-knight*.json` (group `cinematic.people`) and served
-> from `public/assets/people/`; see `../README.md` (Cinematic GLB knight) and
-> `public/assets/people/ATTRIBUTION.md`.
+> **Test fixture.** The four `people/scarlet-knight*.json` documents are the original
+> procedural low-poly character. They live under
+> `crates/core/tests/fixtures/models/people/` and are consumed by
+> `crates/core/tests/characters.rs`; they are not catalog content and are not the
+> cinematic deliverable. The promoted people are the three `cinematic.assembly/v1`
+> modular GLB assemblies in `assets/assemblies/` (head/body/armour/sword leaves over
+> one shared rig per person); see [`../assets/README.md`](../assets/README.md).
 
-`models/people/` is an authored modular character produced by
-`tools/generate-people.ts`. Its pure builders live in `tools/people-model.ts`;
-the same three builders (`buildHead`, `buildBody`, `buildArmour`) emit both the
-standalone components and the combined model, so the four documents share one
-person-local coordinate frame:
+The `people/` fixtures are emitted by `tools/generate-people.ts`. Its pure builders
+live in `tools/people-model.ts`; the same three builders (`buildHead`, `buildBody`,
+`buildArmour`) emit both the standalone components and the combined model, so the
+four documents share one person-local coordinate frame:
 
 | File | Entity id | Content | Parts | Vertices | Triangles | Root |
 |---|---|---|---:|---:|---:|---|
@@ -334,6 +340,8 @@ person-local coordinate frame:
 | `people/scarlet-knight-body.json` | `people.scarlet-knight-body` | ivory blouse, skin hands, brown belt, navy pleated skirt, tights and dark boots | 44 | 2,440 | 2,640 | `controllable:false` |
 | `people/scarlet-knight-armour.json` | `people.scarlet-knight-armour` | steel cuirass/gorget, layered pauldrons, arm/leg plate, faulds, tassets and optional sword | 56 | 4,118 | 5,160 | `controllable:false` |
 | `people/scarlet-knight.json` | `people.scarlet-knight` | exact `[head, body, armour]` assembly | 129 | 9,415 | 11,856 | `controllable:true` |
+
+Paths in the table are relative to `crates/core/tests/fixtures/models/`.
 
 Assembly contract:
 
@@ -349,22 +357,24 @@ Assembly contract:
 - The three component roots are `controllable:false`, so they are selectable and
   viewable but `take_control` is rejected. This is intentional: separate model
   roots do not share possession/movement, so moving one component would tear the
-  character apart. Load the components only for inspection/overlay (they align
-  exactly), or load the combined `people.scarlet-knight` root for interaction.
-  The dashboard exposes the snapshot's `controllable` flag and disables its
-  `Take control` action for these three roots. Do not load all four as a single
-  actor; they are four coincident copies.
+  character apart. A host serving these fixtures can load the components only for
+  inspection/overlay (they align exactly), or load the combined
+  `people.scarlet-knight` root for interaction. Any such host exposes the snapshot's
+  `controllable` flag and disables its `Take control` action for these three roots.
+  The Rust tests never load all four as a single actor; they are four coincident
+  copies.
 - The armour builder accepts `includeSword`; the raw builder defaults to no
   weapon, while the checked-in files opt in because the reference silhouette has
   a downward-pointing longsword. The sword is a named `armour/sword` accessory
   group and is not a fourth component category.
 
-Regenerate / verify (from the package directory; never run automatically by build
-or test commands):
+Regenerate / verify (from the package directory; writes/checks
+`crates/core/tests/fixtures/models/people/`; never run automatically by build or test
+commands):
 
 ```sh
-yarn vite-node tools/generate-people.ts          # writes the four JSON files
-yarn vite-node tools/generate-people.ts --check  # fails if checked-in files drift
+yarn vite-node tools/generate-people.ts          # writes the four fixture JSON files
+yarn vite-node tools/generate-people.ts --check  # fails if checked-in fixtures drift
 ```
 
 ## Third-party generators

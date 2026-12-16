@@ -211,6 +211,10 @@ DEFAULT_CONFIG = {
     },
     "fauld_lames": 3,
     "pauldron_lames": 3,
+    # T44: "bands" (the T24/T26 default, preserved byte-for-byte for the published
+    # knight) or "shell" (overlapping dome plates read as a spaulder rather than a
+    # stack of hoops around a forward-resting arm).
+    "pauldron_style": "bands",
     "fit": {
         "clearance_scale": 1.0,
         "bust_amp": 1.0,
@@ -323,6 +327,8 @@ def _validate_config(cfg):
         _expect_bool(value, f"pieces.{key}")
     _expect_int(cfg["fauld_lames"], "fauld_lames", 2, 4)
     _expect_int(cfg["pauldron_lames"], "pauldron_lames", 2, 4)
+    if cfg.get("pauldron_style") not in ("bands", "shell"):
+        raise ValueError("[armour] pauldron_style must be 'bands' or 'shell'")
     _expect_number(cfg["fit"]["clearance_scale"], "fit.clearance_scale", 0.2, 2.5)
     _expect_number(cfg["fit"]["bust_amp"], "fit.bust_amp", 0.0, 2.0)
     _expect_number(cfg["fit"]["arm_wrap_deg"], "fit.arm_wrap_deg", 120.0, 360.0)
@@ -1852,6 +1858,7 @@ class _Builder:
             lowerarm = f"lowerarm_{'l' if side > 0 else 'r'}"
             if self.config["pieces"]["pauldrons"]:
                 lames = self.config["pauldron_lames"]
+                pauldron_style = self.config.get("pauldron_style", "bands")
                 # Rounded shoulder cop (a flattened spherical cap, so the top reads
                 # as a domed pauldron rather than a cut pipe), then overlapping
                 # lames down the upper arm. Each lower lame is slightly larger in
@@ -1877,10 +1884,43 @@ class _Builder:
                     rivets=True,
                     flatten=0.62,
                 )
+                arm_axis, _arm_length = self.fit.axis(upperarm, side)
+                arm_axis = arm_axis.normalized()
                 for index in range(lames):
                     start = 0.10 + index * 0.13
                     t_values = [start, start + 0.05, start + 0.10, start + 0.16]
                     wrap = 205.0 - index * 12.0
+                    if pauldron_style == "shell":
+                        # T44 "shell": a spaulder reads as overlapping curved plates
+                        # that cover the top/outside of the shoulder, not as bands
+                        # encircling the arm. Each lame is a dome plate whose centre
+                        # walks down the upper-arm axis, whose radius grows slightly,
+                        # and whose normal tilts progressively outboard. This is
+                        # opt-in per variant because the T26 knight's bytes are
+                        # published and must not change.
+                        centre = (
+                            shoulder
+                            + arm_axis * (0.022 + index * 0.042)
+                            + cap_normal * (0.012 + index * 0.006)
+                        )
+                        lame_normal = (
+                            cap_normal * (1.0 - index * 0.16)
+                            + Vector((1.0 * side, 0.0, 0.0)) * (0.22 + index * 0.14)
+                        ).normalized()
+                        self._dome_plate(
+                            f"Armour_Pauldron{tag}{index + 1}",
+                            centre,
+                            lame_normal,
+                            cap_radius * (0.96 + index * 0.10),
+                            58.0 + index * 6.0,
+                            upperarm,
+                            rings=4,
+                            segments=30,
+                            rim_bead=True,
+                            rivets=True,
+                            flatten=0.42,
+                        )
+                        continue
                     self._limb_band(
                         f"Armour_Pauldron{tag}{index + 1}",
                         upperarm,

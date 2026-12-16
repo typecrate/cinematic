@@ -17,7 +17,8 @@
         "Metal009 (2K JPG) is the one T25 addition: it supplies the knight plate baseColor/normal/roughness/metalness maps. ambientCG publishes no checksum for it, so the SHA-256 here is computed from the exact 16,660,145 B archive T22/T25 verified.",
         "Fabric019, skirts01 and the terrain materials remain deliberately absent: the recipe does not use them.",
         "Blender and MPFB are GPL tooling and are never redistributed; MakeHuman/ambientCG/Poly Haven assets are CC0.",
-        "T34 adds one artifact: the CC0 Universal Animation Library 1 Standard GLB (43 clips) used as the shared human animation source. It is fetched only from the approved raw.githubusercontent.com mirror of the official CC0 release; the official project page is recorded in provenance, and the exact mirror bytes are pinned by size and SHA-256."
+        "T34 adds one artifact: the CC0 Universal Animation Library 1 Standard GLB (43 clips) used as the shared human animation source. It is fetched only from the approved raw.githubusercontent.com mirror of the official CC0 release; the official project page is recorded in provenance, and the exact mirror bytes are pinned by size and SHA-256.",
+        "T54: the `metal009` entry was removed from `excluded`: Metal009 IS pinned (artifact `metal009-archive`) and used as the steel baseColor/normal/ORM source on every armoured variant, so the old \"Deferred to T25; T23 exports no armour\" reason was stale."
     ],
     "artifacts": [
         {
@@ -309,7 +310,7 @@
             "sha256": "69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997",
             "publishedMd5": null,
             "license": "CC0-1.0",
-            "provenance": "Universal Animation Library 1 Standard, CC0-1.0. Official source/project page: https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender (Universal Animation Library[Standard] / Unreal-Godot / UAL1_Standard.glb); the pinned mirror URL above serves those exact bytes. 43 hand-keyed (not mocap) clips, 65-joint UE-style skeleton, 30 fps, in-place. Verified: 7,618,436 B, SHA-256 69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997.",
+            "provenance": "Universal Animation Library 1 Standard by Quaternius, CC0-1.0. Official licence/citation page (the authority): https://quaternius.com/packs/universalanimationlibrary.html . The lock's URL is a byte-pinned community mirror of the UAL1_Standard.glb export (Unreal-Godot build) because the official pack is a zip download without a stable per-file URL; the mirror serves those exact bytes. 43 hand-keyed (not mocap) clips, 65-joint UE-style skeleton, 30 fps, in-place. Verified: 7,618,436 B, SHA-256 69591853d817488edaa8fd9bf8fc1d821eaeaf789f8627b3cd23b41c4ed67997.",
             "seeds": [
                 "Temp/t34/seeds/UAL1_Standard.glb"
             ]
@@ -323,10 +324,6 @@
         {
             "id": "skirts01",
             "reason": "No stock CC0 skirt matched the required knee-length knife-pleat silhouette; the skirt is generated."
-        },
-        {
-            "id": "metal009",
-            "reason": "Deferred to T25 armour integration; T23 exports no armour."
         },
         {
             "id": "terrain-materials",

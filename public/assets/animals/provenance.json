@@ -1,0 +1,1310 @@
+{
+  "schema": "typecrate.cinematic.animals.provenance/v1",
+  "roster": "T37",
+  "note": "Machine provenance for the bundled animal GLBs. No wall-clock fields: the document is a pure function of the recipe, lock, final GLBs and archived evidence.",
+  "routing": {
+    "package": "packages/typecrate/cinematic",
+    "hiddenAssets": "assets/library/assets",
+    "hiddenAssemblies": "assets/library/assemblies",
+    "assemblies": "assets/assemblies",
+    "glbs": "public/assets/animals",
+    "catalog": "unchanged; component definitions never enter assets/catalog"
+  },
+  "attribution": "public/assets/animals/ATTRIBUTION.md",
+  "recipe": {
+    "path": "packages/typecrate/cinematic/tools/animal-authoring/recipe/animals.recipe.json",
+    "bytes": 10894,
+    "sha256": "da0d4d7618cfd900224bd2b9d710d72d76f8c21ece8a62e98d430b2be35001df"
+  },
+  "lock": {
+    "path": "packages/typecrate/cinematic/tools/animal-authoring/recipe/animals.lock.json",
+    "bytes": 13782,
+    "sha256": "f0f7722fb512e24dc791af28734725b529bc75a8d7a1a86c6ffb6aed8674a6b6"
+  },
+  "toolchain": {
+    "pipeline": "packages/typecrate/cinematic/tools/animal-authoring/build.ts",
+    "blender": {
+      "version": "4.5.9",
+      "url": "https://download.blender.org/release/Blender4.5/blender-4.5.9-linux-x64.tar.xz",
+      "sha256": "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d",
+      "redistributed": false
+    },
+    "bundleCommand": "yarn vite-node packages/typecrate/cinematic/tools/animal-authoring/build.ts --bundle --workspace Temp/t61"
+  },
+  "licences": {
+    "CC BY 4.0": {
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "url": "https://creativecommons.org/licenses/by/4.0/",
+      "requirement": "Credit vinish.dev with the model title and state modifications; no share-alike.",
+      "shareAlike": false
+    },
+    "CC0 1.0": {
+      "appliesTo": [
+        "elk"
+      ],
+      "url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "requirement": "No attribution required; “Old Deer Male” by CDmir is credited voluntarily.",
+      "shareAlike": false
+    },
+    "CC BY-SA 3.0 (0 A.D. walk, NOT used)": {
+      "appliesTo": [],
+      "url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "requirement": "Archived as a rejected option; no derived clip shipped, so no share-alike obligation attaches.",
+      "shareAlike": false
+    }
+  },
+  "sources": [
+    {
+      "species": "grizzly-bear",
+      "url": "https://vinish-models.pages.dev/bears/grizzly-bear.glb",
+      "pageUrl": null,
+      "bytes": 2622632,
+      "sha256": "8dd80eabb177228760d63f8abf0f2b71064d0fa252e980f3dbeb37f339663538",
+      "author": "vinish.dev",
+      "authorUrl": "https://vinish.dev/free-3d-models/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Grizzly Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
+      "species": "bay-horse",
+      "url": "https://vinish-models.pages.dev/horses/bay-horse.glb",
+      "pageUrl": null,
+      "bytes": 4588476,
+      "sha256": "85615b21bd84c26502be1f3350a0e5026d114851a7b16065bb37be489651b54f",
+      "author": "vinish.dev",
+      "authorUrl": "https://vinish.dev/free-3d-models/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Bay Horse\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
+      "species": "donkey",
+      "url": "https://vinish-models.pages.dev/farm-animals/donkey.glb",
+      "pageUrl": null,
+      "bytes": 3346264,
+      "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35",
+      "author": "vinish.dev",
+      "authorUrl": "https://vinish.dev/free-3d-models/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Donkey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
+      "species": "herring-gull",
+      "url": "https://vinish-models.pages.dev/birds/herring-gull.glb",
+      "pageUrl": null,
+      "bytes": 2307976,
+      "sha256": "50fea90d19b8827f9c19b04b10c58805327aee7de324a5ca37a290464e275294",
+      "author": "vinish.dev",
+      "authorUrl": "https://vinish.dev/free-3d-models/",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "\"Herring Gull\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
+      "species": "elk",
+      "url": "https://opengameart.org/sites/default/files/deer1.blend",
+      "pageUrl": "https://opengameart.org/content/old-deer-male",
+      "bytes": 7710492,
+      "sha256": "729f47b10f29e13d128aa2e0a2a5ba47be40cb6593e1e86ac31e236e93bef003",
+      "author": "CDmir",
+      "authorUrl": "https://opengameart.org/content/old-deer-male",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "attribution": "Old Deer Male by CDmir (OpenGameArt), CC0 1.0"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "vinish-license-excerpt",
+      "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+      "label": "vinish.dev licence/credit excerpt extracted from the archived model-library page",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 3358,
+      "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+    },
+    {
+      "id": "vinish-license-page",
+      "path": "Temp/t37/provenance/vinish-root.html",
+      "label": "vinish.dev model library page incl. CC BY 4.0 licence text and credit format",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 567927,
+      "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+    },
+    {
+      "id": "cc-by-4.0",
+      "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+      "label": "Creative Commons Attribution 4.0 legal code",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    {
+      "id": "oga-old-deer-male",
+      "path": "Temp/t37/provenance/oga-old-deer-male.html",
+      "label": "OpenGameArt Old Deer Male page: author CDmir, CC0, file deer1.blend",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 43514,
+      "sha256": "2d000d211986287200d325087161a1d638060f8ac7d2459d7dbaae4da21fe95e"
+    },
+    {
+      "id": "oga-old-deer-male-excerpt",
+      "path": "Temp/t37/provenance/oga-old-deer-male-license-excerpt.txt",
+      "label": "Old Deer Male author/licence/file excerpt from the archived OGA page",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 463,
+      "sha256": "0c21bcfd6269bb9accdc264509909bab28b33db41022394254ecdbb3cb4c94a3"
+    },
+    {
+      "id": "cc0-1.0",
+      "path": "Temp/t37/provenance/cc0-1.0-legalcode.txt",
+      "label": "Creative Commons CC0 1.0 legal code",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "id": "cc-by-sa-3.0",
+      "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+      "label": "CC BY-SA 3.0 legal code (0 A.D. option, archived; not used)",
+      "appliesTo": [],
+      "bytes": 22240,
+      "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+    }
+  ],
+  "outputs": {
+    "grizzly-bear": {
+      "species": "grizzly-bear",
+      "label": "Grizzly Bear",
+      "assetId": "cinematic.animal.grizzly-bear",
+      "assemblyId": "cinematic.animal.grizzly-bear.rig",
+      "path": "public/assets/animals/grizzly-bear.glb",
+      "uri": "assets/animals/grizzly-bear.glb",
+      "bytes": 2142960,
+      "sha256": "83be732e638834df96d5674b1642b69bc40f1c84e4494a6ccad831d3049c8392",
+      "geometry": {
+        "triangles": 25997,
+        "vertices": 20984,
+        "joints": 29,
+        "textures": 5,
+        "maxTextureEdge": 512,
+        "vramBytesUncompressed": 3844779
+      },
+      "bounds": {
+        "bind": {
+          "min": [
+            -0.3471062892570362,
+            2.7256305727848335e-8,
+            -0.9623755514619117
+          ],
+          "max": [
+            0.3417257521327896,
+            1.2073068346420321,
+            1.2466049547911324
+          ]
+        },
+        "animation": {
+          "min": [
+            -0.3482,
+            -0.0008,
+            -1.1581
+          ],
+          "max": [
+            0.3434,
+            1.2935,
+            1.2544
+          ]
+        }
+      },
+      "clips": [
+        {
+          "name": "Idle",
+          "index": 0,
+          "durationS": 3,
+          "loop": true,
+          "group": "idle",
+          "default": true
+        },
+        {
+          "name": "Roar",
+          "index": 1,
+          "durationS": 1.5,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Run",
+          "index": 2,
+          "durationS": 0.55,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Sit",
+          "index": 3,
+          "durationS": 3,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.8,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.3,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        }
+      ],
+      "defaultClip": {
+        "name": "Idle",
+        "index": 0
+      },
+      "source": {
+        "url": "https://vinish-models.pages.dev/bears/grizzly-bear.glb",
+        "pageUrl": null,
+        "bytes": 2622632,
+        "sha256": "8dd80eabb177228760d63f8abf0f2b71064d0fa252e980f3dbeb37f339663538",
+        "author": "vinish.dev",
+        "authorUrl": "https://vinish.dev/free-3d-models/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "\"Grizzly Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+      },
+      "modifications": [
+        "Decimated skinned meshes toward ~26,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ],
+      "licenceEvidence": [
+        {
+          "id": "vinish-license-excerpt",
+          "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+          "bytes": 3358,
+          "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+        },
+        {
+          "id": "vinish-license-page",
+          "path": "Temp/t37/provenance/vinish-root.html",
+          "bytes": 567927,
+          "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+        },
+        {
+          "id": "cc-by-4.0",
+          "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+        },
+        {
+          "id": "cc-by-sa-3.0",
+          "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+          "bytes": 22240,
+          "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+        }
+      ],
+      "inspectionEvidence": {
+        "path": "Temp/t37/reports/grizzly-bear.inspect.json",
+        "bytes": 17683,
+        "sha256": "f35000cb31d50f21f683074c649fe564aa643eca2a3b43a39d765e29bebe0592"
+      },
+      "clipChecks": [
+        {
+          "name": "Idle",
+          "index": 0,
+          "durationS": 3,
+          "loopSeamDeg": 0.039238,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Roar",
+          "index": 1,
+          "durationS": 1.5,
+          "loopSeamDeg": 0.193827,
+          "loopSeamTranslationM": 0.000369,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0.017644,
+          "rootWorldNetDriftM": 0.000288
+        },
+        {
+          "name": "Run",
+          "index": 2,
+          "durationS": 0.55,
+          "loopSeamDeg": 0.03793,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000788,
+          "groundMaxFrameMinY": 0.051961,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Sit",
+          "index": 3,
+          "durationS": 3,
+          "loopSeamDeg": 0.04438,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.8,
+          "loopSeamDeg": 0.050369,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000225,
+          "groundMaxFrameMinY": 0.000881,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.3,
+          "loopSeamDeg": 0.046199,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000407,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        }
+      ]
+    },
+    "bay-horse": {
+      "species": "bay-horse",
+      "label": "Bay Horse",
+      "assetId": "cinematic.animal.bay-horse",
+      "assemblyId": "cinematic.animal.bay-horse.rig",
+      "path": "public/assets/animals/bay-horse.glb",
+      "uri": "assets/animals/bay-horse.glb",
+      "bytes": 2864912,
+      "sha256": "109700dc5b3b536768a58d714fff769ee482c493c265f158adbca0d82b69b718",
+      "geometry": {
+        "triangles": 27997,
+        "vertices": 28508,
+        "joints": 32,
+        "textures": 9,
+        "maxTextureEdge": 512,
+        "vramBytesUncompressed": 7340032
+      },
+      "bounds": {
+        "bind": {
+          "min": [
+            -0.35804298913743826,
+            -5.4326880399244356e-8,
+            -1.2082736519556931
+          ],
+          "max": [
+            0.3576612081648178,
+            2.2980183566229346,
+            1.5912830117400694
+          ]
+        },
+        "animation": {
+          "min": [
+            -0.3625,
+            0,
+            -2.3465
+          ],
+          "max": [
+            0.3618,
+            3.558,
+            1.7709
+          ]
+        }
+      },
+      "clips": [
+        {
+          "name": "Gallop",
+          "index": 0,
+          "durationS": 0.5,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Graze",
+          "index": 1,
+          "durationS": 4,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Idle",
+          "index": 2,
+          "durationS": 4,
+          "loop": true,
+          "group": "idle",
+          "default": true
+        },
+        {
+          "name": "Rear",
+          "index": 3,
+          "durationS": 2.6,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.72,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.1,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        }
+      ],
+      "defaultClip": {
+        "name": "Idle",
+        "index": 2
+      },
+      "source": {
+        "url": "https://vinish-models.pages.dev/horses/bay-horse.glb",
+        "pageUrl": null,
+        "bytes": 4588476,
+        "sha256": "85615b21bd84c26502be1f3350a0e5026d114851a7b16065bb37be489651b54f",
+        "author": "vinish.dev",
+        "authorUrl": "https://vinish.dev/free-3d-models/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "\"Bay Horse\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+      },
+      "modifications": [
+        "Decimated skinned meshes toward ~28,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ],
+      "licenceEvidence": [
+        {
+          "id": "vinish-license-excerpt",
+          "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+          "bytes": 3358,
+          "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+        },
+        {
+          "id": "vinish-license-page",
+          "path": "Temp/t37/provenance/vinish-root.html",
+          "bytes": 567927,
+          "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+        },
+        {
+          "id": "cc-by-4.0",
+          "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+        },
+        {
+          "id": "cc-by-sa-3.0",
+          "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+          "bytes": 22240,
+          "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+        }
+      ],
+      "inspectionEvidence": {
+        "path": "Temp/t37/reports/bay-horse.inspect.json",
+        "bytes": 20819,
+        "sha256": "25bc9a22f24a463ec219730cec6f512c0c25cf3bade7895d3d9d3c36c14b0f1d"
+      },
+      "clipChecks": [
+        {
+          "name": "Gallop",
+          "index": 0,
+          "durationS": 0.5,
+          "loopSeamDeg": 0.05227,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0.017485,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Graze",
+          "index": 1,
+          "durationS": 4,
+          "loopSeamDeg": 0.034911,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Idle",
+          "index": 2,
+          "durationS": 4,
+          "loopSeamDeg": 0.043846,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Rear",
+          "index": 3,
+          "durationS": 2.6,
+          "loopSeamDeg": 0.028395,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000042,
+          "groundMaxFrameMinY": 0.000076,
+          "rootWorldDriftM": 0.10606,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.72,
+          "loopSeamDeg": 0.042295,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000452,
+          "groundMaxFrameMinY": 0.011106,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.1,
+          "loopSeamDeg": 0.058235,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000032,
+          "groundMaxFrameMinY": 0.000644,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        }
+      ]
+    },
+    "donkey": {
+      "species": "donkey",
+      "label": "Donkey",
+      "assetId": "cinematic.animal.donkey",
+      "assemblyId": "cinematic.animal.donkey.rig",
+      "path": "public/assets/animals/donkey.glb",
+      "uri": "assets/animals/donkey.glb",
+      "bytes": 2424012,
+      "sha256": "b3015ac8cde67e2b4a3c4d3e0d29bb7f45effe05ce4611c8e3522a9ad09a339c",
+      "geometry": {
+        "triangles": 25998,
+        "vertices": 23179,
+        "joints": 32,
+        "textures": 9,
+        "maxTextureEdge": 512,
+        "vramBytesUncompressed": 7340032
+      },
+      "bounds": {
+        "bind": {
+          "min": [
+            -0.24420905734540985,
+            -3.106269732141793e-8,
+            -0.74289495340206
+          ],
+          "max": [
+            0.24405694130589772,
+            1.5512902303875644,
+            1.0527704804422604
+          ]
+        },
+        "animation": {
+          "min": [
+            -0.2474,
+            -0.001,
+            -1.109
+          ],
+          "max": [
+            0.2482,
+            2.1632,
+            1.1434
+          ]
+        }
+      },
+      "clips": [
+        {
+          "name": "Gallop",
+          "index": 0,
+          "durationS": 0.5,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Graze",
+          "index": 1,
+          "durationS": 4,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Idle",
+          "index": 2,
+          "durationS": 4,
+          "loop": true,
+          "group": "idle",
+          "default": true
+        },
+        {
+          "name": "Rear",
+          "index": 3,
+          "durationS": 2.6,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.72,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.1,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        }
+      ],
+      "defaultClip": {
+        "name": "Idle",
+        "index": 2
+      },
+      "source": {
+        "url": "https://vinish-models.pages.dev/farm-animals/donkey.glb",
+        "pageUrl": null,
+        "bytes": 3346264,
+        "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35",
+        "author": "vinish.dev",
+        "authorUrl": "https://vinish.dev/free-3d-models/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "\"Donkey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+      },
+      "modifications": [
+        "Decimated skinned meshes toward ~26,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ],
+      "licenceEvidence": [
+        {
+          "id": "vinish-license-excerpt",
+          "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+          "bytes": 3358,
+          "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+        },
+        {
+          "id": "vinish-license-page",
+          "path": "Temp/t37/provenance/vinish-root.html",
+          "bytes": 567927,
+          "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+        },
+        {
+          "id": "cc-by-4.0",
+          "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+        },
+        {
+          "id": "cc-by-sa-3.0",
+          "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+          "bytes": 22240,
+          "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+        }
+      ],
+      "inspectionEvidence": {
+        "path": "Temp/t37/reports/donkey.inspect.json",
+        "bytes": 18898,
+        "sha256": "57bdf53c89a7b39dc3d91b5d6be2aa96fe47297f53524349b269993d04b49ba7"
+      },
+      "clipChecks": [
+        {
+          "name": "Gallop",
+          "index": 0,
+          "durationS": 0.5,
+          "loopSeamDeg": 0.054889,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0.013887,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Graze",
+          "index": 1,
+          "durationS": 4,
+          "loopSeamDeg": 0.03782,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Idle",
+          "index": 2,
+          "durationS": 4,
+          "loopSeamDeg": 0.038311,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Rear",
+          "index": 3,
+          "durationS": 2.6,
+          "loopSeamDeg": 0.027123,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000151,
+          "groundMaxFrameMinY": 0.00019,
+          "rootWorldDriftM": 0.071982,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Trot",
+          "index": 4,
+          "durationS": 0.72,
+          "loopSeamDeg": 0.042295,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000934,
+          "groundMaxFrameMinY": 0.011276,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 1.1,
+          "loopSeamDeg": 0.035953,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000342,
+          "groundMaxFrameMinY": 0.000518,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        }
+      ]
+    },
+    "herring-gull": {
+      "species": "herring-gull",
+      "label": "Herring Gull",
+      "assetId": "cinematic.animal.herring-gull",
+      "assemblyId": "cinematic.animal.herring-gull.rig",
+      "path": "public/assets/animals/herring-gull.glb",
+      "uri": "assets/animals/herring-gull.glb",
+      "bytes": 2006100,
+      "sha256": "6a8caed1ae8ea1d0ec1e890ec0e32bc27a990fd35a0d7b44dc98d4550c0c5577",
+      "geometry": {
+        "triangles": 21997,
+        "vertices": 17315,
+        "joints": 52,
+        "textures": 7,
+        "maxTextureEdge": 512,
+        "vramBytesUncompressed": 4543829
+      },
+      "bounds": {
+        "bind": {
+          "min": [
+            -0.6924028938667568,
+            7.087388769101928e-9,
+            -0.2715766105686256
+          ],
+          "max": [
+            0.6923804262621616,
+            0.35181885313399314,
+            0.2681786352068226
+          ]
+        },
+        "animation": {
+          "min": [
+            -0.6839,
+            -0.0206,
+            -0.2882
+          ],
+          "max": [
+            0.6839,
+            0.7878,
+            0.2842
+          ]
+        }
+      },
+      "clips": [
+        {
+          "name": "Call",
+          "index": 0,
+          "durationS": 1.6,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Fly",
+          "index": 1,
+          "durationS": 0.72,
+          "loop": true,
+          "group": "flight",
+          "default": false
+        },
+        {
+          "name": "Glide",
+          "index": 2,
+          "durationS": 3,
+          "loop": true,
+          "group": "flight",
+          "default": false
+        },
+        {
+          "name": "Idle",
+          "index": 3,
+          "durationS": 3.2,
+          "loop": true,
+          "group": "idle",
+          "default": true
+        },
+        {
+          "name": "Peck",
+          "index": 4,
+          "durationS": 1.8,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 0.8,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        }
+      ],
+      "defaultClip": {
+        "name": "Idle",
+        "index": 3
+      },
+      "source": {
+        "url": "https://vinish-models.pages.dev/birds/herring-gull.glb",
+        "pageUrl": null,
+        "bytes": 2307976,
+        "sha256": "50fea90d19b8827f9c19b04b10c58805327aee7de324a5ca37a290464e275294",
+        "author": "vinish.dev",
+        "authorUrl": "https://vinish.dev/free-3d-models/",
+        "license": "CC BY 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+        "attribution": "\"Herring Gull\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+      },
+      "modifications": [
+        "Decimated skinned meshes toward ~22,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ],
+      "licenceEvidence": [
+        {
+          "id": "vinish-license-excerpt",
+          "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+          "bytes": 3358,
+          "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+        },
+        {
+          "id": "vinish-license-page",
+          "path": "Temp/t37/provenance/vinish-root.html",
+          "bytes": 567927,
+          "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+        },
+        {
+          "id": "cc-by-4.0",
+          "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+          "bytes": 18657,
+          "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+        },
+        {
+          "id": "cc-by-sa-3.0",
+          "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+          "bytes": 22240,
+          "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+        }
+      ],
+      "inspectionEvidence": {
+        "path": "Temp/t37/reports/herring-gull.inspect.json",
+        "bytes": 19852,
+        "sha256": "829465e3e2579dc8321d2aa1cc4530cf1099fc002807db3f7b8dd5d9d34bbb52"
+      },
+      "clipChecks": [
+        {
+          "name": "Call",
+          "index": 0,
+          "durationS": 1.6,
+          "loopSeamDeg": 0.047276,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Fly",
+          "index": 1,
+          "durationS": 0.72,
+          "loopSeamDeg": 0.048449,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.020584,
+          "groundMaxFrameMinY": 0.223552,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Glide",
+          "index": 2,
+          "durationS": 3,
+          "loopSeamDeg": 0.048449,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0.195662,
+          "groundMaxFrameMinY": 0.217262,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Idle",
+          "index": 3,
+          "durationS": 3.2,
+          "loopSeamDeg": 0.047276,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Peck",
+          "index": 4,
+          "durationS": 1.8,
+          "loopSeamDeg": 0.047276,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000005,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Walk",
+          "index": 5,
+          "durationS": 0.8,
+          "loopSeamDeg": 0.047276,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.00011,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0.003175,
+          "rootWorldNetDriftM": 0
+        }
+      ]
+    },
+    "elk": {
+      "species": "elk",
+      "label": "Elk (Old Deer Male)",
+      "assetId": "cinematic.animal.elk",
+      "assemblyId": "cinematic.animal.elk.rig",
+      "path": "public/assets/animals/elk.glb",
+      "uri": "assets/animals/elk.glb",
+      "bytes": 2292228,
+      "sha256": "32af8f28121f27834c6774c4fe7316740bafa91944c9862b14403c8dc40d0d1a",
+      "geometry": {
+        "triangles": 4924,
+        "vertices": 3207,
+        "joints": 31,
+        "textures": 6,
+        "maxTextureEdge": 512,
+        "vramBytesUncompressed": 8388608
+      },
+      "bounds": {
+        "bind": {
+          "min": [
+            -0.5359221928734113,
+            -0.00042293751932973034,
+            -0.8086720192988862
+          ],
+          "max": [
+            0.5359218948504844,
+            2.259834765428087,
+            1.1697842395933054
+          ]
+        },
+        "animation": {
+          "min": [
+            -0.7842,
+            -0.0011,
+            -1.2071
+          ],
+          "max": [
+            0.5826,
+            2.3549,
+            1.6244
+          ]
+        }
+      },
+      "clips": [
+        {
+          "name": "Eat",
+          "index": 0,
+          "durationS": 4.916667,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Idle",
+          "index": 1,
+          "durationS": 6.666667,
+          "loop": true,
+          "group": "idle",
+          "default": true
+        },
+        {
+          "name": "LookAround",
+          "index": 2,
+          "durationS": 5.833333,
+          "loop": false,
+          "group": "action",
+          "default": false
+        },
+        {
+          "name": "Run",
+          "index": 3,
+          "durationS": 0.583333,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        },
+        {
+          "name": "Walk",
+          "index": 4,
+          "durationS": 1.333333,
+          "loop": true,
+          "group": "locomotion",
+          "default": false
+        }
+      ],
+      "defaultClip": {
+        "name": "Idle",
+        "index": 1
+      },
+      "source": {
+        "url": "https://opengameart.org/sites/default/files/deer1.blend",
+        "pageUrl": "https://opengameart.org/content/old-deer-male",
+        "bytes": 7710492,
+        "sha256": "729f47b10f29e13d128aa2e0a2a5ba47be40cb6593e1e86ac31e236e93bef003",
+        "author": "CDmir",
+        "authorUrl": "https://opengameart.org/content/old-deer-male",
+        "license": "CC0 1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attribution": "Old Deer Male by CDmir (OpenGameArt), CC0 1.0"
+      },
+      "modifications": [
+        "Loaded CC0 Blender 2.76 source in Blender 4.5.9 and rebuilt legacy materials as glTF PBR (baseColor + normal maps).",
+        "Baked IK-constrained actions to FK bone animation and removed IK constraints for clean glTF export.",
+        "Authored an original in-place Walk clip (procedural FK gait, 32 frames @ 24 fps); no 0 A.D. CC BY-SA clip was used.",
+        "Normalised scale to metres, grounded feet at Y=0 and oriented the model to +Z forward.",
+        "Clamped every clip to the ground per frame and closed loop seams on the exported curves.",
+        "Downscaled the 1024 source maps to 512 for the 4.9k-tri asset and excluded the authoring camera, lights and ground plane."
+      ],
+      "licenceEvidence": [
+        {
+          "id": "oga-old-deer-male",
+          "path": "Temp/t37/provenance/oga-old-deer-male.html",
+          "bytes": 43514,
+          "sha256": "2d000d211986287200d325087161a1d638060f8ac7d2459d7dbaae4da21fe95e"
+        },
+        {
+          "id": "oga-old-deer-male-excerpt",
+          "path": "Temp/t37/provenance/oga-old-deer-male-license-excerpt.txt",
+          "bytes": 463,
+          "sha256": "0c21bcfd6269bb9accdc264509909bab28b33db41022394254ecdbb3cb4c94a3"
+        },
+        {
+          "id": "cc0-1.0",
+          "path": "Temp/t37/provenance/cc0-1.0-legalcode.txt",
+          "bytes": 7048,
+          "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+        },
+        {
+          "id": "cc-by-sa-3.0",
+          "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+          "bytes": 22240,
+          "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+        }
+      ],
+      "inspectionEvidence": {
+        "path": "Temp/t37/reports/elk.inspect.json",
+        "bytes": 15039,
+        "sha256": "9a011218687a8e4ec2cf8d951cc9a54959fecb543aba8bd0264fe488ebfd9347"
+      },
+      "clipChecks": [
+        {
+          "name": "Eat",
+          "index": 0,
+          "durationS": 4.916667,
+          "loopSeamDeg": 0.038129,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Idle",
+          "index": 1,
+          "durationS": 6.666667,
+          "loopSeamDeg": 0.038129,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "LookAround",
+          "index": 2,
+          "durationS": 5.833333,
+          "loopSeamDeg": 0.038129,
+          "loopSeamTranslationM": 0,
+          "groundMinY": 0,
+          "groundMaxFrameMinY": 0,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Run",
+          "index": 3,
+          "durationS": 0.583333,
+          "loopSeamDeg": 0.042489,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.001003,
+          "groundMaxFrameMinY": 0.421412,
+          "rootWorldDriftM": 0.282146,
+          "rootWorldNetDriftM": 0
+        },
+        {
+          "name": "Walk",
+          "index": 4,
+          "durationS": 1.333333,
+          "loopSeamDeg": 0.044649,
+          "loopSeamTranslationM": 0,
+          "groundMinY": -0.000021,
+          "groundMaxFrameMinY": 0.000175,
+          "rootWorldDriftM": 0,
+          "rootWorldNetDriftM": 0
+        }
+      ]
+    }
+  },
+  "checks": {
+    "bundleUris": [
+      {
+        "manifest": "Temp/t61/bundle/assets/library/assets/grizzly-bear.json",
+        "uri": "assets/animals/grizzly-bear.glb",
+        "exists": true,
+        "bytes": 2142960,
+        "sha256": "83be732e638834df96d5674b1642b69bc40f1c84e4494a6ccad831d3049c8392"
+      },
+      {
+        "manifest": "Temp/t61/bundle/assets/library/assets/bay-horse.json",
+        "uri": "assets/animals/bay-horse.glb",
+        "exists": true,
+        "bytes": 2864912,
+        "sha256": "109700dc5b3b536768a58d714fff769ee482c493c265f158adbca0d82b69b718"
+      },
+      {
+        "manifest": "Temp/t61/bundle/assets/library/assets/donkey.json",
+        "uri": "assets/animals/donkey.glb",
+        "exists": true,
+        "bytes": 2424012,
+        "sha256": "b3015ac8cde67e2b4a3c4d3e0d29bb7f45effe05ce4611c8e3522a9ad09a339c"
+      },
+      {
+        "manifest": "Temp/t61/bundle/assets/library/assets/herring-gull.json",
+        "uri": "assets/animals/herring-gull.glb",
+        "exists": true,
+        "bytes": 2006100,
+        "sha256": "6a8caed1ae8ea1d0ec1e890ec0e32bc27a990fd35a0d7b44dc98d4550c0c5577"
+      },
+      {
+        "manifest": "Temp/t61/bundle/assets/library/assets/elk.json",
+        "uri": "assets/animals/elk.glb",
+        "exists": true,
+        "bytes": 2292228,
+        "sha256": "32af8f28121f27834c6774c4fe7316740bafa91944c9862b14403c8dc40d0d1a"
+      }
+    ],
+    "hashes": "Every plan row and output record carries the bundled sha256/bytes; the bundle is re-walked and every file except promotion-plan.json must match exactly one entry.",
+    "coreValidator": "yarn vite-node packages/typecrate/cinematic/tools/animal-authoring/build.ts --bundle validates the TS schema mirror; run the cinematic-core schema-check crate (see promotion-plan.json verification.coreValidator) for the authoritative parse/resolve pass."
+  },
+  "limitations": [
+    "Game-grade semi-realistic source assets; this roster does not claim scan/photoreal quality.",
+    "Decimation and per-frame ground clamping alter the source animation curves; the exported clips are the authored T37 result, not byte-identical source motion.",
+    "The elk keeps its original low-poly density (4,924 tris) and 512 px maps; its Walk is an original procedural FK gait, not motion capture.",
+    "Herring-gull Fly/Glide are airborne clips: Glide legitimately never touches the ground, and Fly dips ~2 cm below the plane at one frame (source motion, preserved).",
+    "No production-wasm loader playback was exercised in T61; the manifests validate/resolve through cinematic-core, but the dashboard registration is owned by the runtime/catalog track."
+  ],
+  "promotion": {
+    "performed": false,
+    "plan": "promotion-plan.json",
+    "note": "T61 stops before copying any file into packages/typecrate/cinematic; promotion is an explicit separate step driven by the plan."
+  }
+}

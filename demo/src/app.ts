@@ -25,6 +25,13 @@
  * zero total is never rendered as an empty scene; failed rows expose the adapter
  * error and a Retry action that performs the documented unload + reload.
  *
+ * Hidden library channel (`assets/library/**`): raw `cinematic.asset/v1` and
+ * `cinematic.assembly/v1` definitions supplied as `libraryAssetSources` /
+ * `libraryAssemblySources`. They are registered into the core library registry
+ * before the first assembly load (after visible catalog rows) but never enter the
+ * catalog, model states, counts, search or rendering, so reusable component
+ * manifests cannot flood the sidebar.
+ *
  * All listeners are bound through one AbortController and all timers are tracked,
  * so `dispose()` is deterministic for SPA/HMR/tests. The DOM is built with
  * textContent/attributes only (no innerHTML), keeping raw JSON safe to display.
@@ -51,8 +58,10 @@ import {
 } from '../../src/tools/controls';
 import type { CinematicEngineApi, EngineMetadata, LoadedEngine } from '../../src/tools/engine';
 import {
+    ASSEMBLY_LOADER_REBUILD_MESSAGE,
     ASSET_LOADER_REBUILD_MESSAGE,
     CUTSCENE_REBUILD_MESSAGE,
+    hasAssemblyLoader,
     hasAssetLoader,
     hasCutsceneTransport
 } from '../../src/tools/engine';
@@ -66,6 +75,9 @@ import {
     type AssetStatus,
     type CameraView,
     type CutsceneStatus,
+    type EngineAssembly,
+    type EngineAssemblyAnimation,
+    type EngineAssemblyComponent,
     type EngineAsset,
     type EngineEntity,
     type EngineModelMetrics,
@@ -99,10 +111,32 @@ interface ModelRuntimeState {
 export const DEFAULT_INITIAL_MODEL_COUNT = 1;
 
 /**
- * Deterministic startup selection: the first N parseable entries of the already
- * sorted catalog (catalog.ts sorts by groupLabel, title, id). Malformed sources
- * remain visible in the sidebar but are never auto-fed to Rust. No catalog or no
- * parseable source returns an empty list — an empty scene is valid, not fatal.
+ * Preferred startup source: the Scarlet Knight modular person assembly.
+ *
+ * The catalog sorts by group label first, so once the shipped library contains
+ * CINEMATIC ANIMALS the alphabetical first row is an animal — a valid but
+ * unintentional startup scene. This authored id (the assembly manifest's
+ * `id`, not the catalog handle `assemblies/scarlet-knight`) makes the startup
+ * actor explicit and reviewable. Keep it a named constant so tests pin the
+ * policy instead of the current sort order.
+ */
+export const PREFERRED_INITIAL_MODEL_ID = 'cinematic.person.scarlet-knight';
+
+// Identity match for the preferred startup row. Deliberately exact (catalog id
+// or authored source id): the basename fallback used by `findCatalogModel` could
+// pick an unrelated `scarlet-knight` fixture if the catalog ever contains one,
+// which would silently load the wrong source.
+function isPreferredInitialModel(model: CatalogModel): boolean {
+    return model.id === PREFERRED_INITIAL_MODEL_ID || model.sourceId === PREFERRED_INITIAL_MODEL_ID;
+}
+
+/**
+ * Deterministic startup selection: at most N parseable entries. The preferred id
+ * (`PREFERRED_INITIAL_MODEL_ID`) takes the first slot when it is present and
+ * parseable; the remaining slots fall back to the already sorted catalog
+ * (catalog.ts sorts by groupLabel, title, id). Malformed sources remain visible
+ * in the sidebar but are never auto-fed to Rust. No catalog or no parseable
+ * source returns an empty list — an empty scene is valid, not fatal.
  */
 export function selectInitialModels(
     catalog: readonly CatalogModel[],
@@ -110,10 +144,12 @@ export function selectInitialModels(
 ): CatalogModel[] {
     if (count <= 0) return [];
     const selected: CatalogModel[] = [];
+    const preferred = catalog.find((model) => !model.parseError && isPreferredInitialModel(model));
+    if (preferred) selected.push(preferred);
     for (const model of catalog) {
-        if (model.parseError) continue;
-        selected.push(model);
         if (selected.length >= count) break;
+        if (model.parseError || model === preferred) continue;
+        selected.push(model);
     }
     return selected;
 }
@@ -127,6 +163,28 @@ export interface DashboardOptions {
      * glob load through `load_asset_json` instead of `load_model_json`.
      */
     assetSources?: Record<string, string>;
+    /**
+     * Raw assembly-manifest glob (`assets/assemblies/**`). Optional; the shipped
+     * dashboard supplies the 13 promoted `cinematic.assembly/v1` roots. Rows are
+     * registration-only library sources; loading one registers the catalog's
+     * libraries and calls `load_assembly_json`.
+     */
+    assemblySources?: Record<string, string>;
+    /**
+     * Raw hidden library-asset glob (`assets/library/assets/**`,
+     * `cinematic.asset/v1`). Optional. These documents feed only the core library
+     * registry (see `registerCatalogLibraries`): they never enter `catalog`,
+     * `modelStates`, counts, search or rendering, so component manifests cannot
+     * flood the sidebar. A missing directory behaves like the empty assembly glob.
+     */
+    libraryAssetSources?: Record<string, string>;
+    /**
+     * Raw hidden library-assembly glob (`assets/library/assemblies/**`,
+     * `cinematic.assembly/v1`). Optional. Registered exactly like
+     * `libraryAssetSources`; nested definitions are resolvable by a user-facing
+     * assembly without becoming catalog rows themselves.
+     */
+    libraryAssemblySources?: Record<string, string>;
     /** Optional `models/schema.json` raw source, shown as documentation only. */
     schemaSource?: string | null;
     /** Path label for the schema source (defaults to models/schema.json). */
@@ -592,7 +650,17 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     const instance = ++appInstance;
     const abort = new AbortController();
     const pollIntervalMs = options.pollIntervalMs ?? 200;
-    const catalog = createDashboardCatalog(options.sources, options.assetSources ?? {});
+    const catalog = createDashboardCatalog(
+        options.sources,
+        options.assetSources ?? {},
+        options.assemblySources ?? {}
+    );
+    // Hidden library channel: raw definitions kept OUT of the catalog on purpose.
+    // They are registered into the core library registry lazily before the first
+    // assembly load, so no runtime state/summary/sidebar bookkeeping exists for
+    // them. Visible content is unchanged by their presence.
+    const libraryAssetSources = options.libraryAssetSources ?? {};
+    const libraryAssemblySources = options.libraryAssemblySources ?? {};
     const schemaSource = options.schemaSource ?? null;
     const schemaPath = normalizeModelPath(options.schemaPath ?? 'models/schema.json');
     const loadEngine = options.loadEngine;
@@ -626,6 +694,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let warnedRuntime = false;
     let lastCatalogKey = '';
+    let lastAssemblyKey = '';
+    // Library registration is an engine-lifetime capability (core keeps library
+    // definitions across instance unload), so the dashboard registers every
+    // catalog library source once per engine instance, lazily before the first
+    // assembly load. Errors on unrelated rows are ignored; the assembly load
+    // reports the specific missing reference.
+    let librariesRegistered = false;
     let lastInspectorSourceKey = '';
     let lastInspectorText = '';
     let readyResolved = false;
@@ -1008,6 +1083,148 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         className: 'detail-list',
         attrs: { 'data-role': 'scene-details' }
     });
+
+    // ---- Assembly inspector panel ----------------------------------------
+    // A persistent section (outside `sceneDetails`, which is rebuilt every poll)
+    // so animation form focus/values are not lost by snapshot repaints. Rendered
+    // only for `sourceKind === 'assembly'` rows. Data comes from the additive
+    // snapshot `assembly` object; the authored manifest supplies the fallback
+    // component table before the first poll.
+    const assemblySummaryEl = el(doc, 'p', {
+        className: 'assembly-summary',
+        attrs: { 'data-role': 'assembly-summary' }
+    });
+    const assemblyTableBody = el(doc, 'tbody', {
+        attrs: { 'data-role': 'assembly-components-body' }
+    });
+    const assemblyTable = el(doc, 'table', {
+        className: 'assembly-table',
+        attrs: { 'data-role': 'assembly-components' },
+        children: [
+            el(doc, 'thead', {
+                children: [
+                    el(doc, 'tr', {
+                        children: [
+                            'Component',
+                            'Asset',
+                            'Group',
+                            'Status',
+                            'Clip',
+                            'Play',
+                            'Speed',
+                            'Time',
+                            'Measured'
+                        ].map((label) => el(doc, 'th', { text: label }))
+                    })
+                ]
+            }),
+            assemblyTableBody
+        ]
+    });
+    const assemblyTargetSelect = el(doc, 'select', {
+        className: 'assembly-control',
+        attrs: { 'data-role': 'assembly-animation-target', 'aria-label': 'Animation target' }
+    });
+    const assemblyClipInput = el(doc, 'input', {
+        className: 'assembly-control',
+        attrs: {
+            type: 'number',
+            min: 0,
+            step: 1,
+            placeholder: 'clip',
+            'data-role': 'assembly-animation-clip',
+            'aria-label': 'Animation clip index'
+        }
+    });
+    const assemblyPlayInput = el(doc, 'input', {
+        attrs: { type: 'checkbox', checked: true, 'data-role': 'assembly-animation-play' }
+    });
+    const assemblyRepeatInput = el(doc, 'input', {
+        attrs: { type: 'checkbox', checked: true, 'data-role': 'assembly-animation-repeat' }
+    });
+    const assemblySpeedInput = el(doc, 'input', {
+        className: 'assembly-control',
+        attrs: {
+            type: 'number',
+            min: 0,
+            step: 0.1,
+            placeholder: 'speed',
+            'data-role': 'assembly-animation-speed',
+            'aria-label': 'Animation speed'
+        }
+    });
+    const assemblyTimeInput = el(doc, 'input', {
+        className: 'assembly-control',
+        attrs: {
+            type: 'number',
+            min: 0,
+            step: 0.01,
+            placeholder: 'time',
+            'data-role': 'assembly-animation-time',
+            'aria-label': 'Animation seek time in seconds'
+        }
+    });
+    const assemblyApplyButton = el(doc, 'button', {
+        className: 'assembly-apply',
+        attrs: {
+            type: 'button',
+            'data-role': 'assembly-animation-apply',
+            title: 'Send the desired playback state to the engine'
+        },
+        text: 'Apply animation'
+    });
+    const assemblyFormMessage = el(doc, 'span', {
+        className: 'assembly-form-message',
+        attrs: { 'data-role': 'assembly-animation-message' }
+    });
+    const assemblyControls = el(doc, 'div', {
+        className: 'assembly-controls',
+        attrs: { 'data-role': 'assembly-animation-controls' },
+        children: [
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [el(doc, 'span', { text: 'Target' }), assemblyTargetSelect]
+            }),
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [el(doc, 'span', { text: 'Clip' }), assemblyClipInput]
+            }),
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [assemblyPlayInput, el(doc, 'span', { text: 'Play' })]
+            }),
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [assemblyRepeatInput, el(doc, 'span', { text: 'Repeat' })]
+            }),
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [el(doc, 'span', { text: 'Speed' }), assemblySpeedInput]
+            }),
+            el(doc, 'label', {
+                className: 'assembly-control-row',
+                children: [el(doc, 'span', { text: 'Time' }), assemblyTimeInput]
+            }),
+            assemblyApplyButton,
+            assemblyFormMessage
+        ]
+    });
+    const assemblyPanel = el(doc, 'section', {
+        className: 'assembly-panel',
+        attrs: { 'data-role': 'assembly-panel', 'aria-label': 'Assembly components' },
+        children: [
+            el(doc, 'h3', { text: 'Assembly' }),
+            assemblySummaryEl,
+            assemblyTable,
+            assemblyControls
+        ]
+    });
+    assemblyPanel.hidden = true;
+
+    // Option value -> current desired state, so selecting a target seeds the form
+    // with what the engine already wants instead of a blank command.
+    const assemblyOptionStates = new Map<string, EngineAssemblyAnimation>();
+
     const scenePanel = el(doc, 'div', {
         className: 'inspector-panel scene-panel',
         attrs: {
@@ -1016,7 +1233,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             'aria-labelledby': `cinematic-tab-scene-${instance}`,
             hidden: true
         },
-        children: [sceneBadges, sceneDetails]
+        children: [sceneBadges, sceneDetails, assemblyPanel]
     });
 
     const inspector = el(doc, 'section', {
@@ -1116,11 +1333,103 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         return `GLB ${status}`;
     }
 
+    /**
+     * Display state for an assembly row while it is registered in the engine.
+     * Reads the additive snapshot `assembly` object from the entity (preferred) or
+     * the model row; falls back to a pending shell while the first poll is in
+     * flight so a just-registered instance never looks empty or ready.
+     */
+    function assemblyStateFor(model: CatalogModel): EngineAssembly | null {
+        if (model.sourceKind !== 'assembly') return null;
+        if (modelState(model.id).status !== 'loaded') return null;
+        const entity = currentEntityFor(model);
+        if (entity?.assembly) return entity.assembly;
+        const metrics = currentMetricsFor(model);
+        if (metrics?.assembly) return metrics.assembly;
+        return {
+            definitionId: model.sourceId ?? '',
+            generation: 0,
+            status: 'pending',
+            componentCount: model.assembly?.components.length ?? 0,
+            components: [],
+            clips: [],
+            measured: null
+        };
+    }
+
+    // Assembly badge text includes per-leaf readiness so a multi-part robot can
+    // show "2 / 5 ready" instead of only a coarse instance status.
+    function assemblyStatusLabel(assembly: EngineAssembly): string {
+        const ready = assembly.components.filter((component) => component.status === 'ready').length;
+        const total = assembly.componentCount || assembly.components.length;
+        return total > 0
+            ? `Assembly ${assembly.status} · ${ready} / ${total}`
+            : `Assembly ${assembly.status}`;
+    }
+
     // Path shown in the inspector. Procedural rows are models-root-relative;
-    // external manifests are prefixed with their authoring root so the two source
-    // trees stay visually distinct.
+    // external manifests and assemblies are prefixed with their authoring root so
+    // the two source trees stay visually distinct.
     function sourcePathLabel(model: CatalogModel): string {
-        return model.sourceKind === 'asset' ? `assets/${model.relativePath}` : model.relativePath;
+        return model.sourceKind === 'model' ? model.relativePath : `assets/${model.relativePath}`;
+    }
+
+    // Register every catalog library source into the core library registry before
+    // the first assembly load. Registration is synchronous, has no catalog row and
+    // no I/O, and is idempotent for identical documents. A failure on an unrelated
+    // row is ignored on purpose: the assembly load reports the precise missing
+    // reference, while one malformed sibling must not block every assembly.
+    //
+    // Hidden `assets/library/**` definitions are registered AFTER visible rows so
+    // current catalog behavior (and its registration order) is preserved; they
+    // never create rows, states or loads. Asset definitions go before nested
+    // assembly definitions to match the dependency direction.
+    function registerCatalogLibraries(): void {
+        if (!engine || librariesRegistered || !hasAssemblyLoader(engine)) return;
+        librariesRegistered = true;
+        for (const source of catalog) {
+            if (source.parseError) continue;
+            try {
+                if (source.sourceKind === 'asset') {
+                    engine.register_asset_library_json?.(source.raw);
+                } else if (source.sourceKind === 'assembly') {
+                    engine.register_assembly_library_json?.(source.raw);
+                }
+            } catch {
+                // The targeted load_assembly_json call surfaces any missing ref.
+            }
+        }
+        // Hidden library assets: component GLB manifests used only by assemblies.
+        for (const raw of Object.values(libraryAssetSources)) {
+            if (typeof raw !== 'string') continue;
+            try {
+                engine.register_asset_library_json?.(raw);
+            } catch {
+                // Same policy as visible rows: one malformed hidden definition must
+                // not block the rest; the assembly load reports its missing ref.
+            }
+        }
+        // Hidden nested assembly definitions: reusable sub-assemblies referenced by
+        // user-facing assembly roots.
+        for (const raw of Object.values(libraryAssemblySources)) {
+            if (typeof raw !== 'string') continue;
+            try {
+                engine.register_assembly_library_json?.(raw);
+            } catch {
+                // Same per-entry policy as above.
+            }
+        }
+    }
+
+    // Assembly rows are registration-only library sources: register dependencies,
+    // then load one instance from the authored document. A stale wasm package
+    // keeps working for procedural/asset rows; this is a call-time capability
+    // check that turns its missing methods into the documented rebuild message.
+    function loadAssemblySource(model: CatalogModel): string {
+        if (!engine) throw new Error(ASSEMBLY_LOADER_REBUILD_MESSAGE);
+        if (!hasAssemblyLoader(engine)) throw new Error(ASSEMBLY_LOADER_REBUILD_MESSAGE);
+        registerCatalogLibraries();
+        return engine.load_assembly_json?.(model.raw) ?? '';
     }
 
     // Exact engine target for a live model: the stored runtime entity id first
@@ -1153,7 +1462,12 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         const assetFailed =
             snapshot.entities.some((entity) => entity.asset?.status === 'failed') ||
             snapshot.models.some((model) => model.asset?.status === 'failed');
-        if (snapshot.error || snapshotFailed || modelFailed || assetFailed) runtime = 'degraded';
+        const assemblyFailed =
+            snapshot.entities.some((entity) => entity.assembly?.status === 'failed') ||
+            snapshot.models.some((model) => model.assembly?.status === 'failed');
+        if (snapshot.error || snapshotFailed || modelFailed || assetFailed || assemblyFailed) {
+            runtime = 'degraded';
+        }
         // Rust reports readiness only after the Bevy adapter has completed at least
         // one rendered frame (`ready` snapshot field). Construction/wasm init alone
         // stays "initializing" even though the engine object already exists.
@@ -1199,15 +1513,27 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         const unmeasuredExternal = catalog.some(
             (model) => model.sourceKind === 'asset' && modelState(model.id).status === 'loaded'
         );
+        // Assemblies report measured metrics only once every leaf source is
+        // measured; if the adapter has not reported yet, the header says so instead
+        // of implying a zero-geometry instance.
+        const unmeasuredAssembly = catalog.some((model) => {
+            if (model.sourceKind !== 'assembly' || modelState(model.id).status !== 'loaded') {
+                return false;
+            }
+            const assembly = assemblyStateFor(model);
+            return assembly !== null && !assembly.measured;
+        });
         headerTriangles.textContent = engine
             ? formatCount(metrics.triangles)
             : metrics.triangles > 0
               ? `~${formatCount(metrics.triangles)}`
               : '—';
         headerMetricCaption.textContent = engine
-            ? unmeasuredExternal
-                ? 'triangles · GLB metrics n/a'
-                : 'triangles'
+            ? unmeasuredAssembly
+                ? 'triangles · assembly metrics pending'
+                : unmeasuredExternal
+                  ? 'triangles · GLB metrics n/a'
+                  : 'triangles'
             : 'triangles source est.';
         headerModels.textContent = `${loaded} / ${catalog.length}`;
         if (metadata && engine) {
@@ -1341,6 +1667,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         // registered external root (pending fallback included).
         const asset = assetStateFor(model);
         if (asset) metaParts.push(assetStatusLabel(asset.status));
+        const assembly = assemblyStateFor(model);
+        if (assembly) metaParts.push(assemblyStatusLabel(assembly));
         if (state.status === 'error') metaParts.push('load error');
         if (state.status === 'loading') metaParts.push('loading');
         // Unloaded inspection is local/informational only; say so instead of
@@ -1508,10 +1836,12 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     state.summary?.vertices ?? null,
                     state.summary?.triangles ?? null,
                     state.summary?.parts ?? null,
-                    // External readiness changes must repaint the row badge/error
-                    // even when metrics/registration stay identical.
+                    // External/assembly readiness changes must repaint the row
+                    // badge/error even when metrics/registration stay identical.
                     assetStateFor(model)?.status ?? null,
-                    assetStateFor(model)?.error ?? null
+                    assetStateFor(model)?.error ?? null,
+                    assemblyStateFor(model)?.status ?? null,
+                    assemblyStateFor(model)?.components.length ?? null
                 ];
             }),
             snapshot: {
@@ -1521,7 +1851,9 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     entity.triangles,
                     entity.parts,
                     entity.asset?.status ?? null,
-                    entity.asset?.error ?? null
+                    entity.asset?.error ?? null,
+                    entity.assembly?.status ?? null,
+                    entity.assembly?.components.length ?? null
                 ]),
                 models: snapshot.models.map((model) => [
                     model.id,
@@ -1529,7 +1861,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     model.triangles,
                     model.parts,
                     model.loaded,
-                    model.asset?.status ?? null
+                    model.asset?.status ?? null,
+                    model.assembly?.status ?? null
                 ])
             }
         });
@@ -1586,6 +1919,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 const state = modelState(model.id);
                 const metrics = catalogMetricsText(model);
                 const asset = assetStateFor(model);
+                const assembly = assemblyStateFor(model);
                 const isSelected = model.id === selectedId && !schemaSelected;
                 const loaded = state.status === 'loaded';
                 // A malformed source is an error even before the engine attempts
@@ -1691,11 +2025,30 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                           text: assetStatusLabel(asset.status)
                       })
                     : null;
-                // A failed external asset is terminal until unload + reload. Offer
-                // exactly that retry path instead of silently spinning; the row's
-                // checkbox remains the unload control.
+                // Assembly readiness badge: same additive snapshot authority as the
+                // asset badge, with per-leaf ready/total so a partially spawned
+                // modular instance is visible instead of a coarse spinner.
+                const assemblyBadge = assembly
+                    ? el(doc, 'span', {
+                          className: 'catalog-assembly-status',
+                          dataset: { status: assembly.status, role: 'catalog-assembly-status' },
+                          attrs: {
+                              'aria-label': `Assembly status: ${assembly.status}`,
+                              title:
+                                  assembly.status === 'failed'
+                                      ? 'Assembly failed · unload then load to retry'
+                                      : assembly.status === 'pending'
+                                        ? 'Assembly registered · renderer is still spawning leaves'
+                                        : `Assembly leaves spawned · ${assemblyStatusLabel(assembly)}`
+                          },
+                          text: assemblyStatusLabel(assembly)
+                      })
+                    : null;
+                // A failed external asset/assembly is terminal until unload +
+                // reload. Offer exactly that retry path instead of silently
+                // spinning; the row's checkbox remains the unload control.
                 const retryButton =
-                    asset?.status === 'failed'
+                    asset?.status === 'failed' || assembly?.status === 'failed'
                         ? el(doc, 'button', {
                               className: 'catalog-retry',
                               attrs: {
@@ -1720,7 +2073,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     dataset: {
                         status: effectiveState,
                         loaded: loaded ? 'true' : 'false',
-                        assetStatus: asset?.status ?? ''
+                        assetStatus: asset?.status ?? '',
+                        assemblyStatus: assembly?.status ?? ''
                     },
                     children: [
                         el(doc, 'div', {
@@ -1747,7 +2101,8 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                                     : null,
                                 el(doc, 'span', { className: 'catalog-type', text: model.type }),
                                 metrics ? el(doc, 'span', { className: 'catalog-metrics', text: metrics }) : null,
-                                assetBadge
+                                assetBadge,
+                                assemblyBadge
                             ]
                         }),
                         model.description
@@ -1760,6 +2115,13 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                                     className: 'catalog-error',
                                     text: asset.error ?? 'External GLB failed to load'
                                 })
+                              : assembly?.status === 'failed'
+                                ? el(doc, 'span', {
+                                      className: 'catalog-error',
+                                      text:
+                                          assembly.components.find((component) => component.error)
+                                              ?.error ?? 'Assembly failed to spawn'
+                                  })
                               : model.parseError
                                 ? el(doc, 'span', { className: 'catalog-error', text: model.parseError })
                                 : null,
@@ -1773,7 +2135,12 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                 });
                 // A failed GLB keeps its registered/loaded row but is highlighted as
                 // an error so the catalog never reads as "ready with zero geometry".
-                if (state.status === 'error' || model.parseError || asset?.status === 'failed') {
+                if (
+                    state.status === 'error' ||
+                    model.parseError ||
+                    asset?.status === 'failed' ||
+                    assembly?.status === 'failed'
+                ) {
                     item.dataset.status = 'error';
                 }
                 groupEl.append(item);
@@ -1959,6 +2326,69 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                     )
                 );
             }
+            if (model.sourceKind === 'assembly') {
+                const manifest = model.assembly;
+                const assembly = assemblyStateFor(model);
+                rows.push(detailRow('Format', 'cinematic.assembly/v1 · modular assembly'));
+                rows.push(detailRow('Definition ID', model.sourceId ?? '—'));
+                rows.push(
+                    detailRow(
+                        'Authored components',
+                        manifest
+                            ? manifest.components
+                                  .map((component) =>
+                                      component.asset
+                                          ? `${component.name} → ${component.asset}`
+                                          : `${component.name} → ${component.assembly ?? '—'}`
+                                  )
+                                  .join(' · ') || '—'
+                            : '—'
+                    )
+                );
+                if (manifest && manifest.animationGroups.length > 0) {
+                    rows.push(
+                        detailRow(
+                            'Animation groups',
+                            manifest.animationGroups
+                                .map((group) => `${group.name} (clip ${group.animation.clip ?? '—'})`)
+                                .join(' · ')
+                        )
+                    );
+                }
+                if (manifest?.root) {
+                    rows.push(
+                        detailRow(
+                            'Root placement',
+                            `t ${formatAssetVector(manifest.root.translation)} · r ${formatAssetVector(
+                                manifest.root.rotationDeg
+                            )}° · s ${formatAssetVector(manifest.root.scale)}`
+                        )
+                    );
+                }
+                rows.push(
+                    detailRow(
+                        'Assembly status',
+                        assembly
+                            ? [assemblyStatusLabel(assembly), assembly.measured
+                                  ? `${formatCount(assembly.measured.vertices)} verts · ${formatCount(
+                                        assembly.measured.triangles
+                                    )} tris`
+                                  : 'metrics pending'
+                              ].join(' · ')
+                            : state?.status === 'loaded'
+                              ? 'pending · awaiting renderer status'
+                              : 'unloaded · definition not registered in the engine catalog'
+                    )
+                );
+                if (assembly) {
+                    rows.push(
+                        detailRow(
+                            'Assembly clips',
+                            assembly.clips.length > 0 ? assembly.clips.join(', ') : '—'
+                        )
+                    );
+                }
+            }
             if (model.cutscene) {
                 // Authored cutscene metadata: name/id/duration/loop are source data,
                 // while live status/time remain snapshot-owned rows below.
@@ -2013,6 +2443,9 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
                         )
                     );
                 }
+                if (entity.assembly) {
+                    rows.push(detailRow('Entity assembly', assemblyStatusLabel(entity.assembly)));
+                }
             } else if (engine) {
                 rows.push(
                     detailRow(
@@ -2066,9 +2499,291 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         sceneDetails.replaceChildren(...rows);
     }
 
+    // ---- Assembly inspector -------------------------------------------------
+    function assemblyRowView(
+        key: string,
+        asset: string,
+        group: string | null,
+        status: string,
+        error: string | null,
+        warning: string | null,
+        animation: {
+            clip: number | null;
+            play: boolean;
+            repeat: boolean;
+            speed: number;
+            time: number | null;
+        } | null,
+        measured: { vertices: number; triangles: number; images: number } | null
+    ): HTMLElement {
+        const cell = (text: string, role: string) =>
+            el(doc, 'td', { attrs: { 'data-role': role }, text });
+        const measuredText = measured
+            ? `${formatCount(measured.vertices)} v · ${formatCount(measured.triangles)} t · ${formatCount(measured.images)} img`
+            : '—';
+        return el(doc, 'tr', {
+            attrs: {
+                'data-role': 'assembly-component-row',
+                'data-component-key': key,
+                'data-status': status,
+                'data-warning': warning ?? ''
+            },
+            children: [
+                cell(key, 'assembly-component-key'),
+                cell(asset, 'assembly-component-asset'),
+                cell(group ?? '—', 'assembly-component-group'),
+                // Failures win over warnings: a failed leaf is terminal, a warning is
+                // a non-terminal "your command could not be applied" notice.
+                cell(
+                    error ? `${status} · ${error}` : warning ? `${status} · ${warning}` : status,
+                    'assembly-component-status'
+                ),
+                cell(animation?.clip !== null && animation?.clip !== undefined ? String(animation.clip) : '—', 'assembly-component-clip'),
+                cell(animation ? (animation.play ? 'playing' : 'paused') : '—', 'assembly-component-play'),
+                cell(animation ? String(animation.speed) : '—', 'assembly-component-speed'),
+                cell(animation?.time !== null && animation?.time !== undefined ? String(animation.time) : '—', 'assembly-component-time'),
+                cell(measuredText, 'assembly-component-measured')
+            ]
+        });
+    }
+
+    function renderAssemblyPanel(): void {
+        const model = selectedModel();
+        if (!model || model.sourceKind !== 'assembly') {
+            assemblyPanel.hidden = true;
+            lastAssemblyKey = '';
+            return;
+        }
+        const state = modelState(model.id);
+        const assembly = assemblyStateFor(model);
+        const target = engineTargetFor(model);
+        const transportReady = engine !== null && hasAssemblyLoader(engine);
+        const sourceComponents = model.assembly?.components ?? [];
+        const liveComponents = assembly?.components ?? [];
+        const key = JSON.stringify({
+            model: model.id,
+            state: state.status,
+            target,
+            transportReady,
+            assembly,
+            source: sourceComponents.map((component) => [
+                component.name,
+                component.asset,
+                component.assembly,
+                component.animationGroup
+            ])
+        });
+        assemblyPanel.hidden = false;
+        if (key === lastAssemblyKey) return;
+        lastAssemblyKey = key;
+
+        const readyCount = liveComponents.filter((component) => component.status === 'ready').length;
+        assemblySummaryEl.textContent = [
+            assembly
+                ? `${assembly.status} · ${readyCount} / ${assembly.componentCount} leaves ready`
+                : state.status === 'loaded'
+                  ? 'pending · awaiting renderer status'
+                  : 'unloaded · definition not registered in the engine',
+            `definition ${assembly?.definitionId || model.sourceId || '—'}`,
+            assembly?.measured
+                ? `${formatCount(assembly.measured.vertices)} verts · ${formatCount(
+                      assembly.measured.triangles
+                  )} tris measured`
+                : 'assembly metrics pending'
+        ].join(' · ');
+
+        // Live rows are the resolved leaves (what actually spawned). Before a load
+        // the authored component table is shown with pending status so the inspector
+        // never claims a leaf exists in the engine.
+        const rows: HTMLElement[] = liveComponents.length
+            ? liveComponents.map((component) =>
+                  assemblyRowView(
+                      component.key,
+                      component.assetId,
+                      component.group,
+                      component.status,
+                      component.error,
+                      component.warning,
+                      component.animation,
+                      component.measured ?? null
+                  )
+              )
+            : sourceComponents.map((component) =>
+                  assemblyRowView(
+                      component.name,
+                      component.asset ?? component.assembly ?? '—',
+                      component.animationGroup,
+                      'unregistered',
+                      null,
+                      null,
+                      component.animation,
+                      null
+                  )
+              );
+        assemblyTableBody.replaceChildren(
+            ...(rows.length
+                ? rows
+                : [
+                      el(doc, 'tr', {
+                          children: [
+                              el(doc, 'td', {
+                                  attrs: { colspan: 9 },
+                                  text: 'No authored components'
+                              })
+                          ]
+                      })
+                  ])
+        );
+
+        // Animation targets: one option per shared group and one per ungrouped
+        // resolved component. Selecting a target seeds the form with its current
+        // desired state so a partial update starts from what the engine wants.
+        assemblyOptionStates.clear();
+        const options: HTMLElement[] = [];
+        const addOption = (
+            value: string,
+            label: string,
+            animation: {
+                clip: number | null;
+                play: boolean;
+                repeat: boolean;
+                speed: number;
+                time: number | null;
+            } | null
+        ) => {
+            options.push(el(doc, 'option', { attrs: { value }, text: label }));
+            if (animation) {
+                assemblyOptionStates.set(value, { generation: 0, ...animation });
+            }
+        };
+        if (liveComponents.length) {
+            const groups = new Map<string, EngineAssemblyComponent>();
+            for (const component of liveComponents) {
+                if (component.group) {
+                    if (!groups.has(component.group)) groups.set(component.group, component);
+                } else {
+                    addOption(`component:${component.key}`, `component ${component.key}`, component.animation);
+                }
+            }
+            for (const [group, component] of groups) {
+                addOption(`group:${group}`, `group ${group}`, component.animation);
+            }
+        } else {
+            const groups = new Set<string>();
+            for (const component of sourceComponents) {
+                if (component.animationGroup) groups.add(component.animationGroup);
+                else addOption(`component:${component.name}`, `component ${component.name}`, component.animation);
+            }
+            for (const group of groups) {
+                const declared = model.assembly?.animationGroups.find((entry) => entry.name === group);
+                addOption(`group:${group}`, `group ${group}`, declared?.animation ?? null);
+            }
+        }
+        if (options.length === 0) {
+            options.push(el(doc, 'option', { attrs: { value: '' }, text: 'no animation targets' }));
+        }
+        assemblyTargetSelect.replaceChildren(...options);
+
+        const disabled = !engine || state.status !== 'loaded' || target === null || !transportReady;
+        assemblyTargetSelect.disabled = disabled;
+        assemblyClipInput.disabled = disabled;
+        assemblyPlayInput.disabled = disabled;
+        assemblyRepeatInput.disabled = disabled;
+        assemblySpeedInput.disabled = disabled;
+        assemblyTimeInput.disabled = disabled;
+        assemblyApplyButton.disabled = disabled;
+        const seed = assemblyOptionStates.get(assemblyTargetSelect.value);
+        if (seed) {
+            assemblyClipInput.value = seed.clip === null ? '' : String(seed.clip);
+            assemblyPlayInput.checked = seed.play;
+            assemblyRepeatInput.checked = seed.repeat;
+            assemblySpeedInput.value = String(seed.speed);
+            assemblyTimeInput.value = seed.time === null ? '' : String(seed.time);
+        }
+        assemblyApplyButton.title = !engine
+            ? 'Requires the live wasm runtime'
+            : !transportReady
+              ? ASSEMBLY_LOADER_REBUILD_MESSAGE
+              : state.status !== 'loaded' || target === null
+                ? 'Load this assembly before sending animation commands'
+                : 'Send the desired playback state to the engine';
+        assemblyFormMessage.textContent = !engine
+            ? 'No live engine'
+            : !transportReady
+              ? ASSEMBLY_LOADER_REBUILD_MESSAGE
+              : '';
+    }
+
+    assemblyTargetSelect.addEventListener(
+        'change',
+        () => {
+            const state = assemblyOptionStates.get(assemblyTargetSelect.value);
+            if (!state) return;
+            assemblyClipInput.value = state.clip === null ? '' : String(state.clip);
+            assemblyPlayInput.checked = state.play;
+            assemblyRepeatInput.checked = state.repeat;
+            assemblySpeedInput.value = String(state.speed);
+            assemblyTimeInput.value = state.time === null ? '' : String(state.time);
+        },
+        { signal: abort.signal }
+    );
+
+    assemblyApplyButton.addEventListener(
+        'click',
+        () => {
+            const model = selectedModel();
+            if (!engine || !model || model.sourceKind !== 'assembly') return;
+            if (!hasAssemblyLoader(engine)) {
+                assemblyFormMessage.textContent = ASSEMBLY_LOADER_REBUILD_MESSAGE;
+                return;
+            }
+            const target = engineTargetFor(model);
+            if (!target) {
+                assemblyFormMessage.textContent = 'Load this assembly first';
+                return;
+            }
+            const [kind, ...rest] = assemblyTargetSelect.value.split(':');
+            const name = rest.join(':');
+            if (!name) {
+                assemblyFormMessage.textContent = 'No animation target selected';
+                return;
+            }
+            // Exactly one of group/component: grouped leaves share their group's
+            // state, so the command addresses the group, not the leaf.
+            const command: Record<string, unknown> = {
+                action: 'set_animation',
+                target,
+                play: assemblyPlayInput.checked,
+                repeat: assemblyRepeatInput.checked
+            };
+            if (kind === 'group') command.group = name;
+            else command.component = name;
+            const clip = assemblyClipInput.value.trim();
+            const speed = assemblySpeedInput.value.trim();
+            const time = assemblyTimeInput.value.trim();
+            if (clip !== '') command.clip = Number(clip);
+            if (speed !== '') command.speed = Number(speed);
+            if (time !== '') command.time = Number(time);
+            try {
+                engine.animation_command_json?.(JSON.stringify(command));
+                pollSnapshot();
+                renderAll();
+                assemblyFormMessage.textContent = 'Animation command applied';
+            } catch (cause) {
+                const message = `Animation command failed: ${errorMessage(cause)}`;
+                actionMessage = message;
+                actionError = message;
+                assemblyFormMessage.textContent = message;
+                renderAll();
+            }
+        },
+        { signal: abort.signal }
+    );
+
     function renderInspector(): void {
         renderJsonPanel();
         renderScene();
+        renderAssemblyPanel();
     }
 
     function renderAll(): void {
@@ -2076,6 +2791,7 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         renderCatalog();
         renderSelection();
         renderCutscene();
+        renderAssemblyPanel();
         renderViewControls();
         renderStage();
         renderInspector();
@@ -2162,13 +2878,17 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
             // The id is the exact authored root id used for later
             // select/take_control/unload.
             const rawSummary =
-                model.sourceKind === 'asset'
-                    ? loadAssetSource(model)
-                    : engine.load_model_json(model.raw);
+                model.sourceKind === 'assembly'
+                    ? loadAssemblySource(model)
+                    : model.sourceKind === 'asset'
+                      ? loadAssetSource(model)
+                      : engine.load_model_json(model.raw);
             const summary =
-                model.sourceKind === 'asset'
-                    ? parseAssetLoadSummary(rawSummary)
-                    : parseLoadSummary(rawSummary);
+                model.sourceKind === 'model'
+                    ? parseLoadSummary(rawSummary)
+                    // Asset and assembly loads both return the runtime id (the
+                    // current wasm facade returns an entity summary carrying it).
+                    : parseAssetLoadSummary(rawSummary);
             if (summary.ok) {
                 modelStates.set(model.id, {
                     status: 'loaded',
@@ -2295,9 +3015,11 @@ export function mountCinematicDashboard(container: HTMLElement, options: Dashboa
         else unloadModelSource(model);
     }
 
-    // Startup loads exactly the deterministic default (first parseable sorted
-    // source). All other sources remain unloaded until toggled; nothing is loaded
-    // then hidden, and an empty/failed default never blocks the rest of the UI.
+    // Startup loads exactly the deterministic default: the preferred Scarlet
+    // Knight assembly when it is present and parseable, otherwise the first
+    // parseable sorted source. All other sources remain unloaded until toggled;
+    // nothing is loaded then hidden, and an empty/failed default never blocks the
+    // rest of the UI.
     function loadInitialModels(): void {
         for (const model of selectInitialModels(catalog)) loadModelSource(model);
     }

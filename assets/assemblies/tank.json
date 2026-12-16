@@ -1,0 +1,449 @@
+{
+  "schema": "cinematic.assembly/v1",
+  "id": "vehicle.tank.t34-85-inspired",
+  "name": "T-34/85-inspired tank (modular running gear, authored)",
+  "group": "vehicles",
+  "description": "Authored hard-surface blockout-plus: one road-wheel asset referenced ten times, one track asset twice, and one combined turret+gun asset whose gun is a child of the yaw node. All groups are parameter-scrubbed (play=false). Track bands are static.",
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "animation_groups": {
+    "turret": {
+      "clip": 0,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "road-wheels-left": {
+      "clip": 1,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "road-wheels-right": {
+      "clip": 0,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "sprockets-left": {
+      "clip": 1,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "sprockets-right": {
+      "clip": 0,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "idlers-left": {
+      "clip": 1,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "idlers-right": {
+      "clip": 0,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    }
+  },
+  "components": [
+    {
+      "name": "hull",
+      "asset": "asset.tank.hull"
+    },
+    {
+      "name": "turret",
+      "asset": "asset.tank.turret",
+      "transform": {
+        "translation": [
+          0,
+          1.47,
+          0.35
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "turret"
+    },
+    {
+      "name": "road-wheel-left-1",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          1.25,
+          0.415,
+          1.6
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-left"
+    },
+    {
+      "name": "road-wheel-left-2",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          1.25,
+          0.415,
+          0.88
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-left"
+    },
+    {
+      "name": "road-wheel-left-3",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          1.25,
+          0.415,
+          0.16
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-left"
+    },
+    {
+      "name": "road-wheel-left-4",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          1.25,
+          0.415,
+          -0.56
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-left"
+    },
+    {
+      "name": "road-wheel-left-5",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          1.25,
+          0.415,
+          -1.28
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-left"
+    },
+    {
+      "name": "sprocket-left",
+      "asset": "asset.tank.sprocket",
+      "transform": {
+        "translation": [
+          1.25,
+          0.62,
+          -2.55
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "sprockets-left"
+    },
+    {
+      "name": "idler-left",
+      "asset": "asset.tank.idler",
+      "transform": {
+        "translation": [
+          1.25,
+          0.55,
+          2.55
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idlers-left"
+    },
+    {
+      "name": "track-left",
+      "asset": "asset.tank.track",
+      "transform": {
+        "translation": [
+          1.25,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "road-wheel-right-1",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.415,
+          1.6
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-right"
+    },
+    {
+      "name": "road-wheel-right-2",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.415,
+          0.88
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-right"
+    },
+    {
+      "name": "road-wheel-right-3",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.415,
+          0.16
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-right"
+    },
+    {
+      "name": "road-wheel-right-4",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.415,
+          -0.56
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-right"
+    },
+    {
+      "name": "road-wheel-right-5",
+      "asset": "asset.tank.road-wheel",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.415,
+          -1.28
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "road-wheels-right"
+    },
+    {
+      "name": "sprocket-right",
+      "asset": "asset.tank.sprocket",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.62,
+          -2.55
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "sprockets-right"
+    },
+    {
+      "name": "idler-right",
+      "asset": "asset.tank.idler",
+      "transform": {
+        "translation": [
+          -1.25,
+          0.55,
+          2.55
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idlers-right"
+    },
+    {
+      "name": "track-right",
+      "asset": "asset.tank.track",
+      "transform": {
+        "translation": [
+          -1.25,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  ]
+}

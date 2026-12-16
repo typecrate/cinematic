@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-pier-deck",
+    "group": "cinematic.environment",
+    "description": "prop shore-pier-deck from modular_wooden_pier.",
+    "source": {
+        "uri": "assets/environments/shore-pier-deck.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.2535,
+            0,
+            -1.6962
+        ],
+        "max": [
+            1.2535,
+            3.8377,
+            1.6962
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rico Cilliers",
+        "url": "https://polyhaven.com/a/modular_wooden_pier",
+        "attribution": "Poly Haven CC0 1.0 — modular_wooden_pier. Decimated for real-time use."
+    }
+}

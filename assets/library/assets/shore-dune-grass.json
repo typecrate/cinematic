@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-dune-grass",
+    "group": "cinematic.environment",
+    "description": "vegetation shore-dune-grass from grass_medium_01.",
+    "source": {
+        "uri": "assets/environments/shore-dune-grass.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.0805,
+            0,
+            -0.0793
+        ],
+        "max": [
+            0.0805,
+            0.3225,
+            0.0793
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/grass_medium_01",
+        "attribution": "Poly Haven CC0 1.0 — grass_medium_01. Decimated for real-time use."
+    }
+}

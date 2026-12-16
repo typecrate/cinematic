@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-rock-run",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-rock-run",
+    "group": "cinematic.environment",
+    "description": "hero shore-rock-run from coast_land_rocks_02.",
+    "source": {
+        "uri": "assets/environments/shore-rock-run.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -2.4413,
+            0.0009,
+            -5.2275
+        ],
+        "max": [
+            2.4441,
+            1.396,
+            5.2255
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/coast_land_rocks_02",
+        "attribution": "Poly Haven CC0 1.0 — coast_land_rocks_02. Decimated for real-time use."
+    }
+}

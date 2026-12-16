@@ -123,6 +123,62 @@ mod web {
                 .map_err(|error| js_error(format!("failed to serialize entity summary: {error}")))
         }
 
+        /// Register one `cinematic.asset/v1` document as an assembly library
+        /// definition by its authored `id`. Synchronous, no catalog row and no I/O;
+        /// repeated registration of the identical document is idempotent. Returns
+        /// the library id. Optional API: a stale wasm build keeps loading the older
+        /// asset methods while the dashboard shows the assembly rebuild message.
+        pub fn register_asset_library_json(&self, asset_json: &str) -> Result<String, JsValue> {
+            let mut engine = self.lock()?;
+            engine
+                .register_asset_library_json(asset_json)
+                .map_err(|error| js_error(error.to_string()))
+        }
+
+        /// Register one `cinematic.assembly/v1` document as a library definition by
+        /// its authored `id` (references resolve at load, so order is irrelevant).
+        pub fn register_assembly_library_json(
+            &self,
+            assembly_json: &str,
+        ) -> Result<String, JsValue> {
+            let mut engine = self.lock()?;
+            engine
+                .register_assembly_library_json(assembly_json)
+                .map_err(|error| js_error(error.to_string()))
+        }
+
+        /// Load one assembly instance by library id or by supplying the assembly
+        /// JSON document itself (registration-only catalogs pass their raw source;
+        /// the trimmed value must start with '{' to be treated as a document).
+        /// Returns the entity summary JSON exactly like `load_asset_json`; the
+        /// additive snapshot `assembly` object then reports per-leaf readiness and
+        /// desired animation state. Synchronous registration; the renderer spawns
+        /// the composed leaves asynchronously.
+        pub fn load_assembly_json(&self, assembly_json_or_id: &str) -> Result<String, JsValue> {
+            let mut engine = self.lock()?;
+            let id = engine
+                .load_assembly_json(assembly_json_or_id)
+                .map_err(|error| js_error(error.to_string()))?;
+            let summary = engine
+                .entity_summary(&id)
+                .ok_or_else(|| js_error(format!("assembly \"{id}\" vanished after load")))?;
+            serde_json::to_string(&summary)
+                .map_err(|error| js_error(format!("failed to serialize entity summary: {error}")))
+        }
+
+        /// Apply one animation command:
+        /// `{"action":"set_animation","target":"<instance id>","group"|"component":
+        /// "...", "clip"?, "play"?, "repeat"?, "speed"?, "time"?}`. Desired state is
+        /// shared by every leaf in the addressed group; `time` is a seek request.
+        /// Errors for unknown targets/groups/components and invalid values; the
+        /// scene/animation state is untouched on error.
+        pub fn animation_command_json(&self, command_json: &str) -> Result<(), JsValue> {
+            let mut engine = self.lock()?;
+            engine
+                .animation_command_json(command_json)
+                .map_err(|error| js_error(error.to_string()))
+        }
+
         /// Remove a loaded model root by id. Synchronous: on success the next
         /// snapshot has no entity/model row for it and catalogRevision advanced
         /// exactly once; the Bevy adapter despawns/releases the old scene on its

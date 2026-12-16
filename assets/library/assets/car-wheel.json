@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "asset.car.wheel",
+  "name": "Wheel assembly (rim, tyre, disc, caliper)",
+  "group": "vehicles",
+  "description": "Clips by index: 0 spin, 1 spin-reverse, 2 drive-steer (roll + steer), 3 drive-steer-reverse, 4 steer. Origin at the axle centre; bounds are the animation envelope.",
+  "source": {
+    "uri": "assets/vehicles/car-wheel.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": false,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.208,
+      -0.312,
+      -0.319
+    ],
+    "max": [
+      0.208,
+      0.312,
+      0.319
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC-BY-4.0",
+    "author": "Martin Trafas (TinoD2)",
+    "url": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+    "attribution": "E30-style 1980s coupe derived from \"[FREE] BMW M3 E30\" by Martin Trafas (TinoD2), licensed CC BY 4.0. De-badged: BMW roundel colour and BMW lettering, the Firestone tyre wordmark/shield/size/safety text and the Brembo decal are removed from the base-colour AND normal maps; the bonnet/boot roundel relief is retained but repainted body paint, the wheel centre cap is a flat painted fill, and the M3 boot lettering geometry was deleted; brake disc/caliper textures replaced with CC0 ambientCG steel and an untextured caliper. BMW and M3 appear only as nominative reference to the modelled car; no affiliation or endorsement is implied."
+  }
+}

@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-sapling",
+    "name": "Forest — Sol Duc conifer slope — forest-sapling",
+    "group": "cinematic.environment",
+    "description": "prop forest-sapling from pine_sapling_small.",
+    "source": {
+        "uri": "assets/environments/forest-sapling.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.3939,
+            -0.0003,
+            -0.3638
+        ],
+        "max": [
+            0.393,
+            1.295,
+            0.3638
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/pine_sapling_small",
+        "attribution": "Poly Haven CC0 1.0 — pine_sapling_small. Decimated for real-time use."
+    }
+}

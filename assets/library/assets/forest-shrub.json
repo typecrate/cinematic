@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-shrub",
+    "name": "Forest — Sol Duc conifer slope — forest-shrub",
+    "group": "cinematic.environment",
+    "description": "vegetation forest-shrub from shrub_01.",
+    "source": {
+        "uri": "assets/environments/forest-shrub.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.2971,
+            0.0007,
+            -0.1111
+        ],
+        "max": [
+            1.2943,
+            0.3842,
+            0.0983
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rico Cilliers",
+        "url": "https://polyhaven.com/a/shrub_01",
+        "attribution": "Poly Haven CC0 1.0 — shrub_01. Decimated for real-time use."
+    }
+}

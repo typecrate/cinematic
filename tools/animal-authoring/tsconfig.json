@@ -1,0 +1,13 @@
+{
+    // Focused typecheck for the T37 animal authoring pipeline only. The root
+    // typecheck covers the whole monorepo (and parallel runtime work is active),
+    // so this config pulls in just the tool's TypeScript. `bundler` resolution
+    // matches the repo policy for extensionless workspace imports.
+    "extends": "../../../../../tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"],
+        "noEmit": true
+    },
+    "include": ["build.ts", "lib/**/*.ts"],
+    "exclude": ["node_modules", "Temp"]
+}

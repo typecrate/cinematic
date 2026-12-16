@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.animal.donkey",
+  "name": "Donkey",
+  "group": "cinematic.animals",
+  "description": "Donkey: 25,998-triangle quadruped with 32 joints and clips Gallop, Graze, Idle, Rear, Trot, Walk. Decimated, loop-sealed and ground-clamped for real-time wasm/WebGL2 (game-grade, not photoreal). Source: vinish.dev, CC BY 4.0.",
+  "source": {
+    "uri": "assets/animals/donkey.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 2,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.2474,
+      -0.001,
+      -1.109
+    ],
+    "max": [
+      0.2482,
+      2.1632,
+      1.1434
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC BY 4.0",
+    "author": "vinish.dev",
+    "url": "https://vinish.dev/free-3d-models/",
+    "attribution": "\"Donkey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  }
+}

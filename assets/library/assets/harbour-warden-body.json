@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.person.harbour-warden-body",
+  "name": "Harbour Warden Body (modular component)",
+  "group": "cinematic.people",
+  "description": "Headless body component of the modular Harbour Warden: body surface plus garment and boots (Warden_* nodes). Shares the person's 53-joint rig, identity root and coordinates. Start every component of this person on the shared animation group; the same clip index means the same pose in each file.",
+  "source": {
+    "uri": "assets/people/harbour-warden-body.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.573821,
+      0,
+      -0.835071
+    ],
+    "max": [
+      0.573821,
+      1.612027,
+      0.774367
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": false
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "Data Collection AB / Joel Palmius / Jonas Hauquier; Data Collection AB / MakeHuman; Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; culturalibre; makehuman_system",
+    "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+    "attribution": "Harbour Warden (body) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+  }
+}

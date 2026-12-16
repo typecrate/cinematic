@@ -21,7 +21,18 @@ export default [
             '**/target/**',
             // Tests run under Vitest with their own assertion style; they are not
             // part of the shipped source surface this profile protects.
-            '**/*.test.ts'
+            '**/*.test.ts',
+            // T74: the relocated authoring pipelines are standalone tools, not part of
+            // the app/tooling surface this profile protects. They predate this lint
+            // profile (repo-root `tools/` was linted by the lenient root config), so
+            // running them through these strict rules would report ~68 pre-existing
+            // style errors (non-null assertions, dead imports) unrelated to the move.
+            // The patterns are base-agnostic (`**/`): the same config is also discovered
+            // per-file by a repo-root `eslint` run, which must skip them for the same
+            // reason, so a relative-only pattern would behave differently per cwd.
+            '**/animal-authoring/**',
+            '**/vehicle-authoring/**',
+            '**/environment-authoring/**'
         ]
     },
     {

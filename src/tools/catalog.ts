@@ -45,20 +45,33 @@ export interface CatalogCutscene {
 
 // Which authoring format produced a catalog row. The dashboard branches on this
 // only for the load call: procedural rows use `load_model_json`, external GLB
-// manifests use `load_asset_json` (see app.ts). Unload always uses the common
-// runtime model id in both cases.
-export type CatalogSourceKind = 'model' | 'asset';
+// manifests use `load_asset_json`, modular assemblies register their library
+// dependencies and use `load_assembly_json` (see app.ts). Unload always uses the
+// common runtime model id in every case.
+export type CatalogSourceKind = 'model' | 'asset' | 'assembly';
 
 /**
  * Fallback sidebar group for `assets/catalog/**` manifests that do not declare a
- * `group`. It is deliberately not the file path (`catalog`): `TECHNICAL FIXTURES`
- * sorts after ARCHITECTURE/LANDSCAPES/PEOPLE (so startup still loads
- * architecture/relay-spire first) and groups the provisional GLB fixtures
- * together. A manifest may declare its own schema-valid group identifier (e.g.
- * `cinematic.people`), which is shown as CINEMATIC PEOPLE; dots separate words
- * because the core group pattern forbids spaces.
+ * `group` (or still declare the legacy `technical-fixtures` identifier). The shipped
+ * tree promotes no single-asset rows (`assets/catalog/` is empty), so this group is
+ * only a safety net for a future promoted asset, not a current catalog section. It
+ * is deliberately not the file path (`catalog`), and its label keeps the historical
+ * TECHNICAL FIXTURES name. Startup no longer depends on this group's sort order: the
+ * app uses the explicit `PREFERRED_INITIAL_MODEL_ID` person assembly and falls back
+ * to the first parseable sorted row only when that id is absent. A manifest may
+ * declare its own schema-valid group identifier (e.g. `cinematic.animals`), shown as
+ * CINEMATIC ANIMALS; dots separate words because the core group pattern forbids
+ * spaces.
  */
 export const ASSET_CATALOG_GROUP = 'technical fixtures';
+
+/**
+ * Fallback sidebar group for `assets/assemblies/**` roots without a declared `group`.
+ * The shipped library promotes 13 roots and every one declares its own group
+ * (`cinematic.animals`, `cinematic.environment`, `cinematic.people`, `vehicles`), so
+ * this fallback is only visible when an assembly source omits `group`.
+ */
+export const ASSEMBLY_CATALOG_GROUP = 'assemblies';
 
 /** Authored default animation selection on an external GLB manifest. */
 export interface CatalogAssetAnimation {
@@ -108,6 +121,46 @@ export interface CatalogAssetMetadata {
     provenance: CatalogAssetProvenance | null;
 }
 
+/** Desired animation state authored on an assembly component/group. */
+export interface CatalogAssemblyAnimation {
+    /** glTF animation index inside the leaf's source GLB; null when unset. */
+    clip: number | null;
+    play: boolean;
+    repeat: boolean;
+    speed: number;
+    /** Last authored seek target in seconds; null when unset. */
+    time: number | null;
+}
+
+/** One authored assembly component (asset ref or nested assembly ref). */
+export interface CatalogAssemblyComponent {
+    name: string;
+    /** Library asset id when this component references a GLB source. */
+    asset: string | null;
+    /** Library assembly id when this component nests another definition. */
+    assembly: string | null;
+    transform: CatalogAssetTransform;
+    animationGroup: string | null;
+    animation: CatalogAssemblyAnimation | null;
+}
+
+/**
+ * Source-side projection of a `cinematic.assembly/v1` manifest for the catalog and
+ * inspector. Deliberately tolerant/display-oriented: Rust owns validation,
+ * resolution, cycle detection and bounds derivation. Components keep authored
+ * order. No metrics are derived here (assembly metrics are measured by the
+ * renderer adapter and arrive through snapshots).
+ */
+export interface CatalogAssemblyMetadata {
+    /** Declared source group identifier, or null for the fallback group. */
+    group: string | null;
+    /** Top-level placement declared by the definition (display only). */
+    root: CatalogAssetTransform | null;
+    /** Authored shared animation groups, in JSON key order. */
+    animationGroups: { name: string; animation: CatalogAssemblyAnimation }[];
+    components: CatalogAssemblyComponent[];
+}
+
 // One catalog entry, independent of engine load state (which the dashboard owns).
 export interface CatalogModel {
     /** Stable catalog ID: folder-relative path without `.json` (e.g. "vehicles/car"). */
@@ -140,10 +193,12 @@ export interface CatalogModel {
     sourceId: string | null;
     /** Authored cutscene metadata; null when the root has no `cutscene` object. */
     cutscene: CatalogCutscene | null;
-    /** Authoring format: procedural `cinematic.model/v1` or external GLB manifest. */
+    /** Authoring format: procedural model, external GLB manifest or assembly. */
     sourceKind: CatalogSourceKind;
-    /** External manifest display metadata; null for procedural rows and bad JSON. */
+    /** External manifest display metadata; null for procedural/assembly rows. */
     asset: CatalogAssetMetadata | null;
+    /** Assembly display metadata; null for procedural/asset rows and bad JSON. */
+    assembly: CatalogAssemblyMetadata | null;
 }
 
 export interface CatalogGroup {
@@ -716,11 +771,186 @@ export function parseAssetMetadata(raw: string, fallbackTitle: string): ParsedAs
     };
 }
 
+// ---------------------------------------------------------------- assemblies
+// `cinematic.assembly/v1` display parsing. Like the asset layer this is a tolerant
+// projection for the sidebar/inspector; the Rust resolver is authoritative.
+
+export interface ParsedAssemblyMetadata {
+    title: string;
+    type: string;
+    description: string;
+    sourceName: string | null;
+    sourceId: string | null;
+    parseError: string | null;
+    assembly: CatalogAssemblyMetadata | null;
+}
+
+function parseAssemblyAnimation(value: unknown): CatalogAssemblyAnimation | null {
+    const record = asRecord(value);
+    if (!record) return null;
+    return {
+        clip: readCount(record.clip),
+        play: readBoolean(record.play) ?? true,
+        repeat: readBoolean(record.repeat) ?? true,
+        speed: readNumberStrict(record.speed) ?? 1,
+        time: readSeconds(record.time)
+    };
+}
+
+function parseAssemblyGroups(value: unknown): { name: string; animation: CatalogAssemblyAnimation }[] {
+    const record = asRecord(value);
+    if (!record) return [];
+    const groups: { name: string; animation: CatalogAssemblyAnimation }[] = [];
+    for (const [name, state] of Object.entries(record)) {
+        const animation = parseAssemblyAnimation(state);
+        if (animation) groups.push({ name, animation });
+    }
+    return groups;
+}
+
+function parseAssemblyComponents(value: unknown): CatalogAssemblyComponent[] {
+    if (!Array.isArray(value)) return [];
+    const components: CatalogAssemblyComponent[] = [];
+    for (const entry of value) {
+        const record = asRecord(entry);
+        if (!record) continue;
+        const name = readString(record.name);
+        if (!name) continue;
+        components.push({
+            name,
+            asset: readString(record.asset),
+            assembly: readString(record.assembly),
+            transform: parseAssetTransform(asRecord(record.transform) ? { transform: record.transform } : null) ?? {
+                translation: [0, 0, 0],
+                rotationDeg: [0, 0, 0],
+                scale: [1, 1, 1],
+                controllable: null
+            },
+            animationGroup: readString(record.animation_group ?? record.animationGroup),
+            animation: parseAssemblyAnimation(record.animation)
+        });
+    }
+    return components;
+}
+
+/**
+ * Parse one `cinematic.assembly/v1` manifest for catalog display. Invalid JSON
+ * gets the same visible-row/parseError treatment as the other formats; a valid
+ * document with bad library references stays loadable so the Rust resolver can
+ * report the precise missing id.
+ */
+export function parseAssemblyMetadata(raw: string, fallbackTitle: string): ParsedAssemblyMetadata {
+    const fallback = humanizeModelTitle(fallbackTitle);
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(raw);
+    } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        return {
+            title: fallback,
+            type: 'invalid json',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            parseError: message,
+            assembly: null
+        };
+    }
+    const root = asRecord(parsed);
+    if (!root) {
+        return {
+            title: fallback,
+            type: 'assembly',
+            description: '',
+            sourceName: null,
+            sourceId: null,
+            parseError: 'Assembly manifest must be a JSON object',
+            assembly: null
+        };
+    }
+    return {
+        title: readString(root.name) ?? readString(root.title) ?? fallback,
+        // The manifest has no free-form type; the format itself is the type.
+        type: 'assembly',
+        description: readString(root.description) ?? '',
+        sourceName: readString(root.name) ?? readString(root.title),
+        sourceId: readString(root.id),
+        parseError: null,
+        assembly: {
+            group: readString(root.group),
+            root: parseAssetTransform(asRecord(root.root)),
+            animationGroups: parseAssemblyGroups(root.animation_groups ?? root.animationGroups),
+            components: parseAssemblyComponents(root.components)
+        }
+    };
+}
+
+/**
+ * Normalize an assembly-manifest glob key to an `assets`-root-relative path
+ * (`assemblies/robot.json`), exactly like `normalizeAssetPath` for catalog rows.
+ * The catalog id therefore keeps the `assemblies/` prefix while the inspector
+ * displays `assets/<relativePath>`.
+ */
+export function normalizeAssemblyPath(path: string): string {
+    const posix = path.replace(/\\/g, '/');
+    const lastAssets = posix.lastIndexOf('/assets/');
+    if (posix.startsWith('assets/')) return posix.slice('assets/'.length);
+    if (lastAssets >= 0) return posix.slice(lastAssets + '/assets/'.length);
+    return posix.replace(/^(?:\.\.?\/)+/, '').replace(/^\//, '');
+}
+
+// Build assembly catalog rows from raw `assets/assemblies/**` manifest strings.
+// Rows are registration-only: loading one registers every library source and then
+// calls `load_assembly_json`; no metrics are estimated.
+export function createAssemblyCatalog(
+    sources: Record<string, string>,
+    options: ModelCatalogOptions = {}
+): CatalogModel[] {
+    const models: CatalogModel[] = [];
+    for (const [path, raw] of Object.entries(sources)) {
+        if (typeof raw !== 'string' || isSchemaSourcePath(path)) continue;
+        const relativePath = normalizeAssemblyPath(path);
+        if (options.exclude?.(relativePath)) continue;
+        const slash = relativePath.lastIndexOf('/');
+        const filename = relativePath.slice(slash + 1);
+        const basename = filename.replace(/\.json$/i, '');
+        if (!basename || !relativePath.toLowerCase().endsWith('.json')) continue;
+        const metadata = parseAssemblyMetadata(raw, basename);
+        const id = relativePath.replace(/\.json$/i, '');
+        const declaredGroup = metadata.assembly?.group;
+        const group =
+            declaredGroup !== null && declaredGroup !== undefined ? declaredGroup : ASSEMBLY_CATALOG_GROUP;
+        models.push({
+            id,
+            path,
+            relativePath,
+            group,
+            groupLabel: catalogGroupLabel(group),
+            title: metadata.title,
+            type: metadata.type,
+            description: metadata.description,
+            basename,
+            raw,
+            metrics: null,
+            parseError: metadata.parseError,
+            sourceName: metadata.sourceName,
+            sourceId: metadata.sourceId,
+            cutscene: null,
+            sourceKind: 'assembly',
+            asset: null,
+            assembly: metadata.assembly
+        });
+    }
+    return models.sort(compareCatalogModels);
+}
+
 // Build external-asset catalog rows from raw `assets/catalog/**` manifest strings.
 // A manifest's own schema-valid `group` (dots as word separators) wins; otherwise
-// the fixed `technical fixtures` group keeps the provisional GLB fixtures sorting
-// after PEOPLE and startup on the same procedural default. Metrics stay null:
-// external counts are not measured yet and must never be invented from bounds.
+// the fixed `technical fixtures` group keeps any uncatalogued probe manifest out of
+// the authored families. The shipped tree has no files under `assets/catalog/`, so
+// this builder yields no rows today; the real content is the 13 assembly roots plus
+// 58 hidden component definitions. Metrics stay null: core does not measure external
+// GLBs and counts must never be invented from bounds.
 export function createAssetCatalog(
     sources: Record<string, string>,
     options: ModelCatalogOptions = {}
@@ -736,9 +966,10 @@ export function createAssetCatalog(
         if (!basename || !relativePath.toLowerCase().endsWith('.json')) continue;
         const metadata = parseAssetMetadata(raw, basename);
         const id = relativePath.replace(/\.json$/i, '');
-        // The two library fixtures declare `technical-fixtures`; that identifier has
-        // always been displayed as the fixed TECHNICAL FIXTURES group, so keep the
-        // established key for it and honor any new group a manifest introduces.
+        // The legacy `technical-fixtures` identifier has always been displayed as the
+        // fixed TECHNICAL FIXTURES group, so keep the established key for it and honor
+        // any new group a manifest introduces. No shipped manifest uses it today:
+        // `assets/catalog/` is empty and the two fixture GLBs are uncatalogued probes.
         const declaredGroup = metadata.asset?.group;
         const group =
             declaredGroup !== null && declaredGroup !== undefined && declaredGroup !== 'technical-fixtures'
@@ -762,7 +993,8 @@ export function createAssetCatalog(
             sourceId: metadata.sourceId,
             cutscene: null,
             sourceKind: 'asset',
-            asset: metadata.asset
+            asset: metadata.asset,
+            assembly: null
         });
     }
     return models.sort(compareCatalogModels);
@@ -787,11 +1019,13 @@ function compareCatalogModels(left: CatalogModel, right: CatalogModel): number {
  */
 export function createDashboardCatalog(
     modelSources: Record<string, string>,
-    assetSources: Record<string, string> = {}
+    assetSources: Record<string, string> = {},
+    assemblySources: Record<string, string> = {}
 ): CatalogModel[] {
     return [
         ...createModelCatalog(modelSources),
-        ...createAssetCatalog(assetSources)
+        ...createAssetCatalog(assetSources),
+        ...createAssemblyCatalog(assemblySources)
     ].sort(compareCatalogModels);
 }
 
@@ -829,7 +1063,8 @@ export function createModelCatalog(
             sourceId: metadata.sourceId,
             cutscene: metadata.cutscene,
             sourceKind: 'model',
-            asset: null
+            asset: null,
+            assembly: null
         });
     }
     return models.sort(compareCatalogModels);
@@ -874,6 +1109,13 @@ export function filterCatalogModels(models: readonly CatalogModel[], query: stri
                       model.asset.provenance?.author ?? ''
                   } ${model.asset.provenance?.license ?? ''}`
                 : '',
+            // Assembly rows are searchable by their authored component/library ids
+            // and the words "assembly"/"modular" without changing other matching.
+            model.assembly
+                ? `assembly modular ${model.assembly.components
+                      .flatMap((component) => [component.asset ?? '', component.assembly ?? ''])
+                      .join(' ')}`
+                : '',
             // Film metadata is searchable by its authored name/id plus the words
             // "cutscene"/"film", without changing unrelated model matching.
             model.cutscene
@@ -904,9 +1146,9 @@ export function findCatalogModel(
             model.relativePath === needle ||
             model.sourceId === needle ||
             model.id === normalizedModelPath ||
-            // External rows display `assets/<relativePath>` in the inspector; accept
-            // that spelling as well as the assets-root-relative path.
-            (model.sourceKind === 'asset' &&
+            // External/assembly rows display `assets/<relativePath>` in the
+            // inspector; accept that spelling as well as the root-relative path.
+            ((model.sourceKind === 'asset' || model.sourceKind === 'assembly') &&
                 (model.relativePath === normalizedAssetPath ||
                     `assets/${model.relativePath}` === normalizedAssetPath))
     );

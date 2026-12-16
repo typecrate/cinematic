@@ -1,0 +1,12 @@
+{
+    // Focused strict typecheck for the T65 vehicle authoring tool only. The root typecheck covers the
+    // whole monorepo and parallel runtime work is active, so this config pulls in just this tool's
+    // TypeScript. `bundler` resolution matches the repo policy for extensionless workspace imports.
+    "extends": "../../../../../tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"],
+        "noEmit": true
+    },
+    "include": ["build.ts", "scripts/**/*.ts", "src/**/*.ts"],
+    "exclude": ["node_modules", "Temp", "**/Temp"]
+}

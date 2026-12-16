@@ -227,6 +227,13 @@ pub struct GeneratedModel {
     pub bounds: Bounds,
     pub vertex_count: usize,
     pub triangle_count: usize,
+    /// Per-registration counter stamped by EngineState on every load. Kept out of
+    /// serialized snapshots/model JSON (renderer-only reload detection): an
+    /// unload/reload pair inside one JS tick must respawn the renderer root even
+    /// when the model id/content otherwise looks identical. Procedural models now
+    /// participate exactly like asset/assembly records.
+    #[serde(skip)]
+    pub registration: u64,
     /// Optional authored cutscene registered under `cutscene.id` while this model
     /// is loaded. `unload_model` removes both the model and this definition.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -239,6 +246,12 @@ pub struct GeneratedModel {
     /// record, so status changes never force a catalog rebuild.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub asset: Option<AssetDescriptor>,
+    /// Present only for `cinematic.assembly/v1` records: the resolved leaf list,
+    /// per-leaf transform chains, animation groups and the per-registration
+    /// generation. Such records also have no generated parts; the adapter
+    /// instantiates each leaf's already-loaded source scene under this root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub assembly: Option<crate::assembly::AssemblyDescriptor>,
 }
 
 impl GeneratedModel {

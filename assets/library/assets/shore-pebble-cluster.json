@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-pebble-cluster",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-pebble-cluster",
+    "group": "cinematic.environment",
+    "description": "prop shore-pebble-cluster from sand_rocks_small_01.",
+    "source": {
+        "uri": "assets/environments/shore-pebble-cluster.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -2.3134,
+            -0.0004,
+            -1.9413
+        ],
+        "max": [
+            2.3139,
+            0.5352,
+            1.9415
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/sand_rocks_small_01",
+        "attribution": "Poly Haven CC0 1.0 — sand_rocks_small_01. Decimated for real-time use."
+    }
+}

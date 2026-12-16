@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.animal.grizzly-bear",
+  "name": "Grizzly Bear",
+  "group": "cinematic.animals",
+  "description": "Grizzly Bear: 25,997-triangle quadruped with 29 joints and clips Idle, Roar, Run, Sit, Trot, Walk. Decimated, loop-sealed and ground-clamped for real-time wasm/WebGL2 (game-grade, not photoreal). Source: vinish.dev, CC BY 4.0.",
+  "source": {
+    "uri": "assets/animals/grizzly-bear.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.3482,
+      -0.0008,
+      -1.1581
+    ],
+    "max": [
+      0.3434,
+      1.2935,
+      1.2544
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC BY 4.0",
+    "author": "vinish.dev",
+    "url": "https://vinish.dev/free-3d-models/",
+    "attribution": "\"Grizzly Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  }
+}

@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.landscape-trecime.landscape-tree-a",
+    "name": "Landscape — Dolomites alpine basin — landscape-tree-a",
+    "group": "cinematic.environment",
+    "description": "hero landscape-tree-a from tree_small_02.",
+    "source": {
+        "uri": "assets/environments/landscape-tree-a.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.4404,
+            0.0359,
+            -2.1346
+        ],
+        "max": [
+            1.4344,
+            4.536,
+            2.1351
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rico Cilliers",
+        "url": "https://polyhaven.com/a/tree_small_02",
+        "attribution": "Poly Haven CC0 1.0 — tree_small_02. Decimated for real-time use."
+    }
+}

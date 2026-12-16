@@ -37,17 +37,18 @@ use bevy::{
     },
 };
 use cinematic_core::{
-    AssetStatus, CAMERA_FAR, CAMERA_NEAR, CameraSnapshot, EngineState, Material, MeshData,
-    MovementInput, RenderPose, SharedEngine, WaveTerm, wave_height_and_gradient,
-    wave_normal_with_base,
+    CAMERA_FAR, CAMERA_NEAR, CameraSnapshot, EngineState, Material, MeshData, MovementInput,
+    RenderPose, SharedEngine, WaveTerm, wave_height_and_gradient, wave_normal_with_base,
 };
 
-// External GLB runtime (`cinematic.asset/v1`). Lives in its own module because the
-// load/instantiate/animate lifecycle is long enough to deserve focused tests; this
-// module owns every Bevy type it needs (nothing new leaks through the JS facade).
+// External GLB runtime (`cinematic.asset/v1` + `cinematic.assembly/v1`). Lives in
+// its own module because the load/instantiate/animate lifecycle is long enough to
+// deserve focused tests; this module owns every Bevy type it needs (nothing new
+// leaks through the JS facade).
 mod asset_runtime;
 use asset_runtime::{
-    AssetPlacement, AssetRuntime, advance_asset_loads, on_asset_instance_ready,
+    AssemblyLeafPlacement, AssemblyPlacement, AssetPlacement, AssetRuntime, advance_asset_loads,
+    apply_assembly_animations, compose_leaf_transform, on_asset_instance_ready,
     placement_transform, reconcile_entries,
 };
 
@@ -91,12 +92,24 @@ struct CinematicSceneRoot;
 #[derive(Resource, Default)]
 struct SceneVisuals {
     /// `None` forces a sync on the first frame. A revision change means one or more
-    /// models were loaded (from JS before or after start).
+    /// models were loaded/unloaded (from JS before or after start).
     catalog_revision: Option<u64>,
-    roots: Vec<Entity>,
-    /// Handles created by the current rebuild. Shared materials appear once because
-    /// the transient material cache deduplicates within one sync. Stored so the next
-    /// rebuild can remove the previous assets instead of leaking them.
+    /// Per-model root entities, keyed by the stable runtime model id. Reconciliation
+    /// is incremental: an unrelated catalog change never despawns/respawns an
+    /// existing root, so animations and external instances keep running untouched.
+    roots: HashMap<String, ModelRootVisual>,
+}
+
+/// One rendered model root plus exactly the Mesh/StandardMaterial values created
+/// for it. Handles are released when the root is removed (despawn alone does not
+/// free Mesh/Material assets).
+struct ModelRootVisual {
+    entity: Entity,
+    /// Per-registration generation at spawn time (asset or assembly). A reload of
+    /// the same model id (unload + load in one frame) gets a new generation, so
+    /// this root is respawned with fresh placement entities even though the catalog
+    /// gate only reports one final revision.
+    generation: Option<u64>,
     meshes: Vec<Handle<Mesh>>,
     materials: Vec<Handle<StandardMaterial>>,
 }
@@ -126,6 +139,7 @@ impl Plugin for BevyCinematicPlugin {
                 (
                     sync_models,
                     advance_asset_loads,
+                    apply_assembly_animations,
                     tick_engine,
                     animate_waves,
                     apply_root_transforms,
@@ -326,27 +340,44 @@ fn setup_camera_and_lights(
     ));
 }
 
-/// Drop every asset created by the previous rebuild. The roots are despawned by
-/// `sync_models` as a group, but despawn does not free Mesh/StandardMaterial
-/// values; without this a catalog revision leaked the whole previous GPU/CPU asset
-/// set. Handles are stored exactly once per rebuild (material cache deduplicates
-/// shared materials), so removal is single-pass and safe for shared handles.
-fn release_scene_assets(
+/// Per-registration generation for a model (procedural included). EngineState
+/// stamps every catalog load, so a same-id unload+reload in one tick respawns the
+/// renderer root instead of silently retaining the previous meshes/instances.
+fn model_generation(model: &cinematic_core::GeneratedModel) -> Option<u64> {
+    Some(model.registration)
+}
+
+/// Release the Mesh/StandardMaterial values created for one root. Despawn frees
+/// entities, not asset values; handles are tracked exactly once per root, so this
+/// is single-pass and safe for shared procedural materials.
+fn release_root_assets(
     meshes: &mut Assets<Mesh>,
     materials: &mut Assets<StandardMaterial>,
-    visuals: &mut SceneVisuals,
+    visual: &ModelRootVisual,
 ) {
-    for handle in visuals.meshes.drain(..) {
+    for handle in &visual.meshes {
         meshes.remove(handle.id());
     }
-    for handle in visuals.materials.drain(..) {
+    for handle in &visual.materials {
         materials.remove(handle.id());
     }
 }
 
-/// Rebuild the rendered scene when models are appended. Mesh vertices include all
-/// authored transforms, so every part is a child with an identity Transform; only
-/// the root moves for possession.
+/// Reconcile the rendered scene with the live catalog INCREMENTALLY.
+///
+/// Why not rebuild everything on every revision: an assembly instance's animation
+/// players, imported world instances and source loads all belong to their root.
+/// Despawning/rebuilding the whole scene because an unrelated model was appended
+/// would restart every animation and re-spawn every GLB. Therefore:
+///   * roots are keyed by stable model id; only removed/changed ids are despawned,
+///   * only new ids get a fresh root and (for external content) placement entities,
+///   * existing roots are left completely untouched (their pose is applied by
+///     `apply_root_transforms` every frame anyway).
+///
+/// A same-id assembly reload is detected through the per-registration generation.
+// System params are Bevy resources/queries; the count is the system signature, not
+// a call-site argument list (same allow as `advance_asset_loads`).
+#[allow(clippy::too_many_arguments)]
 fn sync_models(
     shared: Res<CinematicBridge>,
     mut visuals: ResMut<SceneVisuals>,
@@ -355,8 +386,9 @@ fn sync_models(
     mut materials: ResMut<Assets<StandardMaterial>>,
     asset_server: Res<AssetServer>,
     mut asset_runtime: ResMut<AssetRuntime>,
+    mut graphs: ResMut<Assets<AnimationGraph>>,
 ) {
-    let (revision, models, poses, statuses) = {
+    let (revision, models, poses, orphan_graphs) = {
         let Ok(engine) = shared.0.lock() else {
             return;
         };
@@ -365,8 +397,7 @@ fn sync_models(
             return;
         }
         let models = engine.models().to_vec();
-        // Capture the current runtime pose for every model so a reload (which
-        // happens when a later model is appended after the user has moved something)
+        // Capture the current runtime pose for every model so a newly added root
         // does not flash at identity for one frame.
         let poses: HashMap<String, RenderPose> = models
             .iter()
@@ -376,36 +407,46 @@ fn sync_models(
                     .map(|pose| (model.id.clone(), pose))
             })
             .collect();
-        // Current readiness per external id. `ensure_entry` uses a Pending status to
-        // distinguish a fresh registration from the failed registration it must not
-        // retry (unload + reload can both happen before this sync).
-        let statuses: HashMap<String, AssetStatus> = models
-            .iter()
-            .filter(|model| model.asset.is_some())
-            .filter_map(|model| {
-                engine
-                    .asset_status(&model.id)
-                    .map(|status| (model.id.clone(), status))
-            })
-            .collect();
-        // Prune loader entries for unloaded external models before the scene
-        // rebuild attaches replacements. This runs under the same revision gate as
-        // the visuals, so a status-only change (ready/failed) never reseeds them.
-        reconcile_entries(&mut asset_runtime, &engine);
-        (revision, models, poses, statuses)
+        // Prune adapter entries for unloaded models and sources nothing references.
+        // This runs under the same revision gate as the visuals, so a status-only
+        // change (ready/failed) never touches the scene or the source cache.
+        let orphan_graphs = reconcile_entries(&mut asset_runtime, &engine);
+        (revision, models, poses, orphan_graphs)
     };
-
-    for root in visuals.roots.drain(..) {
-        // Recursively despawns ChildOf descendants as documented by Bevy 0.20.
-        commands.entity(root).despawn();
+    for handle in orphan_graphs {
+        graphs.remove(handle.id());
     }
-    // Free the previous rebuild's asset values before adding the replacement set.
-    // Despawn commands are applied later this frame, so no frame renders between
-    // the old entities losing their handles and the new ones being spawned.
-    release_scene_assets(&mut meshes, &mut materials, &mut visuals);
+
+    // Remove roots that disappeared, or whose assembly registration generation
+    // changed (same id, fresh registration). Everything else is preserved.
+    let remove_ids: Vec<String> = visuals
+        .roots
+        .iter()
+        .filter(|(id, visual)| {
+            let model = models.iter().find(|model| &model.id == *id);
+            match model {
+                Some(model) => model_generation(model) != visual.generation,
+                None => true,
+            }
+        })
+        .map(|(id, _)| id.clone())
+        .collect();
+    for id in remove_ids {
+        if let Some(visual) = visuals.roots.remove(&id) {
+            // Recursively despawns ChildOf descendants (placement + world instance).
+            commands.entity(visual.entity).despawn();
+            release_root_assets(&mut meshes, &mut materials, &visual);
+        }
+    }
 
     let mut material_cache: HashMap<MaterialKey, Handle<StandardMaterial>> = HashMap::new();
     for model in &models {
+        if visuals.roots.contains_key(&model.id) {
+            continue;
+        }
+        // Per-root material cache: a material shared between roots must not be
+        // released when the first root goes away, so handle ownership is per root.
+        material_cache.clear();
         let root_transform = poses
             .get(&model.id)
             .map(|pose| {
@@ -422,15 +463,17 @@ fn sync_models(
                 Visibility::default(),
             ))
             .id();
-        visuals.roots.push(root);
+        let mut visual = ModelRootVisual {
+            entity: root,
+            generation: model_generation(model),
+            meshes: Vec::new(),
+            materials: Vec::new(),
+        };
 
         // External (cinematic.asset/v1) model: core supplies no generated parts.
         // The root above already applies core's runtime pose (translation pivots the
         // declared world-bounds center). This child owns the manifest root TRS and
-        // receives `WorldAssetRoot` once the GLB scene is ready. The imported
-        // vertices stay GLB-local: core's declared `bounds` already include the root
-        // TRS, so applying it here and the pose there is exactly one application of
-        // each, never root transforms twice on the same vertices.
+        // receives `WorldAssetRoot` once the GLB scene is ready.
         if let Some(descriptor) = &model.asset {
             let placement = commands
                 .spawn((
@@ -442,31 +485,64 @@ fn sync_models(
                     ChildOf(root),
                 ))
                 .id();
-            // Starts (or reuses) the single full-GLTF load. No I/O here: this is an
-            // AssetServer request; the scene spawns asynchronously via
-            // `advance_asset_loads` and reports ready through `WorldInstanceReady`.
-            asset_runtime.ensure_entry(
+            asset_runtime.ensure_asset_model(&asset_server, &model.id, descriptor, placement);
+            visuals.roots.insert(model.id.clone(), visual);
+            continue;
+        }
+
+        // Assembly instance: one assembly placement (top-level definition root)
+        // and one child placement per resolved asset leaf. Each leaf carries the
+        // composed component chain; the runtime inserts `WorldAssetRoot` into the
+        // leaf once its source scene is ready.
+        if let Some(descriptor) = &model.assembly {
+            let assembly_root = commands
+                .spawn((
+                    Name::new(format!("{} (assembly root)", model.name)),
+                    AssemblyPlacement,
+                    placement_transform(&descriptor.root),
+                    ChildOf(root),
+                ))
+                .id();
+            let mut leaf_entities = HashMap::new();
+            for leaf in &descriptor.leaves {
+                let entity = commands
+                    .spawn((
+                        Name::new(format!("{} / {}", model.name, leaf.key)),
+                        AssemblyLeafPlacement {
+                            instance_id: model.id.clone(),
+                            key: leaf.key.clone(),
+                        },
+                        compose_leaf_transform(&leaf.transforms),
+                        ChildOf(assembly_root),
+                    ))
+                    .id();
+                leaf_entities.insert(leaf.key.clone(), entity);
+            }
+            let replaced_graphs = asset_runtime.ensure_assembly_instance(
                 &asset_server,
                 &model.id,
                 descriptor,
-                placement,
-                statuses.get(&model.id).copied(),
+                &leaf_entities,
             );
+            for handle in replaced_graphs {
+                graphs.remove(handle.id());
+            }
+            visuals.roots.insert(model.id.clone(), visual);
             continue;
         }
 
         for part in &model.parts {
             let animated = part.motion.as_ref();
             let mesh_handle = meshes.add(mesh_from_core(&part.mesh, animated.is_some()));
-            visuals.meshes.push(mesh_handle.clone());
+            visual.meshes.push(mesh_handle.clone());
             let key = MaterialKey::from(&part.material);
             // Track each newly created material once; shared materials stay shared
-            // within this rebuild and are removed exactly once on the next sync.
+            // within this root and are removed exactly once on removal.
             let material_handle = match material_cache.entry(key) {
                 Entry::Occupied(entry) => entry.get().clone(),
                 Entry::Vacant(entry) => {
                     let handle = materials.add(material_from_core(&part.material));
-                    visuals.materials.push(handle.clone());
+                    visual.materials.push(handle.clone());
                     entry.insert(handle).clone()
                 }
             };
@@ -482,8 +558,7 @@ fn sync_models(
             if let Some(terms) = animated {
                 // MAIN_WORLD retention lets animate_waves mutate the same Mesh every
                 // frame; static parts stay RENDER_WORLD-only. NoFrustumCulling avoids
-                // a per-frame AABB recompute (the authored mesh AABB is flat, while
-                // wave displacement moves Y only; XZ extent is unchanged).
+                // a per-frame AABB recompute.
                 entity.insert((
                     WaveMeshVisual {
                         handle: mesh_handle,
@@ -495,6 +570,7 @@ fn sync_models(
                 ));
             }
         }
+        visuals.roots.insert(model.id.clone(), visual);
     }
     visuals.catalog_revision = Some(revision);
 }
@@ -725,10 +801,40 @@ pub fn with_engine<R>(
 mod tests {
     use super::*;
 
-    // Resource-level, GPU-free proof that a rebuild releases the previous asset
-    // values instead of retaining every historical mesh/material in Assets.
+    // T39 finding 7: procedural models used to report no generation, so a same-id
+    // unload+reload in ONE JS tick kept the stale renderer root (old meshes stayed
+    // visible). Every registration now stamps `GeneratedModel::registration`, which
+    // is what `model_generation` returns for every format.
     #[test]
-    fn release_scene_assets_removes_stored_mesh_and_material_handles() {
+    fn model_generation_advances_for_a_procedural_same_id_reload() {
+        const CUBE: &str = r#"{
+            "schema": "cinematic.model/v1",
+            "id": "gate.cube",
+            "name": "Gate Cube",
+            "root": { "geometry": { "kind": "cuboid", "size": [1.0, 1.0, 1.0] } }
+        }"#;
+        let mut engine = EngineState::new();
+        let id = engine.load_model_json(CUBE).unwrap();
+        let generation = |engine: &EngineState| {
+            engine
+                .models()
+                .iter()
+                .find(|model| model.id == id)
+                .map(model_generation)
+                .expect("model present")
+        };
+        assert_eq!(generation(&engine), Some(1));
+        // Unload + reload with no adapter frame in between: the catalog gate only
+        // observes the final state, and the registration still advances.
+        engine.unload_model(&id).unwrap();
+        engine.load_model_json(CUBE).unwrap();
+        assert_eq!(generation(&engine), Some(2));
+    }
+
+    // Resource-level, GPU-free proof that removing one root releases exactly its
+    // mesh/material values instead of retaining every historical asset.
+    #[test]
+    fn release_root_assets_removes_the_roots_mesh_and_material_handles() {
         let mut meshes = Assets::<Mesh>::default();
         let mut materials = Assets::<StandardMaterial>::default();
         let mesh = meshes.add(Mesh::new(
@@ -736,18 +842,17 @@ mod tests {
             RenderAssetUsages::default(),
         ));
         let material = materials.add(StandardMaterial::default());
-        let mut visuals = SceneVisuals {
+        let visual = ModelRootVisual {
+            entity: Entity::PLACEHOLDER,
+            generation: None,
             meshes: vec![mesh.clone()],
             materials: vec![material.clone()],
-            ..Default::default()
         };
 
-        release_scene_assets(&mut meshes, &mut materials, &mut visuals);
+        release_root_assets(&mut meshes, &mut materials, &visual);
 
         assert!(meshes.get(mesh.id()).is_none());
         assert!(materials.get(material.id()).is_none());
-        assert!(visuals.meshes.is_empty());
-        assert!(visuals.materials.is_empty());
     }
 
     // GPU-free proof that the per-frame wave path updates the same Bevy Mesh in

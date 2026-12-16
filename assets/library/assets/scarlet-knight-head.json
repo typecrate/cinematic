@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.person.scarlet-knight-head",
+  "name": "Scarlet Knight Head (modular component)",
+  "group": "cinematic.people",
+  "description": "Head component of the modular Scarlet Knight: neck/head split with eyes, brows, lashes, teeth and hair (KnightBase_* nodes). Shares the person's 53-joint rig, identity root and coordinates, so it starts at the same clip and time as every other component. MakeHuman card hair and painted brows; no photorealism claim.",
+  "source": {
+    "uri": "assets/people/scarlet-knight-head.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.229174,
+      0.724058,
+      -0.216687
+    ],
+    "max": [
+      0.218588,
+      1.707016,
+      0.510069
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": false
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "Lennart Demes / ambientCG; MargaretToigo; ambientCG (Lennart Demes); colormass / Rico Cilliers; culturalibre; makehuman_system",
+    "url": "https://quaternius.com/packs/universalanimationlibrary.html",
+    "attribution": "Scarlet Knight (head) by this repository's open-base character pipeline: MakeHuman/MPFB CC0 body, skin and system assets, CC0 garment/shoe packs, CC0 material scans, and Quaternius Universal Animation Library 1 Standard clips (CC0). Full source list: public/assets/people/ATTRIBUTION.md and provenance.json."
+  }
+}

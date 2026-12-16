@@ -22,7 +22,7 @@
  * app or test builds: regenerating MPFB sources is a minutes-scale authoring job.
  */
 
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import {
@@ -53,8 +53,20 @@ import {
 import { ensureCache, ensureMpfbExtension, ensureSystemData, summarizeCache, verifyBlender } from './lib/cache';
 import { canonicalizeGlbTangents, inspectGlb, stripAnimationChannels, validateComponentAssemblies, type AnimationExpectation, type GlbReport } from './lib/glb';
 import { assemblyMetadata, resolveVariants, variantById, type AnimationPlan, type ResolvedVariant } from './lib/variants';
+import {
+    assemblyId,
+    assemblyManifest,
+    assetId,
+    assetManifest,
+    assetProvenance,
+    attributionMarkdown,
+    modularComponents,
+    provenanceDocument,
+    type EnvelopeReport,
+    type ManifestContext
+} from './lib/manifests';
 
-type Mode = 'check' | 'generate' | 'inspect' | 'render' | 'browser' | 'promote' | 'all';
+type Mode = 'check' | 'generate' | 'inspect' | 'render' | 'browser' | 'promote' | 'manifests' | 'bundle' | 'all';
 type BuildLogger = (message: string) => void;
 
 const MODE_FLAGS: Array<{ flag: string; mode: Mode }> = [
@@ -64,6 +76,8 @@ const MODE_FLAGS: Array<{ flag: string; mode: Mode }> = [
     { flag: '--render', mode: 'render' },
     { flag: '--browser', mode: 'browser' },
     { flag: '--promote', mode: 'promote' },
+    { flag: '--manifests', mode: 'manifests' },
+    { flag: '--bundle', mode: 'bundle' },
     { flag: '--all', mode: 'all' }
 ];
 
@@ -93,6 +107,8 @@ function parseMode(args: string[]): Mode {
     if (selected.includes('render')) return 'render';
     if (selected.includes('browser')) return 'browser';
     if (selected.includes('promote')) return 'promote';
+    if (selected.includes('manifests')) return 'manifests';
+    if (selected.includes('bundle')) return 'bundle';
     // A bare invocation is the complete evidence build. `--check` remains the
     // cheap validation mode for CI or a pre-flight review.
     return 'all';
@@ -110,6 +126,8 @@ function usage(): void {
             '  --render     reload each GLB in Blender and render evidence (stills + animated frames)',
             '  --browser    load the components/animated GLBs through the production cinematic wasm',
             '  --promote    copy the PUBLISHED variant GLBs into the cinematic package and write provenance',
+            '  --manifests  write hidden-library-ready cinematic.asset/v1 + cinematic.assembly/v1 (Temp only)',
+            '  --bundle     write the COMPLETE installable promotion bundle (GLBs + manifests + attribution + promotion-plan.json) into Temp',
             '  --all        generate + render + browser (default)',
             '',
             'Options:',
@@ -117,6 +135,7 @@ function usage(): void {
             '  --workspace <path>   scratch root inside Temp (default Temp/character-authoring)',
             '  --cache <path>       verified download/extraction cache (default <workspace>/cache)',
             '  --armour-module <p>  override the recipe.armour.module path',
+            '  --bundle-dir <path>  bundle root inside Temp (default <workspace>/bundle)',
             '  --help'
         ].join('\n')
     );
@@ -141,6 +160,8 @@ const ARMOUR_MODULE_OVERRIDE = argValue(ARGS, '--armour-module', '');
 const RENDER_SCRIPT = join(TOOL_ROOT, 'scripts/render_glb.py');
 const GENERATE_SCRIPT = join(TOOL_ROOT, 'scripts/generate_character.py');
 const RETARGET_SCRIPT = join(TOOL_ROOT, 'scripts/ual_retarget.py');
+// T44 held-sword prop builder (procedural, no downloaded source; see scripts/sword.py).
+const SWORD_SCRIPT = join(TOOL_ROOT, 'scripts/sword.py');
 // Playwright's browser binaries live in the user cache, not in the isolated
 // Blender HOME. Reading those shared binaries is safe; all profiles/temp are
 // written under this workspace by browser/run.ts.
@@ -156,6 +177,17 @@ const REQUESTED = argValues(ARGS, '--variant');
 const VARIANTS = REQUESTED.length === 0 ? ALL_VARIANTS : REQUESTED.map((id) => variantById(ALL_VARIANTS, id));
 const PUBLISHED_VARIANTS = ALL_VARIANTS.filter((variant) => variant.published);
 const PUBLIC_PEOPLE_DIR = join(REPO_ROOT, 'public/assets/people');
+// T54 promotion bundle + install targets. The bundle mirrors the install layout, so a
+// promotion step copies `bundle/<target>` to `<target>` from the plan rows.
+const BUNDLE_DIR = assertInsideTemp(argValue(ARGS, '--bundle-dir', join(WORKSPACE, 'bundle')));
+const PEOPLE_GLB_TARGET_DIR = 'public/assets/people';
+const CATALOG_TARGET_DIR = 'assets/catalog';
+const ASSEMBLY_TARGET_DIR = 'assets/assemblies';
+// T66 hidden library channel: `assets/library/assets/**` definitions register silently,
+// so the 11 head/body/armour/sword manifests must NOT go to the visible `assets/catalog/`
+// (that glob is for optional visible single-asset rows). The 3 people assemblies stay
+// under `assets/assemblies/` because they are user-facing roots.
+const LIBRARY_TARGET_DIR = 'assets/library/assets';
 
 const BLENDER_ARTIFACT = artifactById(lock, 'blender');
 const BLENDER = join(extractionPath(CACHE_ROOT, BLENDER_ARTIFACT), 'blender-4.5.17-linux-x64', 'blender');
@@ -305,7 +337,7 @@ function inspectOutputs(variant: ResolvedVariant, write = true, comparePublished
     }
     // The union/IBM check is the structural proof that the components are one asset
     // set, not separately generated characters.
-    validateComponentAssemblies(reports.combined, reports.head, reports.body, variant.recipe, reports.armour);
+    validateComponentAssemblies(reports.combined, reports.head, reports.body, variant.recipe, reports.armour, reports.sword);
     for (const component of variant.components) {
         assert(
             reports[component].meshes.length === variant.recipe.components[component].nodes.length,
@@ -324,6 +356,15 @@ function inspectOutputs(variant: ResolvedVariant, write = true, comparePublished
     const budgets = variant.recipe.export.fileBudgetsBytes as Record<string, number>;
     for (const [name, report] of Object.entries(reports)) {
         assert(report.file.bytes <= budgets[name], `${variant.id}/${name}.glb ${report.file.bytes} exceeds budget ${budgets[name]}`);
+    }
+    // T44 real-time budget: a variant may pin a body triangle ceiling. This is checked
+    // on the shipped bytes, not on the Blender scene, so decimation drift is caught.
+    const maxBodyTriangles = Number(variant.recipe.export.maxBodyTriangles ?? 0);
+    if (maxBodyTriangles > 0) {
+        assert(
+            reports.body.totals.triangles <= maxBodyTriangles,
+            `${variant.id}/body has ${reports.body.totals.triangles} triangles, real-time budget is ${maxBodyTriangles}`
+        );
     }
 
     // Cross-check the Blender texture report's colorspaces against the material map
@@ -364,13 +405,32 @@ function inspectOutputs(variant: ResolvedVariant, write = true, comparePublished
     let publishedComparison: Record<string, string> | null = null;
     if (comparePublished && variant.published && existsSync(publishedProvenance)) {
         const rows: Record<string, string> = {};
+        // The published bytes are the T26 static set: no sword prop. Comparing them
+        // with the T44 recipe (whose combined now contains KnightBase_Sword) would
+        // fail on a correct file, so the comparison uses a published projection of the
+        // recipe with the sword node removed. The sword component itself reports
+        // "absent-from-published" below, which is the honest statement.
+        const swordNodes = new Set(variant.recipe.components.sword?.nodes ?? []);
+        const publishedRecipe: typeof variant.recipe =
+            swordNodes.size === 0
+                ? variant.recipe
+                : {
+                      ...variant.recipe,
+                      components: {
+                          ...variant.recipe.components,
+                          combined: {
+                              ...variant.recipe.components.combined,
+                              nodes: variant.recipe.components.combined.nodes.filter((node) => !swordNodes.has(node))
+                          }
+                      }
+                  };
         for (const component of variant.components) {
             const publishedPath = join(PUBLIC_PEOPLE_DIR, variant.outputNames[component]);
             if (!existsSync(publishedPath)) {
                 rows[component] = 'absent-from-published';
                 continue;
             }
-            const publishedReport = inspectGlb(publishedPath, variant.recipe, component);
+            const publishedReport = inspectGlb(publishedPath, publishedRecipe, component);
             const sameTotals =
                 publishedReport.totals.vertices === reports[component].totals.vertices &&
                 publishedReport.totals.triangles === reports[component].totals.triangles;
@@ -451,7 +511,19 @@ function inspectOutputs(variant: ResolvedVariant, write = true, comparePublished
             structural: Object.fromEntries(variant.components.map((component) => [component, reports[component].structuralSha256])),
             colorspaces: Object.fromEntries(expectedColorspace),
             publishedComparison,
-            animationEnvelope: envelopeCheck
+            publishedComparisonNote:
+                'The published bytes are the T26 static set (no sword prop). head/body/armour are compared against it at 1 mm; the sword component is absent and the combined delta is exactly the +332 sword triangles.',
+            animationEnvelope: envelopeCheck,
+            // T44 cost + clearance triage: the body triangle budget and the measured
+            // plate-graze breakdown live in the same checks block as the other
+            // structural evidence so a reviewer does not have to open Blender's report.
+            cost: {
+                bodyTriangles: reports.body.totals.triangles,
+                bodyTriangleBudget: maxBodyTriangles > 0 ? maxBodyTriangles : null,
+                decimation: (generation as { decimation?: unknown } | null)?.decimation ?? null
+            },
+            armourClearance: (generation?.armour as { clearance?: unknown } | undefined)?.clearance ?? null,
+            animationClearance: (generation as { animationClearance?: { worst?: unknown } } | null)?.animationClearance?.worst ?? null
         },
         animation: {
             group: variant.id,
@@ -476,6 +548,14 @@ function runGeneration(variant: ResolvedVariant): GenerationReport {
     const armour = variant.recipe.armour;
     const armourEnabled = armour !== null && armour !== undefined && armour.enabled !== false;
     const armourModule = ARMOUR_MODULE_OVERRIDE.length > 0 ? ARMOUR_MODULE_OVERRIDE : join(REPO_ROOT, String(armour?.module ?? 'tools/character-authoring/armour.py'));
+    // T44: the sword prop is a real component, so it must exist whenever the recipe
+    // declares it (and never when it does not).
+    const sword = variant.recipe.sword;
+    const swordEnabled = sword !== undefined && sword !== null && sword.enabled === true;
+    assert(
+        swordEnabled === variant.components.includes('sword'),
+        `${variant.id}: sword config and sword component disagree (${swordEnabled} vs ${variant.components.includes('sword')})`
+    );
     const plan: AnimationPlan = variant.animation;
     const inputPath = join(dirs.out, 'generation-input.json');
     writeJson(inputPath, {
@@ -491,6 +571,10 @@ function runGeneration(variant: ResolvedVariant): GenerationReport {
         armour: {
             enabled: armourEnabled,
             module: armourEnabled ? armourModule : null
+        },
+        sword: {
+            enabled: swordEnabled,
+            module: swordEnabled ? SWORD_SCRIPT : null
         },
         animation: {
             enabled: true,
@@ -521,6 +605,16 @@ function runGeneration(variant: ResolvedVariant): GenerationReport {
         );
     } else {
         assert((report.armour as { enabled?: boolean } | undefined)?.enabled === false, `${variant.id}: unexpected armour build`);
+    }
+    // Sword prop evidence: the mesh must exist, be rigid-weighted to the declared
+    // hand bone, and keep its tip above the floor budget.
+    if (swordEnabled) {
+        const swordReport = report.sword as { handBone?: string; tipZ?: number; materials?: string[] } | undefined;
+        assert(swordReport?.handBone === sword?.handBone, `${variant.id}: sword is not bound to ${sword?.handBone}`);
+        const minTip = Number((sword?.pose as Record<string, number> | undefined)?.minTipHeightM ?? 0.02);
+        assert(typeof swordReport?.tipZ === 'number' && swordReport.tipZ >= minTip, `${variant.id}: sword tip ${swordReport?.tipZ} is below ${minTip}`);
+    } else {
+        assert((report.sword as { enabled?: boolean } | undefined)?.enabled === false, `${variant.id}: unexpected sword build`);
     }
     assert(
         Object.keys(report.exports).sort().join(',') === [...variant.components].sort().join(','),
@@ -663,6 +757,11 @@ function writeBuildReport(variant: ResolvedVariant, generation: GenerationReport
                   canonicalization: generation.canonicalization,
                   skinning: generation.skinning,
                   garmentPush: generation.garmentPush,
+                  // T44 evidence blocks: export decimation, skin-texture retouch (nail
+                  // highlights) and the held-sword placement/grounding proof.
+                  decimation: generation.decimation ?? null,
+                  textureRetouch: generation.textureRetouch ?? null,
+                  sword: generation.sword ?? null,
                   teeth: generation.teeth,
                   armour: generation.armour ?? null,
                   influenceLimits: generation.influenceLimits ?? null,
@@ -695,7 +794,7 @@ function writeBuildReport(variant: ResolvedVariant, generation: GenerationReport
         warnings: generation?.warnings ?? [],
         unrun: [
             'photoreal skin/face and mocap-quality animation: UAL clips are hand-keyed library animation',
-            'runtime assembly/synchronised animation groups: T32/P0 owns that work; T34 only defines the contract',
+            'engine-side instantiation: T44 emits and core-validates cinematic.asset/v1 + cinematic.assembly/v1 manifests, but nothing is promoted into the catalog or the dashboard',
             'measured renderer vertex/triangle metrics for external GLBs, cloth simulation and strand hair'
         ],
         ...extra
@@ -710,18 +809,34 @@ function runRender(variant: ResolvedVariant): Record<string, unknown> {
     const inputPath = join(dirs.out, 'render-input.json');
     // Every evidence image is rendered from the re-imported GLB bytes, not the
     // authoring scene, so armour/texture/alpha/animation defects would show up here.
+    // The close-up target follows the pieces that actually exist: a cuirass variant
+    // frames the chest, a gorget/pauldron-only variant frames the shoulders/neck
+    // instead of an empty chest. Shared by the armour file and the combined reference.
+    const armourPieces = (variant.recipe.armour?.config as { pieces?: Record<string, boolean> } | undefined)?.pieces ?? {};
+    const armourCloseZRatio = armourPieces.breastplate || armourPieces.backplate ? 0.67 : 0.86;
     const files: Array<Record<string, unknown>> = variant.components.map((component) => {
         const base: Record<string, unknown> = { id: component, path: paths[component], component };
         if (component === 'head') base.headClose = true;
-        if (component === 'body') base.detailClose = true;
+        if (component === 'body') {
+            base.detailClose = true;
+            // T54: the body carries the hands, so it carries the nail-retouch evidence.
+            base.handClose = true;
+        }
         if (component === 'armour') {
             base.armourClose = true;
+            base.armourCloseZRatio = armourCloseZRatio;
             base.posedJoints = true;
+        }
+        if (component === 'sword') {
+            // The sword is a small prop, so it needs its own framed close-up in
+            // addition to the standard front/back/three-quarter views.
+            base.swordClose = true;
         }
         if (component === 'combined') {
             base.headClose = true;
             base.detailClose = true;
             base.armourClose = variant.components.includes('armour');
+            base.armourCloseZRatio = armourCloseZRatio;
             base.posedJoints = true;
             // Animated evidence: idle/walk/run poses at a mid-clip frame, plus the
             // front / three-quarter / back contact frames of the walk cycle.
@@ -841,11 +956,412 @@ function runBrowser(variant: ResolvedVariant): Record<string, unknown> {
 }
 
 /**
+ * T44/T66 hidden-library staging output. Everything lands under
+ * `Temp/<workspace>/promotion`: per-component `cinematic.asset/v1` definitions under
+ * `assets/library/assets/` (silent, never catalog rows), one `cinematic.assembly/v1`
+ * per person under `assets/assemblies/`, a human ATTRIBUTION.md and a machine
+ * provenance.json. No file here is copied into `public/` or `assets/`: promotion stays
+ * an explicit, separate action.
+ *
+ * The offline `combined` GLB is intentionally absent from every manifest, because the
+ * modular assembly is the real runtime entity.
+ */
+function writeManifestBundle(variants: ResolvedVariant[]): { root: string; library: Record<string, string>; assemblies: Record<string, string>; attribution: string; provenance: string } {
+    const root = ensureDir(join(WORKSPACE, 'promotion'));
+    // T66: component definitions are hidden library assets, not visible catalog rows.
+    const libraryDir = ensureDir(join(root, LIBRARY_TARGET_DIR));
+    const assemblyDir = ensureDir(join(root, 'assets/assemblies'));
+    const peopleDir = ensureDir(join(root, 'assets/people'));
+    const contexts: ManifestContext[] = [];
+    const generationByVariant: Record<string, Record<string, unknown> | null> = {};
+    const library: Record<string, string> = {};
+    const assemblies: Record<string, string> = {};
+    for (const variant of variants) {
+        // Re-inspect the shipped bytes so the manifest bounds/hashes cannot be
+        // generated from a stale report.
+        const aggregate = inspectOutputs(variant, true);
+        const generationPath = join(variantDirs(variant).out, 'generation-report.json');
+        const generation = existsSync(generationPath) ? readJson<GenerationReport>(generationPath) : null;
+        assert(generation !== null, `${variant.id}: generation report is required to declare animated manifest bounds`);
+        // Explicit null/undefined pair instead of `!= null`: the strict lint profile
+        // (tools/eslint.config.mjs, eqeqeq 'always') forbids the loose comparison, and an
+        // older generation report may carry the key as null rather than omit it.
+        const envelopeReport = generation.animation?.envelope;
+        assert(
+            envelopeReport !== null && envelopeReport !== undefined,
+            `${variant.id}: generation report has no animated envelope`
+        );
+        const context: ManifestContext = {
+            variant,
+            reports: aggregate.components,
+            // The asserted envelope above, not a second property read: the declared
+            // per-component bounds must come from the same report that was validated.
+            envelope: envelopeReport as unknown as EnvelopeReport
+        };
+        contexts.push(context);
+        generationByVariant[variant.id] = generation as unknown as Record<string, unknown>;
+        for (const component of modularComponents(variant)) {
+            const path = join(libraryDir, `${variant.id}-${component}.json`);
+            writeJson(path, assetManifest(context, component));
+            library[`${variant.id}/${component}`] = relativeToRepo(path);
+        }
+        const assemblyPath = join(assemblyDir, `${variant.id}.json`);
+        writeJson(assemblyPath, assemblyManifest(context));
+        assemblies[variant.id] = relativeToRepo(assemblyPath);
+        // Per-variant catalog provenance next to the build evidence, so a promotion
+        // step never has to re-derive the licence block from the recipe.
+        writeJson(join(variantDirs(variant).out, 'catalog-provenance.json'), {
+            schema: 'typecrate.character-authoring.catalog-provenance/v1',
+            variantId: variant.id,
+            assemblyId: assemblyId(variant),
+            components: Object.fromEntries(
+                modularComponents(variant).map((component) => [component, assetId(variant, component)])
+            ),
+            provenance: assetProvenance(variant, modularComponents(variant))
+        });
+        // Keep the T34 per-variant metadata next to the build report for existing
+        // consumers, but it is no longer the runtime contract; the assembly above is.
+        writeJson(join(variantDirs(variant).out, 'assembly.json'), assemblyMetadata(variant));
+    }
+    const attribution = join(peopleDir, 'ATTRIBUTION.md');
+    writeFileSync(attribution, attributionMarkdown(ALL_VARIANTS, lock, contexts, generationByVariant));
+    const provenance = join(peopleDir, 'provenance.json');
+    writeJson(provenance, provenanceDocument(contexts, generationByVariant));
+    writeJson(join(root, 'promotion.json'), {
+        schema: 'typecrate.character-authoring.promotion/v1',
+        generatedAt: new Date().toISOString(),
+        note: 'Hidden-library staging only: component manifests go to assets/library/assets (silent definitions, never visible rows), assembly roots to assets/assemblies, plus attribution/provenance; no GLBs. Nothing here is copied into public/; the installable artifact is --bundle.',
+        variants: variants.map((variant) => ({
+            id: variant.id,
+            assembly: assemblyId(variant),
+            components: modularComponents(variant).map((component) => ({ component, asset: assetId(variant, component) })),
+            animationGroup: assemblyMetadata(variant).animationGroup
+        })),
+        library,
+        assemblies,
+        attribution: relativeToRepo(attribution),
+        provenance: relativeToRepo(provenance)
+    });
+    return { root: relativeToRepo(root), library, assemblies, attribution: relativeToRepo(attribution), provenance: relativeToRepo(provenance) };
+}
+
+/**
+ * T54 promotion bundle: a COMPLETE, self-contained installable tree under Temp.
+ *
+ * The T50 staging directory held manifests only — its asset URIs pointed at
+ * `assets/people/*.glb` files that existed solely under `out/<variant>/`, so it could
+ * not be installed, and `--promote` (single published variant, no manifests) could not
+ * install the roster. This writes every byte an installer needs, laid out EXACTLY like
+ * the install targets (`bundle/<target path>`), plus `promotion-plan.json`, which lists
+ * every install/replace/remove decision, the id collisions with the legacy catalogs,
+ * the placement decision, and the verification results.
+ *
+ * T66: the 11 component manifests are written to `assets/library/assets/`, the hidden
+ * definition channel, so the promoted dashboard shows only the 3 people assemblies.
+ *
+ * Nothing here is copied into the real tree: promotion stays a separate, explicit step.
+ */
+function writePromotionBundle(variants: ResolvedVariant[]): { root: string; plan: string; files: number; bytes: number } {
+    // Rebuild from scratch. The T53 failure mode was a staging tree that looked complete
+    // but was not; a stale GLB or manifest left over from an earlier roster would make a
+    // copy-the-tree installer install files the plan does not mention, so the bundle is
+    // wiped (it lives under Temp and is fully derived) before anything is written.
+    const bundleRoot = assertInsideTemp(BUNDLE_DIR);
+    rmSync(bundleRoot, { recursive: true, force: true });
+    const libraryDir = ensureDir(join(bundleRoot, LIBRARY_TARGET_DIR));
+    const assemblyDir = ensureDir(join(bundleRoot, ASSEMBLY_TARGET_DIR));
+    const peopleDir = ensureDir(join(bundleRoot, PEOPLE_GLB_TARGET_DIR));
+
+    type Entry = {
+        from: string;
+        to: string;
+        kind: 'glb' | 'library' | 'assembly' | 'attribution' | 'provenance';
+        id: string | null;
+        bytes: number;
+        sha256: string;
+        action: 'install' | 'replace' | 'unchanged';
+        previous: { bytes: number; sha256: string } | null;
+    };
+    const entries: Entry[] = [];
+    const record = (
+        bundlePath: string,
+        target: string,
+        kind: Entry['kind'],
+        id: string | null
+    ): Entry => {
+        const bundleRecord = fileRecord(bundlePath);
+        const targetPath = join(REPO_ROOT, target);
+        const previous = existsSync(targetPath) ? fileRecord(targetPath) : null;
+        const action: Entry['action'] =
+            previous === null ? 'install' : previous.sha256 === bundleRecord.sha256 ? 'unchanged' : 'replace';
+        const entry: Entry = {
+            from: relativeToRepo(bundlePath),
+            to: target,
+            kind,
+            id,
+            bytes: bundleRecord.bytes,
+            sha256: bundleRecord.sha256,
+            action,
+            previous: previous === null ? null : { bytes: previous.bytes, sha256: previous.sha256 }
+        };
+        entries.push(entry);
+        return entry;
+    };
+
+    const contexts: ManifestContext[] = [];
+    const generationByVariant: Record<string, Record<string, unknown> | null> = {};
+    const ids: { assemblies: string[]; assets: string[] } = { assemblies: [], assets: [] };
+    for (const variant of variants) {
+        const aggregate = inspectOutputs(variant, true);
+        const generationPath = join(variantDirs(variant).out, 'generation-report.json');
+        const generation = existsSync(generationPath) ? readJson<GenerationReport>(generationPath) : null;
+        assert(generation !== null, `${variant.id}: generation report is required to declare animated manifest bounds`);
+        const envelopeReport = generation.animation?.envelope;
+        assert(envelopeReport !== null && envelopeReport !== undefined, `${variant.id}: generation report has no animated envelope`);
+        const context: ManifestContext = {
+            variant,
+            reports: aggregate.components,
+            envelope: envelopeReport as unknown as EnvelopeReport
+        };
+        contexts.push(context);
+        generationByVariant[variant.id] = generation as unknown as Record<string, unknown>;
+        const paths = componentPaths(variant);
+        for (const component of modularComponents(variant)) {
+            const manifestName = `${variant.id}-${component}.json`;
+            // T66: `assets/library/assets` is the dashboard's silent definition channel;
+            // `assets/catalog` would create 11 visible sidebar rows.
+            const manifestPath = join(libraryDir, manifestName);
+            const manifest = assetManifest(context, component);
+            writeJson(manifestPath, manifest);
+            ids.assets.push(String(manifest.id));
+            record(manifestPath, `${LIBRARY_TARGET_DIR}/${manifestName}`, 'library', String(manifest.id));
+            const glbName = variant.outputNames[component];
+            const glbTarget = join(peopleDir, glbName);
+            copyFileSync(paths[component], glbTarget);
+            assert(sha256File(glbTarget) === sha256File(paths[component]), `${variant.id}/${component}: bundled GLB hash differs from the build output`);
+            record(glbTarget, `${PEOPLE_GLB_TARGET_DIR}/${glbName}`, 'glb', String(manifest.id));
+        }
+        const assemblyName = `${variant.id}.json`;
+        const assemblyPath = join(assemblyDir, assemblyName);
+        const assembly = assemblyManifest(context);
+        writeJson(assemblyPath, assembly);
+        ids.assemblies.push(String(assembly.id));
+        record(assemblyPath, `${ASSEMBLY_TARGET_DIR}/${assemblyName}`, 'assembly', String(assembly.id));
+    }
+
+    // Attribution + provenance travel with the GLBs: the installer must not have to
+    // re-derive licence text from the recipe.
+    const attributionPath = join(peopleDir, 'ATTRIBUTION.md');
+    writeFileSync(attributionPath, attributionMarkdown(ALL_VARIANTS, lock, contexts, generationByVariant));
+    record(attributionPath, `${PEOPLE_GLB_TARGET_DIR}/ATTRIBUTION.md`, 'attribution', null);
+    const provenancePath = join(peopleDir, 'provenance.json');
+    writeJson(provenancePath, provenanceDocument(contexts, generationByVariant));
+    record(provenancePath, `${PEOPLE_GLB_TARGET_DIR}/provenance.json`, 'provenance', null);
+
+    // ---- verification: every library asset URI must resolve INSIDE the bundle ------
+    // `cinematic.asset/v1` `source.uri` is DOCUMENT-BASE relative, and the document base
+    // of a served manifest is the public root (that is why the T26 catalog says
+    // `assets/people/...` and not `public/assets/people/...`). The bundle mirrors that:
+    // manifests live under `bundle/assets/...`, GLBs under `bundle/public/assets/people`,
+    // so the URI resolves against `bundle/public`.
+    const bundleUriBase = join(bundleRoot, 'public');
+    const libraryFiles = entries.filter((entry) => entry.kind === 'library');
+    const assemblyFiles = entries.filter((entry) => entry.kind === 'assembly');
+    const glbFiles = entries.filter((entry) => entry.kind === 'glb');
+    const uriChecks: Array<{ manifest: string; uri: string; exists: boolean; bytes: number | null }> = [];
+    const assetIds = new Set(ids.assets);
+    for (const entry of libraryFiles) {
+        const manifest = readJson<{ source: { uri: string } }>(join(REPO_ROOT, entry.from));
+        const resolved = join(bundleUriBase, manifest.source.uri);
+        uriChecks.push({
+            manifest: entry.from,
+            uri: manifest.source.uri,
+            exists: existsSync(resolved),
+            bytes: existsSync(resolved) ? fileRecord(resolved).bytes : null
+        });
+    }
+    const assemblyChecks: Array<{ manifest: string; components: number; unresolved: string[] }> = [];
+    for (const entry of assemblyFiles) {
+        const manifest = readJson<{ components: Array<{ asset: string }> }>(join(REPO_ROOT, entry.from));
+        const unresolved = manifest.components.map((component) => component.asset).filter((asset) => !assetIds.has(asset));
+        assemblyChecks.push({ manifest: entry.from, components: manifest.components.length, unresolved });
+    }
+    assert(uriChecks.every((check) => check.exists), `bundle asset URI does not resolve inside the bundle: ${JSON.stringify(uriChecks.filter((check) => !check.exists))}`);
+    assert(assemblyChecks.every((check) => check.unresolved.length === 0), `bundle assembly references an asset that is not in the bundle: ${JSON.stringify(assemblyChecks.filter((check) => check.unresolved.length > 0))}`);
+    assert(libraryFiles.length === ids.assets.length, `bundle has ${libraryFiles.length} library asset manifests for ${ids.assets.length} asset ids`);
+    assert(glbFiles.length === ids.assets.length, `bundle has ${glbFiles.length} GLBs for ${ids.assets.length} asset manifests`);
+    assert(assemblyFiles.length === variants.length, `bundle has ${assemblyFiles.length} assemblies for ${variants.length} variants`);
+    // T66 audit invariant: the bundle carries ZERO component manifests under the
+    // visible catalog dir. The writer never creates it; assert that so a future layout
+    // change cannot silently reintroduce 11 sidebar rows.
+    assert(!existsSync(join(bundleRoot, CATALOG_TARGET_DIR)), `bundle must not contain a visible ${CATALOG_TARGET_DIR} directory`);
+
+    // ---- legacy files that must not survive promotion ---------------------------
+    // These are the T26/T44 leftovers the T53 review flagged: the same ids, an old
+    // hard-coded placement and a static, un-animated description.
+    const legacyRemove = [
+        {
+            to: `${CATALOG_TARGET_DIR}/scarlet-knight.json`,
+            reason:
+                'T26 static COMBINED knight: its id `cinematic.person.scarlet-knight` is the id of the new ASSEMBLY, it hard-codes root translation (29,0,6), declares rest bounds with no animation, carries no sword, and its copy promises a longsword the GLB does not contain.'
+        },
+        {
+            to: `${PEOPLE_GLB_TARGET_DIR}/scarlet-knight.glb`,
+            reason:
+                'Offline combined reference of the static knight (29.5 MB). No bundled manifest references it; keeping it would leave a second possessable representation of the same person in the served tree.'
+        },
+        // T66: the old visible component catalogs must disappear. Their ids now live in
+        // the hidden library channel, so leaving the catalog files would both duplicate
+        // the ids and keep three extra sidebar rows the promoted library must not show.
+        ...['head', 'body', 'armour'].map((component) => ({
+            to: `${CATALOG_TARGET_DIR}/scarlet-knight-${component}.json`,
+            reason: `T26/T44 visible component catalog: its id (cinematic.person.scarlet-knight-${component}) is the id of the bundled hidden library asset ${LIBRARY_TARGET_DIR}/scarlet-knight-${component}.json; remove the visible copy so the component registers silently instead of appearing as a sidebar row.`
+        }))
+    ];
+    const removals = legacyRemove.map((item) => {
+        const targetPath = join(REPO_ROOT, item.to);
+        return {
+            ...item,
+            present: existsSync(targetPath),
+            // `fileRecord` stores the absolute path it hashed; the plan is a shipped
+            // document, so rewrite it package-relative.
+            current: existsSync(targetPath) ? { ...fileRecord(targetPath), path: relativeToRepo(targetPath) } : null
+        };
+    });
+
+    // The task's promotion review asked the plan to spell out the old provenance and
+    // attribution too, not only the catalogs/GLBs. They are replace rows (same path,
+    // new bytes), so record what is currently there and why it must change.
+    const currentProvenancePath = join(REPO_ROOT, `${PEOPLE_GLB_TARGET_DIR}/provenance.json`);
+    const currentProvenanceSchema = existsSync(currentProvenancePath)
+        ? (readJson<{ schema?: string }>(currentProvenancePath).schema ?? null)
+        : null;
+    const legacyDocuments = [
+        {
+            target: `${PEOPLE_GLB_TARGET_DIR}/provenance.json`,
+            action: 'replace',
+            currentSchema: currentProvenanceSchema,
+            why: 'The served document has no animation envelope, ground-clamp, retouch or texture-cap fields; the bundled provenance/v4 carries them per component so the accuracy claims travel with the bytes.'
+        },
+        {
+            target: `${PEOPLE_GLB_TARGET_DIR}/ATTRIBUTION.md`,
+            action: 'replace',
+            currentSchema: null,
+            why: 'The served file describes only the four static Scarlet Knight GLBs; the bundled document covers all three people, their clip lists and the generated "Quality claim and limits" section.'
+        }
+    ];
+
+    // No `keep` rows remain in the promoted tree. The two former catalog fixtures
+    // (`assets/catalog/boombox.json`, `rigged-figure.json`) were removed with the
+    // library promotion, and the old `models/people/*.json` display manifests are now
+    // engine test fixtures under `crates/core/tests/fixtures/models/people/`, outside
+    // every install target this bundle writes. The list is kept (empty) so the plan
+    // schema stays stable; an installer needs no keep step.
+    const kept: { to: string; present: boolean }[] = [];
+
+    const totalBytes = entries.reduce((sum, entry) => sum + entry.bytes, 0);
+    const planPath = join(bundleRoot, 'promotion-plan.json');
+    writeJson(planPath, {
+        schema: 'typecrate.character-authoring.promotion-plan/v1',
+        generatedAt: new Date().toISOString(),
+        recipeId: recipe.recipeId,
+        bundle: {
+            root: relativeToRepo(bundleRoot),
+            files: entries.length,
+            bytes: totalBytes,
+            note: 'Every file is laid out as `<bundle>/<install target>`, so an installer copies the tree with the mapping below and needs no hand-editing.'
+        },
+        placement: {
+            decision: 'identity-rooted assemblies',
+            assemblyRoot: { translation: [0, 0, 0], rotation_deg: [0, 0, 0], scale: [1, 1, 1], controllable: true },
+            componentTransform: { translation: [0, 0, 0], rotation_deg: [0, 0, 0], scale: [1, 1, 1] },
+            legacyPlacement: {
+                translation: [29, 0, 6],
+                source: `${CATALOG_TARGET_DIR}/scarlet-knight.json`,
+                note: 'The T26 catalog placed the single static knight at (29,0,6) for one demo scene. That offset is deliberately NOT reproduced: the assembly root is the possessable entity and scene placement belongs to the runtime/level, not to the asset manifest.'
+            },
+            rationale:
+                'All four/three component GLBs of a person are exported from one 53-joint armature in one coordinate frame, so the assembly places them at identity. Reproducing a scene offset would bake a level decision into every copy of the asset and would make the modular components disagree with the combined reference.',
+            // T66: where the manifests live is part of the placement contract, because the
+            // dashboard derives visibility from the directory (catalog = visible row,
+            // library = silent definition).
+            componentManifests: {
+                target: LIBRARY_TARGET_DIR,
+                channel: 'hidden library (silent registration; no sidebar row)',
+                assemblies: ASSEMBLY_TARGET_DIR,
+                note: 'The 3 people assemblies are the only promoted rows. The 11 head/body/armour/sword definitions live in the hidden library channel; nothing installs into assets/catalog.'
+            }
+        },
+        ids,
+        legacyDocuments,
+        idCollisions: [
+            {
+                id: 'cinematic.person.scarlet-knight',
+                legacy: `${CATALOG_TARGET_DIR}/scarlet-knight.json`,
+                replacement: `${ASSEMBLY_TARGET_DIR}/scarlet-knight.json`,
+                action: 'remove legacy catalog, install the assembly'
+            },
+            {
+                id: 'cinematic.person.scarlet-knight-head|body|armour',
+                legacy: `${CATALOG_TARGET_DIR}/scarlet-knight-<component>.json`,
+                replacement: `${LIBRARY_TARGET_DIR}/scarlet-knight-<component>.json`,
+                action:
+                    'remove the visible legacy catalog, install the hidden library asset (same id, animated envelope bounds, controllable:false, no sidebar row)'
+            },
+            {
+                id: 'cinematic.person.scarlet-knight-sword',
+                legacy: null,
+                replacement: `${LIBRARY_TARGET_DIR}/scarlet-knight-sword.json`,
+                action: 'install hidden library asset (new in the roster; no legacy catalog)'
+            }
+        ],
+        install: entries.filter((entry) => entry.action !== 'replace'),
+        replace: entries.filter((entry) => entry.action === 'replace'),
+        remove: removals.filter((item) => item.present),
+        keep: kept,
+        verification: {
+            assetManifests: libraryFiles.length,
+            assemblyManifests: assemblyFiles.length,
+            glbFiles: glbFiles.length,
+            // T66 audit: the hidden-library layout is part of the verification contract.
+            layout: {
+                assetManifests: `${LIBRARY_TARGET_DIR} (hidden library definitions; zero visible catalog rows)`,
+                assemblies: `${ASSEMBLY_TARGET_DIR} (user-facing roots)`,
+                glbs: PEOPLE_GLB_TARGET_DIR,
+                visibleCatalog: `${CATALOG_TARGET_DIR} (no component manifests; only boombox/rigged-figure stay visible)`
+            },
+            visibleCatalogComponentManifests: 0,
+            uriBase: `${relativeToRepo(bundleUriBase)} (document-base-relative, same rule the served public root uses)`,
+            assetUris: uriChecks,
+            assemblies: assemblyChecks,
+            hashes: 'every install/replace row carries the bundle sha256 and the current target sha256 (null when absent)',
+            coreValidator:
+                'Re-run the cinematic-core parser/resolver against this bundle after install: parse_library_asset_json + parse_assembly_json + AssemblyLibrary::register_asset/register_assembly + resolve_assembly for each assembly.'
+        },
+        manualSteps: [
+            'Install with the install/replace/remove rows above; `from` is package-relative inside the bundle and `to` is the package-relative install target. The 11 component manifests target assets/library/assets (hidden definitions) and the 3 assembly roots target assets/assemblies.',
+            `Delete the four legacy visible catalogs (${CATALOG_TARGET_DIR}/scarlet-knight.json and ${CATALOG_TARGET_DIR}/scarlet-knight-<head|body|armour>.json) plus ${PEOPLE_GLB_TARGET_DIR}/scarlet-knight.glb; they are listed in the remove rows. Do not leave any component manifest in ${CATALOG_TARGET_DIR}.`,
+            'Dashboard integration is already promoted (T70/T71): `src/tools/catalog.test.ts` pins the 13 assembly roots + 58 hidden library manifests, `tools/smoke-browser.ts` loads all 13 assemblies one at a time, and `PREFERRED_INITIAL_MODEL_ID` starts the dashboard on `cinematic.person.scarlet-knight`. Re-run those checks after installing the bundle; no manual catalog edit is part of this plan.',
+            'The old `models/people/*.json` display manifests now live under `crates/core/tests/fixtures/models/people/` as engine test fixtures; they are not shipped catalog content and need no keep step.',
+            'Verify the dashboard wiring: `demo/src/main.ts` already globs `assets/library/assets/**` (silent definitions), `assets/library/assemblies/**` (hidden nested assemblies) and `assets/assemblies/**` (user-facing roots); `src/tools/catalog.ts` parses `assets/assemblies/**` rows. No authoring-side change is needed, but confirm the 11 hidden assets register without sidebar rows and only the 3 assemblies appear.',
+            '`--promote` is the legacy single-variant path: it refuses unpublished variants and installs no manifests, so it must not be used for this roster.'
+        ]
+    });
+    log(`BUNDLE_OK root=${relativeToRepo(bundleRoot)} files=${entries.length} bytes=${totalBytes} assets=${libraryFiles.length} assemblies=${assemblyFiles.length} glbs=${glbFiles.length} install=${entries.filter((entry) => entry.action === 'install').length} replace=${entries.filter((entry) => entry.action === 'replace').length} remove=${removals.filter((item) => item.present).length}`);
+    return { root: relativeToRepo(bundleRoot), plan: relativeToRepo(planPath), files: entries.length, bytes: totalBytes };
+}
+
+/**
  * Publish exactly the PUBLISHED variant's inspected GLBs into the cinematic
  * package's served tree. This is the only step that writes production files; T34
  * never runs it. It re-runs the full structural inspection first, verifies the
  * copied bytes hash-match the Temp build, and refuses to invent attribution: the
  * human-readable ATTRIBUTION.md is a tracked file that must already exist.
+ *
+ * T54: this is the LEGACY single-variant path. It cannot install the roster (it
+ * refuses unpublished variants, copies no manifests, and leaves the old catalogs in
+ * place), so the roster promotion path is `--bundle` + `promotion-plan.json`. It is
+ * kept only because the T26 knight flow documented it.
  */
 function promoteOutputs(variant: ResolvedVariant): { copied: Record<string, unknown>; provenance: string } {
     assert(variant.published, `variant ${variant.id} is not the published variant; refusing to promote`);
@@ -959,6 +1475,22 @@ async function main(): Promise<void> {
         return;
     }
 
+    if (MODE === 'manifests') {
+        const bundle = writeManifestBundle(ALL_VARIANTS);
+        log(`MANIFESTS_OK root=${bundle.root} library=${Object.keys(bundle.library).length} assemblies=${Object.keys(bundle.assemblies).length}`);
+        return;
+    }
+
+    if (MODE === 'bundle') {
+        // The bundle always covers the whole roster: a partial bundle would let an
+        // installer replace one person's catalogs while leaving another person's old
+        // files in the served tree, which is exactly the inconsistency T53 flagged.
+        const bundle = writePromotionBundle(ALL_VARIANTS);
+        log(`BUNDLE_FILES ${bundle.files}`);
+        log(`BUNDLE_PLAN ${bundle.plan}`);
+        return;
+    }
+
     if (MODE === 'render') {
         ensureToolchain(true);
         for (const variant of VARIANTS) {
@@ -1016,14 +1548,38 @@ async function main(): Promise<void> {
     }
     // One roster-level manifest so a future catalog/runtime step has the three
     // people, their component URIs, default clip and animation group in one place.
+    // T44 fix: `publishedVariant` is a structured statement, not a bare id — the
+    // public bytes are the T26 static knight set, the animated T34/T44 rebuild is
+    // Temp-only, and a bare "scarlet-knight" string implied the opposite.
+    const generationHeights: Record<string, number | null> = {};
+    for (const variant of ALL_VARIANTS) {
+        const path = join(variantDirs(variant).out, 'generation-report.json');
+        generationHeights[variant.id] = existsSync(path) ? (readJson<GenerationReport>(path).exportHeightM ?? null) : null;
+    }
     writeJson(join(WORKSPACE, 'out', 'roster.json'), {
-        schema: 'typecrate.character-authoring.roster/v1',
+        schema: 'typecrate.character-authoring.roster/v2',
         generatedAt: new Date().toISOString(),
         recipeId: recipe.recipeId,
-        publishedVariant: PUBLISHED_VARIANTS.map((variant) => variant.id),
-        people: ALL_VARIANTS.map((variant) => assemblyMetadata(variant))
+        publishedVariant: {
+            variantId: PUBLISHED_VARIANTS.map((variant) => variant.id).join(',') || null,
+            publicBytes: 'T26 static Scarlet Knight set in public/assets/people (no animation clips)',
+            note: 'The animated T54 rebuild in Temp is NOT the published bytes: the served set is still the T26 static knight until the bundle promotion-plan is applied.'
+        },
+        measuredHeightM: generationHeights,
+        people: ALL_VARIANTS.map((variant) => ({
+            ...assemblyMetadata(variant),
+            // T54: the legacy roster carried a null `assemblyId` while the manifests
+            // already had one. It is the assembly manifest id, derived from the variant.
+            assemblyId: assemblyId(variant),
+            measuredHeightM: generationHeights[variant.id] ?? null,
+            declaredBodyHeightM: variant.recipe.character.bodyHeightM
+        }))
     });
     log('ROSTER_OK');
+    // Catalog-ready staged manifests (Temp only). This is the actual runtime
+    // contract: cinematic.asset/v1 components + cinematic.assembly/v1 per person.
+    const bundle = writeManifestBundle(VARIANTS);
+    log(`MANIFESTS_OK root=${bundle.root} library=${Object.keys(bundle.library).length} assemblies=${Object.keys(bundle.assemblies).length}`);
 }
 
 main().catch((error: unknown) => {

@@ -34,7 +34,8 @@
         "cargo:fmt": "cargo fmt --all -- --check",
         "cargo:clippy": "cargo clippy --workspace --all-targets --locked -- -D warnings",
         "lint:strict": "eslint --config tools/eslint.config.mjs --max-warnings=0 src demo tools",
-        "smoke:browser": "yarn vite-node tools/smoke-browser.ts"
+        "smoke:browser": "yarn vite-node tools/smoke-browser.ts",
+        "gate:assembly": "yarn vite-node tools/assembly-browser-gate.ts"
     },
     "devDependencies": {
         "@types/node": "^25.9.1",

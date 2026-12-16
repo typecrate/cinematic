@@ -1,0 +1,126 @@
+{
+  "schema": "cinematic.assembly/v1",
+  "id": "cinematic.person.scarlet-knight",
+  "name": "Scarlet Knight (modular assembly)",
+  "group": "cinematic.people",
+  "description": "Modular assembly of the Scarlet Knight: 4 component GLBs (head, body, armour, sword) exported from one 53-joint armature, so their joint order and inverse bind matrices are identical. The assembly root is the possessable entity; the offline combined GLB is debug/reference only and is not part of this assembly.",
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "animation_groups": {
+    "idle": {
+      "clip": 0,
+      "play": true,
+      "repeat": true,
+      "speed": 1,
+      "time": 0
+    }
+  },
+  "components": [
+    {
+      "name": "head",
+      "asset": "cinematic.person.scarlet-knight-head",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idle"
+    },
+    {
+      "name": "body",
+      "asset": "cinematic.person.scarlet-knight-body",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idle"
+    },
+    {
+      "name": "armour",
+      "asset": "cinematic.person.scarlet-knight-armour",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idle"
+    },
+    {
+      "name": "sword",
+      "asset": "cinematic.person.scarlet-knight-sword",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "idle"
+    }
+  ]
+}

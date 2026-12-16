@@ -1,0 +1,3998 @@
+{
+    "schema": "cinematic.assembly/v1",
+    "id": "cinematic.environment.forest-solduc",
+    "name": "Forest — Sol Duc conifer slope",
+    "group": "cinematic.environment",
+    "description": "Sol Duc valley, Olympic National Park, Washington, USA — 189 components",
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "components": [
+        {
+            "name": "forest-solduc-terrain",
+            "asset": "cinematic.environment.forest-solduc.forest-solduc-terrain",
+            "transform": {
+                "translation": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation_deg": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-hero-u1",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-hero",
+            "transform": {
+                "translation": [
+                    -6,
+                    30.98,
+                    4
+                ],
+                "rotation_deg": [
+                    0,
+                    18,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-hero-u2",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-hero",
+            "transform": {
+                "translation": [
+                    9,
+                    37.771,
+                    -12
+                ],
+                "rotation_deg": [
+                    0,
+                    142,
+                    0
+                ],
+                "scale": [
+                    0.95,
+                    0.95,
+                    0.95
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-hero-u3",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-hero",
+            "transform": {
+                "translation": [
+                    16,
+                    26.547,
+                    14
+                ],
+                "rotation_deg": [
+                    0,
+                    76,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-hero-u4",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-hero",
+            "transform": {
+                "translation": [
+                    -12,
+                    42.266,
+                    -20
+                ],
+                "rotation_deg": [
+                    0,
+                    305,
+                    0
+                ],
+                "scale": [
+                    0.9,
+                    0.9,
+                    0.9
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    2.351,
+                    29.658,
+                    7.941
+                ],
+                "rotation_deg": [
+                    0,
+                    69.8,
+                    0
+                ],
+                "scale": [
+                    0.853,
+                    0.853,
+                    0.853
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -12.544,
+                    40.213,
+                    -15.05
+                ],
+                "rotation_deg": [
+                    0,
+                    193.9,
+                    0
+                ],
+                "scale": [
+                    1.242,
+                    1.242,
+                    1.242
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -41.037,
+                    46.708,
+                    -31.563
+                ],
+                "rotation_deg": [
+                    0,
+                    342.9,
+                    0
+                ],
+                "scale": [
+                    1.197,
+                    1.197,
+                    1.197
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -39.96,
+                    49.797,
+                    -41.552
+                ],
+                "rotation_deg": [
+                    0,
+                    259.1,
+                    0
+                ],
+                "scale": [
+                    1.117,
+                    1.117,
+                    1.117
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -39.309,
+                    39.166,
+                    -9.761
+                ],
+                "rotation_deg": [
+                    0,
+                    88.3,
+                    0
+                ],
+                "scale": [
+                    0.851,
+                    0.851,
+                    0.851
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -29.69,
+                    35.005,
+                    -1.507
+                ],
+                "rotation_deg": [
+                    0,
+                    134.3,
+                    0
+                ],
+                "scale": [
+                    1.061,
+                    1.061,
+                    1.061
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -17.232,
+                    37.045,
+                    -7.924
+                ],
+                "rotation_deg": [
+                    0,
+                    235.7,
+                    0
+                ],
+                "scale": [
+                    1.107,
+                    1.107,
+                    1.107
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -11.12,
+                    34.193,
+                    -3.029
+                ],
+                "rotation_deg": [
+                    0,
+                    177,
+                    0
+                ],
+                "scale": [
+                    1.099,
+                    1.099,
+                    1.099
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    0.487,
+                    43.978,
+                    -25.385
+                ],
+                "rotation_deg": [
+                    0,
+                    141.8,
+                    0
+                ],
+                "scale": [
+                    0.861,
+                    0.861,
+                    0.861
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -9.739,
+                    42.029,
+                    -19.348
+                ],
+                "rotation_deg": [
+                    0,
+                    336.3,
+                    0
+                ],
+                "scale": [
+                    1.243,
+                    1.243,
+                    1.243
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -27.002,
+                    32.872,
+                    3.393
+                ],
+                "rotation_deg": [
+                    0,
+                    99.6,
+                    0
+                ],
+                "scale": [
+                    0.989,
+                    0.989,
+                    0.989
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    4.615,
+                    46.204,
+                    -31.682
+                ],
+                "rotation_deg": [
+                    0,
+                    127.5,
+                    0
+                ],
+                "scale": [
+                    1.223,
+                    1.223,
+                    1.223
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -16.819,
+                    45.068,
+                    -25.83
+                ],
+                "rotation_deg": [
+                    0,
+                    17.9,
+                    0
+                ],
+                "scale": [
+                    0.999,
+                    0.999,
+                    0.999
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -36.808,
+                    47.333,
+                    -33.466
+                ],
+                "rotation_deg": [
+                    0,
+                    314.1,
+                    0
+                ],
+                "scale": [
+                    1.037,
+                    1.037,
+                    1.037
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s14",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -10.429,
+                    47.748,
+                    -33.676
+                ],
+                "rotation_deg": [
+                    0,
+                    252.1,
+                    0
+                ],
+                "scale": [
+                    0.883,
+                    0.883,
+                    0.883
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s15",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -41.775,
+                    42.782,
+                    -20.295
+                ],
+                "rotation_deg": [
+                    0,
+                    84,
+                    0
+                ],
+                "scale": [
+                    0.961,
+                    0.961,
+                    0.961
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s16",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -20.498,
+                    50.474,
+                    -41.571
+                ],
+                "rotation_deg": [
+                    0,
+                    125.5,
+                    0
+                ],
+                "scale": [
+                    1.157,
+                    1.157,
+                    1.157
+                ]
+            }
+        },
+        {
+            "name": "forest-fir-card-s17",
+            "asset": "cinematic.environment.forest-solduc.forest-fir-card",
+            "transform": {
+                "translation": [
+                    -42.531,
+                    40.337,
+                    -13.203
+                ],
+                "rotation_deg": [
+                    0,
+                    213.4,
+                    0
+                ],
+                "scale": [
+                    1.141,
+                    1.141,
+                    1.141
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    28.474,
+                    18.45,
+                    28.812
+                ],
+                "rotation_deg": [
+                    0,
+                    45.2,
+                    0
+                ],
+                "scale": [
+                    1.226,
+                    1.226,
+                    1.226
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    36.41,
+                    9.739,
+                    47.773
+                ],
+                "rotation_deg": [
+                    0,
+                    228.2,
+                    0
+                ],
+                "scale": [
+                    1.148,
+                    1.148,
+                    1.148
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    35.743,
+                    26.407,
+                    7.642
+                ],
+                "rotation_deg": [
+                    0,
+                    294.7,
+                    0
+                ],
+                "scale": [
+                    1.185,
+                    1.185,
+                    1.185
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    13.465,
+                    19.253,
+                    33.175
+                ],
+                "rotation_deg": [
+                    0,
+                    101.8,
+                    0
+                ],
+                "scale": [
+                    1.074,
+                    1.074,
+                    1.074
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    31.452,
+                    13.417,
+                    41.933
+                ],
+                "rotation_deg": [
+                    0,
+                    61.7,
+                    0
+                ],
+                "scale": [
+                    0.969,
+                    0.969,
+                    0.969
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    36.824,
+                    22.111,
+                    14.561
+                ],
+                "rotation_deg": [
+                    0,
+                    307.4,
+                    0
+                ],
+                "scale": [
+                    0.984,
+                    0.984,
+                    0.984
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    21.567,
+                    33.462,
+                    -3.129
+                ],
+                "rotation_deg": [
+                    0,
+                    170.3,
+                    0
+                ],
+                "scale": [
+                    1.255,
+                    1.255,
+                    1.255
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    27.832,
+                    29.092,
+                    5.896
+                ],
+                "rotation_deg": [
+                    0,
+                    180.4,
+                    0
+                ],
+                "scale": [
+                    1.037,
+                    1.037,
+                    1.037
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    -6.599,
+                    17.246,
+                    42.075
+                ],
+                "rotation_deg": [
+                    0,
+                    153.4,
+                    0
+                ],
+                "scale": [
+                    0.976,
+                    0.976,
+                    0.976
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    34.373,
+                    17.027,
+                    28.659
+                ],
+                "rotation_deg": [
+                    0,
+                    175.4,
+                    0
+                ],
+                "scale": [
+                    0.917,
+                    0.917,
+                    0.917
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    48.989,
+                    12.483,
+                    27.339
+                ],
+                "rotation_deg": [
+                    0,
+                    114.4,
+                    0
+                ],
+                "scale": [
+                    1.228,
+                    1.228,
+                    1.228
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    -14.791,
+                    33.253,
+                    -0.434
+                ],
+                "rotation_deg": [
+                    0,
+                    134.7,
+                    0
+                ],
+                "scale": [
+                    1.035,
+                    1.035,
+                    1.035
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    6.577,
+                    23.673,
+                    22.479
+                ],
+                "rotation_deg": [
+                    0,
+                    344.7,
+                    0
+                ],
+                "scale": [
+                    1.248,
+                    1.248,
+                    1.248
+                ]
+            }
+        },
+        {
+            "name": "forest-pine-card-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-pine-card",
+            "transform": {
+                "translation": [
+                    40.254,
+                    17.087,
+                    23.638
+                ],
+                "rotation_deg": [
+                    0,
+                    115.3,
+                    0
+                ],
+                "scale": [
+                    0.969,
+                    0.969,
+                    0.969
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -16.333,
+                    38.788,
+                    -11.491
+                ],
+                "rotation_deg": [
+                    0,
+                    52.1,
+                    0
+                ],
+                "scale": [
+                    0.934,
+                    0.934,
+                    0.934
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    17.63,
+                    39.384,
+                    -17.557
+                ],
+                "rotation_deg": [
+                    0,
+                    164.9,
+                    0
+                ],
+                "scale": [
+                    1.089,
+                    1.089,
+                    1.089
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -25.927,
+                    37.311,
+                    -7.514
+                ],
+                "rotation_deg": [
+                    0,
+                    144.2,
+                    0
+                ],
+                "scale": [
+                    1.333,
+                    1.333,
+                    1.333
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -0.407,
+                    22.389,
+                    26.882
+                ],
+                "rotation_deg": [
+                    0,
+                    127.9,
+                    0
+                ],
+                "scale": [
+                    1.055,
+                    1.055,
+                    1.055
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    2.511,
+                    32.991,
+                    -0.543
+                ],
+                "rotation_deg": [
+                    0,
+                    285.4,
+                    0
+                ],
+                "scale": [
+                    1.134,
+                    1.134,
+                    1.134
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -5.431,
+                    23.654,
+                    23.508
+                ],
+                "rotation_deg": [
+                    0,
+                    34.8,
+                    0
+                ],
+                "scale": [
+                    1.326,
+                    1.326,
+                    1.326
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    27.334,
+                    28.124,
+                    7.972
+                ],
+                "rotation_deg": [
+                    0,
+                    183.6,
+                    0
+                ],
+                "scale": [
+                    1.352,
+                    1.352,
+                    1.352
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    14.087,
+                    26.695,
+                    14.277
+                ],
+                "rotation_deg": [
+                    0,
+                    251.1,
+                    0
+                ],
+                "scale": [
+                    1.124,
+                    1.124,
+                    1.124
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -33.561,
+                    35.891,
+                    -3.042
+                ],
+                "rotation_deg": [
+                    0,
+                    241.8,
+                    0
+                ],
+                "scale": [
+                    0.92,
+                    0.92,
+                    0.92
+                ]
+            }
+        },
+        {
+            "name": "forest-sapling-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-sapling",
+            "transform": {
+                "translation": [
+                    -27.191,
+                    24.506,
+                    25.057
+                ],
+                "rotation_deg": [
+                    0,
+                    264.6,
+                    0
+                ],
+                "scale": [
+                    1.161,
+                    1.161,
+                    1.161
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-u47",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock",
+            "transform": {
+                "translation": [
+                    4,
+                    34.933,
+                    -6
+                ],
+                "rotation_deg": [
+                    0,
+                    22,
+                    0
+                ],
+                "scale": [
+                    1.1,
+                    1.1,
+                    1.1
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-u48",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock",
+            "transform": {
+                "translation": [
+                    -17,
+                    27.218,
+                    15
+                ],
+                "rotation_deg": [
+                    0,
+                    143,
+                    0
+                ],
+                "scale": [
+                    0.85,
+                    0.85,
+                    0.85
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    0.821,
+                    25.015,
+                    19.677
+                ],
+                "rotation_deg": [
+                    0,
+                    294.6,
+                    0
+                ],
+                "scale": [
+                    0.57,
+                    0.57,
+                    0.57
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    23.869,
+                    38.972,
+                    -18.624
+                ],
+                "rotation_deg": [
+                    0,
+                    160.7,
+                    0
+                ],
+                "scale": [
+                    0.573,
+                    0.573,
+                    0.573
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -36.721,
+                    30.355,
+                    12.681
+                ],
+                "rotation_deg": [
+                    0,
+                    152.3,
+                    0
+                ],
+                "scale": [
+                    0.281,
+                    0.281,
+                    0.281
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    7.575,
+                    17.807,
+                    39.179
+                ],
+                "rotation_deg": [
+                    0,
+                    78.5,
+                    0
+                ],
+                "scale": [
+                    0.326,
+                    0.326,
+                    0.326
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -19.768,
+                    34.504,
+                    -2.473
+                ],
+                "rotation_deg": [
+                    0,
+                    35.1,
+                    0
+                ],
+                "scale": [
+                    0.569,
+                    0.569,
+                    0.569
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -1.593,
+                    36.991,
+                    -9.015
+                ],
+                "rotation_deg": [
+                    0,
+                    294.2,
+                    0
+                ],
+                "scale": [
+                    0.428,
+                    0.428,
+                    0.428
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    17.524,
+                    16.861,
+                    39.013
+                ],
+                "rotation_deg": [
+                    0,
+                    124.2,
+                    0
+                ],
+                "scale": [
+                    0.349,
+                    0.349,
+                    0.349
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    32.197,
+                    22.09,
+                    17.559
+                ],
+                "rotation_deg": [
+                    0,
+                    326.6,
+                    0
+                ],
+                "scale": [
+                    0.437,
+                    0.437,
+                    0.437
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -39.494,
+                    33.046,
+                    5.58
+                ],
+                "rotation_deg": [
+                    0,
+                    254.7,
+                    0
+                ],
+                "scale": [
+                    0.416,
+                    0.416,
+                    0.416
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -22.141,
+                    24.612,
+                    24.183
+                ],
+                "rotation_deg": [
+                    0,
+                    113.3,
+                    0
+                ],
+                "scale": [
+                    0.409,
+                    0.409,
+                    0.409
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -30.316,
+                    27.491,
+                    18.524
+                ],
+                "rotation_deg": [
+                    0,
+                    353.9,
+                    0
+                ],
+                "scale": [
+                    0.251,
+                    0.251,
+                    0.251
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -15.341,
+                    38.104,
+                    -10.141
+                ],
+                "rotation_deg": [
+                    0,
+                    92,
+                    0
+                ],
+                "scale": [
+                    0.454,
+                    0.454,
+                    0.454
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    30.889,
+                    33.795,
+                    -7.365
+                ],
+                "rotation_deg": [
+                    0,
+                    76.8,
+                    0
+                ],
+                "scale": [
+                    0.264,
+                    0.264,
+                    0.264
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    42.943,
+                    27.988,
+                    0.061
+                ],
+                "rotation_deg": [
+                    0,
+                    14.6,
+                    0
+                ],
+                "scale": [
+                    0.278,
+                    0.278,
+                    0.278
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s14",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    7.059,
+                    22.308,
+                    26.126
+                ],
+                "rotation_deg": [
+                    0,
+                    340.7,
+                    0
+                ],
+                "scale": [
+                    0.262,
+                    0.262,
+                    0.262
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s15",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -31.906,
+                    33.473,
+                    3.016
+                ],
+                "rotation_deg": [
+                    0,
+                    291.9,
+                    0
+                ],
+                "scale": [
+                    0.399,
+                    0.399,
+                    0.399
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s16",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    37.259,
+                    13.687,
+                    35.361
+                ],
+                "rotation_deg": [
+                    0,
+                    350.7,
+                    0
+                ],
+                "scale": [
+                    0.359,
+                    0.359,
+                    0.359
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s17",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -30.927,
+                    36.368,
+                    -4.348
+                ],
+                "rotation_deg": [
+                    0,
+                    219.2,
+                    0
+                ],
+                "scale": [
+                    0.435,
+                    0.435,
+                    0.435
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s18",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    -16.909,
+                    18.812,
+                    38.074
+                ],
+                "rotation_deg": [
+                    0,
+                    325.3,
+                    0
+                ],
+                "scale": [
+                    0.489,
+                    0.489,
+                    0.489
+                ]
+            }
+        },
+        {
+            "name": "forest-moss-rock-scatter-s19",
+            "asset": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+            "transform": {
+                "translation": [
+                    11.455,
+                    33.724,
+                    -2.173
+                ],
+                "rotation_deg": [
+                    0,
+                    32.3,
+                    0
+                ],
+                "scale": [
+                    0.444,
+                    0.444,
+                    0.444
+                ]
+            }
+        },
+        {
+            "name": "forest-stump-u69",
+            "asset": "cinematic.environment.forest-solduc.forest-stump",
+            "transform": {
+                "translation": [
+                    -2,
+                    33.203,
+                    -1
+                ],
+                "rotation_deg": [
+                    0,
+                    310,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "forest-stump-u70",
+            "asset": "cinematic.environment.forest-solduc.forest-stump",
+            "transform": {
+                "translation": [
+                    15,
+                    23.145,
+                    22
+                ],
+                "rotation_deg": [
+                    0,
+                    74,
+                    0
+                ],
+                "scale": [
+                    0.85,
+                    0.85,
+                    0.85
+                ]
+            }
+        },
+        {
+            "name": "forest-log-u71",
+            "asset": "cinematic.environment.forest-solduc.forest-log",
+            "transform": {
+                "translation": [
+                    -10,
+                    30.628,
+                    6
+                ],
+                "rotation_deg": [
+                    0,
+                    268,
+                    0
+                ],
+                "scale": [
+                    1.1,
+                    1.1,
+                    1.1
+                ]
+            }
+        },
+        {
+            "name": "forest-log-u72",
+            "asset": "cinematic.environment.forest-solduc.forest-log",
+            "transform": {
+                "translation": [
+                    10,
+                    39.951,
+                    -17
+                ],
+                "rotation_deg": [
+                    0,
+                    12,
+                    0
+                ],
+                "scale": [
+                    0.9,
+                    0.9,
+                    0.9
+                ]
+            }
+        },
+        {
+            "name": "forest-roots-u73",
+            "asset": "cinematic.environment.forest-solduc.forest-roots",
+            "transform": {
+                "translation": [
+                    -21,
+                    35.381,
+                    -4
+                ],
+                "rotation_deg": [
+                    0,
+                    195,
+                    0
+                ],
+                "scale": [
+                    1.2,
+                    1.2,
+                    1.2
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    5.464,
+                    30.578,
+                    5.84
+                ],
+                "rotation_deg": [
+                    0,
+                    139.5,
+                    0
+                ],
+                "scale": [
+                    1.011,
+                    1.011,
+                    1.011
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    36.848,
+                    35.722,
+                    -17.018
+                ],
+                "rotation_deg": [
+                    0,
+                    233.9,
+                    0
+                ],
+                "scale": [
+                    1.353,
+                    1.353,
+                    1.353
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    26.092,
+                    36.789,
+                    -13.172
+                ],
+                "rotation_deg": [
+                    0,
+                    204.5,
+                    0
+                ],
+                "scale": [
+                    1.255,
+                    1.255,
+                    1.255
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    17.337,
+                    20.088,
+                    29.408
+                ],
+                "rotation_deg": [
+                    0,
+                    50,
+                    0
+                ],
+                "scale": [
+                    1.191,
+                    1.191,
+                    1.191
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    10.533,
+                    35.073,
+                    -5.664
+                ],
+                "rotation_deg": [
+                    0,
+                    193.6,
+                    0
+                ],
+                "scale": [
+                    1.584,
+                    1.584,
+                    1.584
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -35.746,
+                    29.629,
+                    14.289
+                ],
+                "rotation_deg": [
+                    0,
+                    24.7,
+                    0
+                ],
+                "scale": [
+                    1.114,
+                    1.114,
+                    1.114
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    25.761,
+                    29.128,
+                    6.535
+                ],
+                "rotation_deg": [
+                    0,
+                    318.9,
+                    0
+                ],
+                "scale": [
+                    1.426,
+                    1.426,
+                    1.426
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -23.825,
+                    35.87,
+                    -4.812
+                ],
+                "rotation_deg": [
+                    0,
+                    229.5,
+                    0
+                ],
+                "scale": [
+                    1.239,
+                    1.239,
+                    1.239
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -4.02,
+                    33.029,
+                    -0.555
+                ],
+                "rotation_deg": [
+                    0,
+                    324,
+                    0
+                ],
+                "scale": [
+                    1.583,
+                    1.583,
+                    1.583
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    12.61,
+                    22.125,
+                    25.593
+                ],
+                "rotation_deg": [
+                    0,
+                    253.5,
+                    0
+                ],
+                "scale": [
+                    1.526,
+                    1.526,
+                    1.526
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -35.003,
+                    34.51,
+                    0.518
+                ],
+                "rotation_deg": [
+                    0,
+                    92.9,
+                    0
+                ],
+                "scale": [
+                    1.256,
+                    1.256,
+                    1.256
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -34.183,
+                    20.352,
+                    36.75
+                ],
+                "rotation_deg": [
+                    0,
+                    3.8,
+                    0
+                ],
+                "scale": [
+                    1.507,
+                    1.507,
+                    1.507
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    31.519,
+                    16.218,
+                    32.887
+                ],
+                "rotation_deg": [
+                    0,
+                    39.1,
+                    0
+                ],
+                "scale": [
+                    1.338,
+                    1.338,
+                    1.338
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -27.533,
+                    34.727,
+                    -0.95
+                ],
+                "rotation_deg": [
+                    0,
+                    328.9,
+                    0
+                ],
+                "scale": [
+                    1.596,
+                    1.596,
+                    1.596
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s14",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -25.085,
+                    21.076,
+                    32.986
+                ],
+                "rotation_deg": [
+                    0,
+                    285.8,
+                    0
+                ],
+                "scale": [
+                    1.492,
+                    1.492,
+                    1.492
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s15",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    5.189,
+                    33.05,
+                    -0.428
+                ],
+                "rotation_deg": [
+                    0,
+                    311.2,
+                    0
+                ],
+                "scale": [
+                    1.213,
+                    1.213,
+                    1.213
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s16",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    32.671,
+                    36.828,
+                    -17.289
+                ],
+                "rotation_deg": [
+                    0,
+                    80.7,
+                    0
+                ],
+                "scale": [
+                    1.455,
+                    1.455,
+                    1.455
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s17",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -17.995,
+                    33.946,
+                    -1.622
+                ],
+                "rotation_deg": [
+                    0,
+                    210.4,
+                    0
+                ],
+                "scale": [
+                    1.287,
+                    1.287,
+                    1.287
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s18",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -14.377,
+                    39.855,
+                    -14.066
+                ],
+                "rotation_deg": [
+                    0,
+                    338.9,
+                    0
+                ],
+                "scale": [
+                    0.926,
+                    0.926,
+                    0.926
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s19",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    28.534,
+                    34.011,
+                    -6.772
+                ],
+                "rotation_deg": [
+                    0,
+                    304.2,
+                    0
+                ],
+                "scale": [
+                    1.338,
+                    1.338,
+                    1.338
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s20",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -1.836,
+                    21.65,
+                    28.473
+                ],
+                "rotation_deg": [
+                    0,
+                    203.7,
+                    0
+                ],
+                "scale": [
+                    1.245,
+                    1.245,
+                    1.245
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s21",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    5.104,
+                    25.452,
+                    18.212
+                ],
+                "rotation_deg": [
+                    0,
+                    198.1,
+                    0
+                ],
+                "scale": [
+                    1.585,
+                    1.585,
+                    1.585
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s22",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    10.781,
+                    24.851,
+                    19.305
+                ],
+                "rotation_deg": [
+                    0,
+                    20.6,
+                    0
+                ],
+                "scale": [
+                    1.081,
+                    1.081,
+                    1.081
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s23",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    32.695,
+                    23.628,
+                    14.01
+                ],
+                "rotation_deg": [
+                    0,
+                    287,
+                    0
+                ],
+                "scale": [
+                    1.57,
+                    1.57,
+                    1.57
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s24",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -2.342,
+                    37.106,
+                    -9.291
+                ],
+                "rotation_deg": [
+                    0,
+                    229.5,
+                    0
+                ],
+                "scale": [
+                    1.224,
+                    1.224,
+                    1.224
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s25",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    5.236,
+                    39.119,
+                    -14.45
+                ],
+                "rotation_deg": [
+                    0,
+                    246,
+                    0
+                ],
+                "scale": [
+                    1.528,
+                    1.528,
+                    1.528
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s26",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    36.384,
+                    39.693,
+                    -27.658
+                ],
+                "rotation_deg": [
+                    0,
+                    299.9,
+                    0
+                ],
+                "scale": [
+                    1.067,
+                    1.067,
+                    1.067
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s27",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    21.962,
+                    35.435,
+                    -8.049
+                ],
+                "rotation_deg": [
+                    0,
+                    274.1,
+                    0
+                ],
+                "scale": [
+                    0.977,
+                    0.977,
+                    0.977
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s28",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    2.562,
+                    37.682,
+                    -11.051
+                ],
+                "rotation_deg": [
+                    0,
+                    99.8,
+                    0
+                ],
+                "scale": [
+                    1.346,
+                    1.346,
+                    1.346
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s29",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    35.619,
+                    32.587,
+                    -6.448
+                ],
+                "rotation_deg": [
+                    0,
+                    201.9,
+                    0
+                ],
+                "scale": [
+                    1.031,
+                    1.031,
+                    1.031
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s30",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    13.535,
+                    26.512,
+                    14.835
+                ],
+                "rotation_deg": [
+                    0,
+                    352.5,
+                    0
+                ],
+                "scale": [
+                    0.977,
+                    0.977,
+                    0.977
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s31",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -16.375,
+                    21.408,
+                    30.849
+                ],
+                "rotation_deg": [
+                    0,
+                    174.9,
+                    0
+                ],
+                "scale": [
+                    0.939,
+                    0.939,
+                    0.939
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s32",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -20.509,
+                    21.431,
+                    31.182
+                ],
+                "rotation_deg": [
+                    0,
+                    266.3,
+                    0
+                ],
+                "scale": [
+                    1.502,
+                    1.502,
+                    1.502
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s33",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    36.708,
+                    19.869,
+                    19.591
+                ],
+                "rotation_deg": [
+                    0,
+                    205.6,
+                    0
+                ],
+                "scale": [
+                    1.271,
+                    1.271,
+                    1.271
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s34",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    9.258,
+                    39.011,
+                    -15.012
+                ],
+                "rotation_deg": [
+                    0,
+                    140.7,
+                    0
+                ],
+                "scale": [
+                    1.52,
+                    1.52,
+                    1.52
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s35",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    17.831,
+                    31.41,
+                    3.462
+                ],
+                "rotation_deg": [
+                    0,
+                    234.8,
+                    0
+                ],
+                "scale": [
+                    1.308,
+                    1.308,
+                    1.308
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s36",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -8.812,
+                    23.876,
+                    23.772
+                ],
+                "rotation_deg": [
+                    0,
+                    66.4,
+                    0
+                ],
+                "scale": [
+                    1.24,
+                    1.24,
+                    1.24
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s37",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    35.782,
+                    34.286,
+                    -12.101
+                ],
+                "rotation_deg": [
+                    0,
+                    85.8,
+                    0
+                ],
+                "scale": [
+                    1.178,
+                    1.178,
+                    1.178
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s38",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -13.055,
+                    35.166,
+                    -4.803
+                ],
+                "rotation_deg": [
+                    0,
+                    247.8,
+                    0
+                ],
+                "scale": [
+                    1.193,
+                    1.193,
+                    1.193
+                ]
+            }
+        },
+        {
+            "name": "forest-fern-s39",
+            "asset": "cinematic.environment.forest-solduc.forest-fern",
+            "transform": {
+                "translation": [
+                    -5.55,
+                    20.771,
+                    31.356
+                ],
+                "rotation_deg": [
+                    0,
+                    198.4,
+                    0
+                ],
+                "scale": [
+                    1.343,
+                    1.343,
+                    1.343
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    13.815,
+                    26.492,
+                    14.844
+                ],
+                "rotation_deg": [
+                    0,
+                    353.6,
+                    0
+                ],
+                "scale": [
+                    0.686,
+                    0.686,
+                    0.686
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    24.658,
+                    31.072,
+                    2.821
+                ],
+                "rotation_deg": [
+                    0,
+                    261.1,
+                    0
+                ],
+                "scale": [
+                    0.894,
+                    0.894,
+                    0.894
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    23.097,
+                    18.206,
+                    32.736
+                ],
+                "rotation_deg": [
+                    0,
+                    201.2,
+                    0
+                ],
+                "scale": [
+                    1.038,
+                    1.038,
+                    1.038
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    4.988,
+                    25.936,
+                    16.715
+                ],
+                "rotation_deg": [
+                    0,
+                    140.4,
+                    0
+                ],
+                "scale": [
+                    0.85,
+                    0.85,
+                    0.85
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -26.431,
+                    31.566,
+                    6.687
+                ],
+                "rotation_deg": [
+                    0,
+                    148.2,
+                    0
+                ],
+                "scale": [
+                    1.161,
+                    1.161,
+                    1.161
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    7.418,
+                    19.938,
+                    32.522
+                ],
+                "rotation_deg": [
+                    0,
+                    211.1,
+                    0
+                ],
+                "scale": [
+                    1.181,
+                    1.181,
+                    1.181
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    32.56,
+                    15.902,
+                    33.011
+                ],
+                "rotation_deg": [
+                    0,
+                    114.2,
+                    0
+                ],
+                "scale": [
+                    1.105,
+                    1.105,
+                    1.105
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    33.477,
+                    17.76,
+                    27.204
+                ],
+                "rotation_deg": [
+                    0,
+                    59.2,
+                    0
+                ],
+                "scale": [
+                    0.615,
+                    0.615,
+                    0.615
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    18.235,
+                    22.523,
+                    22.897
+                ],
+                "rotation_deg": [
+                    0,
+                    81.8,
+                    0
+                ],
+                "scale": [
+                    1.055,
+                    1.055,
+                    1.055
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -8.338,
+                    24.771,
+                    21.268
+                ],
+                "rotation_deg": [
+                    0,
+                    92.9,
+                    0
+                ],
+                "scale": [
+                    1.188,
+                    1.188,
+                    1.188
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    0.887,
+                    33.916,
+                    -2.739
+                ],
+                "rotation_deg": [
+                    0,
+                    271.9,
+                    0
+                ],
+                "scale": [
+                    0.856,
+                    0.856,
+                    0.856
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    18.027,
+                    25.984,
+                    14.761
+                ],
+                "rotation_deg": [
+                    0,
+                    86.2,
+                    0
+                ],
+                "scale": [
+                    1.145,
+                    1.145,
+                    1.145
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    5.7,
+                    30.27,
+                    6.423
+                ],
+                "rotation_deg": [
+                    0,
+                    277,
+                    0
+                ],
+                "scale": [
+                    0.872,
+                    0.872,
+                    0.872
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -6.549,
+                    33.991,
+                    -2.923
+                ],
+                "rotation_deg": [
+                    0,
+                    37,
+                    0
+                ],
+                "scale": [
+                    1.126,
+                    1.126,
+                    1.126
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s14",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    14.536,
+                    33.194,
+                    -1.444
+                ],
+                "rotation_deg": [
+                    0,
+                    7.8,
+                    0
+                ],
+                "scale": [
+                    0.72,
+                    0.72,
+                    0.72
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s15",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -15.732,
+                    21.757,
+                    29.856
+                ],
+                "rotation_deg": [
+                    0,
+                    298.7,
+                    0
+                ],
+                "scale": [
+                    1.036,
+                    1.036,
+                    1.036
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s16",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -11.316,
+                    21.637,
+                    29.492
+                ],
+                "rotation_deg": [
+                    0,
+                    285.9,
+                    0
+                ],
+                "scale": [
+                    0.956,
+                    0.956,
+                    0.956
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s17",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    20.616,
+                    33.047,
+                    -2.061
+                ],
+                "rotation_deg": [
+                    0,
+                    290.1,
+                    0
+                ],
+                "scale": [
+                    1.118,
+                    1.118,
+                    1.118
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s18",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -22.697,
+                    23.27,
+                    27.346
+                ],
+                "rotation_deg": [
+                    0,
+                    162.1,
+                    0
+                ],
+                "scale": [
+                    0.917,
+                    0.917,
+                    0.917
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s19",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    8.615,
+                    26.49,
+                    15.42
+                ],
+                "rotation_deg": [
+                    0,
+                    311.7,
+                    0
+                ],
+                "scale": [
+                    0.863,
+                    0.863,
+                    0.863
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s20",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -15.669,
+                    23.33,
+                    25.745
+                ],
+                "rotation_deg": [
+                    0,
+                    321.2,
+                    0
+                ],
+                "scale": [
+                    0.969,
+                    0.969,
+                    0.969
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s21",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -23.954,
+                    21.754,
+                    30.985
+                ],
+                "rotation_deg": [
+                    0,
+                    178.9,
+                    0
+                ],
+                "scale": [
+                    0.869,
+                    0.869,
+                    0.869
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s22",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -23.959,
+                    25.645,
+                    21.634
+                ],
+                "rotation_deg": [
+                    0,
+                    236,
+                    0
+                ],
+                "scale": [
+                    1.041,
+                    1.041,
+                    1.041
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s23",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -0.763,
+                    21.183,
+                    29.494
+                ],
+                "rotation_deg": [
+                    0,
+                    98.3,
+                    0
+                ],
+                "scale": [
+                    0.985,
+                    0.985,
+                    0.985
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s24",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    13.108,
+                    19.78,
+                    31.877
+                ],
+                "rotation_deg": [
+                    0,
+                    177.6,
+                    0
+                ],
+                "scale": [
+                    1.159,
+                    1.159,
+                    1.159
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s25",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    20.977,
+                    29.415,
+                    7.012
+                ],
+                "rotation_deg": [
+                    0,
+                    241.2,
+                    0
+                ],
+                "scale": [
+                    1.018,
+                    1.018,
+                    1.018
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s26",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -11.133,
+                    33.418,
+                    -1.134
+                ],
+                "rotation_deg": [
+                    0,
+                    234.6,
+                    0
+                ],
+                "scale": [
+                    1.056,
+                    1.056,
+                    1.056
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s27",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -33.3,
+                    28.884,
+                    15.907
+                ],
+                "rotation_deg": [
+                    0,
+                    146.3,
+                    0
+                ],
+                "scale": [
+                    0.88,
+                    0.88,
+                    0.88
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s28",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    19.309,
+                    27.95,
+                    10.728
+                ],
+                "rotation_deg": [
+                    0,
+                    67.3,
+                    0
+                ],
+                "scale": [
+                    1.146,
+                    1.146,
+                    1.146
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s29",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -27.054,
+                    33.683,
+                    1.46
+                ],
+                "rotation_deg": [
+                    0,
+                    42.3,
+                    0
+                ],
+                "scale": [
+                    0.736,
+                    0.736,
+                    0.736
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s30",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    14.422,
+                    21.002,
+                    28.015
+                ],
+                "rotation_deg": [
+                    0,
+                    62.9,
+                    0
+                ],
+                "scale": [
+                    0.921,
+                    0.921,
+                    0.921
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s31",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -27.192,
+                    27.009,
+                    19.007
+                ],
+                "rotation_deg": [
+                    0,
+                    219.5,
+                    0
+                ],
+                "scale": [
+                    0.685,
+                    0.685,
+                    0.685
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s32",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    10.575,
+                    29.715,
+                    7.754
+                ],
+                "rotation_deg": [
+                    0,
+                    128.7,
+                    0
+                ],
+                "scale": [
+                    0.619,
+                    0.619,
+                    0.619
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s33",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -4.351,
+                    23.24,
+                    24.287
+                ],
+                "rotation_deg": [
+                    0,
+                    51.7,
+                    0
+                ],
+                "scale": [
+                    0.622,
+                    0.622,
+                    0.622
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s34",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -30.732,
+                    25.519,
+                    23.749
+                ],
+                "rotation_deg": [
+                    0,
+                    58.8,
+                    0
+                ],
+                "scale": [
+                    0.815,
+                    0.815,
+                    0.815
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s35",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    22.193,
+                    20.914,
+                    25.856
+                ],
+                "rotation_deg": [
+                    0,
+                    93.1,
+                    0
+                ],
+                "scale": [
+                    0.709,
+                    0.709,
+                    0.709
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s36",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -18.147,
+                    20.619,
+                    33.378
+                ],
+                "rotation_deg": [
+                    0,
+                    31.5,
+                    0
+                ],
+                "scale": [
+                    0.786,
+                    0.786,
+                    0.786
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s37",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    18.624,
+                    18.923,
+                    32.388
+                ],
+                "rotation_deg": [
+                    0,
+                    70.7,
+                    0
+                ],
+                "scale": [
+                    0.936,
+                    0.936,
+                    0.936
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s38",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -31.767,
+                    30.397,
+                    11.492
+                ],
+                "rotation_deg": [
+                    0,
+                    137.4,
+                    0
+                ],
+                "scale": [
+                    0.841,
+                    0.841,
+                    0.841
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s39",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -29.056,
+                    28.464,
+                    15.347
+                ],
+                "rotation_deg": [
+                    0,
+                    358,
+                    0
+                ],
+                "scale": [
+                    0.915,
+                    0.915,
+                    0.915
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s40",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    27.487,
+                    33.171,
+                    -3.846
+                ],
+                "rotation_deg": [
+                    0,
+                    276.3,
+                    0
+                ],
+                "scale": [
+                    0.819,
+                    0.819,
+                    0.819
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s41",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    26.988,
+                    18.514,
+                    29.505
+                ],
+                "rotation_deg": [
+                    0,
+                    124.5,
+                    0
+                ],
+                "scale": [
+                    0.881,
+                    0.881,
+                    0.881
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s42",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    1.224,
+                    31.195,
+                    4.459
+                ],
+                "rotation_deg": [
+                    0,
+                    143.8,
+                    0
+                ],
+                "scale": [
+                    0.609,
+                    0.609,
+                    0.609
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s43",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -11.811,
+                    23.389,
+                    25.447
+                ],
+                "rotation_deg": [
+                    0,
+                    343.1,
+                    0
+                ],
+                "scale": [
+                    0.884,
+                    0.884,
+                    0.884
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s44",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -3.411,
+                    25.131,
+                    19.458
+                ],
+                "rotation_deg": [
+                    0,
+                    184.1,
+                    0
+                ],
+                "scale": [
+                    1.01,
+                    1.01,
+                    1.01
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s45",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -20.128,
+                    24.995,
+                    22.927
+                ],
+                "rotation_deg": [
+                    0,
+                    119.1,
+                    0
+                ],
+                "scale": [
+                    1.069,
+                    1.069,
+                    1.069
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s46",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    29.397,
+                    22.141,
+                    18.828
+                ],
+                "rotation_deg": [
+                    0,
+                    331.5,
+                    0
+                ],
+                "scale": [
+                    0.618,
+                    0.618,
+                    0.618
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s47",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    29.493,
+                    19.034,
+                    26.267
+                ],
+                "rotation_deg": [
+                    0,
+                    260.3,
+                    0
+                ],
+                "scale": [
+                    0.917,
+                    0.917,
+                    0.917
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s48",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    -5.806,
+                    31.64,
+                    2.796
+                ],
+                "rotation_deg": [
+                    0,
+                    349.1,
+                    0
+                ],
+                "scale": [
+                    0.685,
+                    0.685,
+                    0.685
+                ]
+            }
+        },
+        {
+            "name": "forest-grass-s49",
+            "asset": "cinematic.environment.forest-solduc.forest-grass",
+            "transform": {
+                "translation": [
+                    6.221,
+                    33.798,
+                    -2.103
+                ],
+                "rotation_deg": [
+                    0,
+                    37.1,
+                    0
+                ],
+                "scale": [
+                    0.844,
+                    0.844,
+                    0.844
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s0",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -27.733,
+                    27.9,
+                    16.696
+                ],
+                "rotation_deg": [
+                    0,
+                    123,
+                    0
+                ],
+                "scale": [
+                    1.123,
+                    1.123,
+                    1.123
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s1",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    21.645,
+                    29.922,
+                    5.964
+                ],
+                "rotation_deg": [
+                    0,
+                    107.2,
+                    0
+                ],
+                "scale": [
+                    1.417,
+                    1.417,
+                    1.417
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s2",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    32.823,
+                    20.21,
+                    21.224
+                ],
+                "rotation_deg": [
+                    0,
+                    205.8,
+                    0
+                ],
+                "scale": [
+                    0.971,
+                    0.971,
+                    0.971
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s3",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    2.114,
+                    23.08,
+                    24.633
+                ],
+                "rotation_deg": [
+                    0,
+                    257.3,
+                    0
+                ],
+                "scale": [
+                    1.06,
+                    1.06,
+                    1.06
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s4",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    30.557,
+                    17.369,
+                    30.443
+                ],
+                "rotation_deg": [
+                    0,
+                    208.4,
+                    0
+                ],
+                "scale": [
+                    0.817,
+                    0.817,
+                    0.817
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s5",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    8.759,
+                    19.544,
+                    33.376
+                ],
+                "rotation_deg": [
+                    0,
+                    30,
+                    0
+                ],
+                "scale": [
+                    1.328,
+                    1.328,
+                    1.328
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s6",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    4.784,
+                    25.789,
+                    17.09
+                ],
+                "rotation_deg": [
+                    0,
+                    150.1,
+                    0
+                ],
+                "scale": [
+                    1.178,
+                    1.178,
+                    1.178
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s7",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -1.533,
+                    24.931,
+                    20.051
+                ],
+                "rotation_deg": [
+                    0,
+                    20.5,
+                    0
+                ],
+                "scale": [
+                    1.206,
+                    1.206,
+                    1.206
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s8",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -23.908,
+                    20.634,
+                    33.756
+                ],
+                "rotation_deg": [
+                    0,
+                    264.1,
+                    0
+                ],
+                "scale": [
+                    0.895,
+                    0.895,
+                    0.895
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s9",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -28.428,
+                    22.42,
+                    30.249
+                ],
+                "rotation_deg": [
+                    0,
+                    52.3,
+                    0
+                ],
+                "scale": [
+                    1.36,
+                    1.36,
+                    1.36
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s10",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    15.98,
+                    29.099,
+                    8.701
+                ],
+                "rotation_deg": [
+                    0,
+                    338.3,
+                    0
+                ],
+                "scale": [
+                    1.024,
+                    1.024,
+                    1.024
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s11",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    26.902,
+                    21.503,
+                    21.555
+                ],
+                "rotation_deg": [
+                    0,
+                    198.2,
+                    0
+                ],
+                "scale": [
+                    0.884,
+                    0.884,
+                    0.884
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s12",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -14.225,
+                    24.133,
+                    23.802
+                ],
+                "rotation_deg": [
+                    0,
+                    54.1,
+                    0
+                ],
+                "scale": [
+                    1.431,
+                    1.431,
+                    1.431
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s13",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    0.981,
+                    28.957,
+                    9.514
+                ],
+                "rotation_deg": [
+                    0,
+                    344.3,
+                    0
+                ],
+                "scale": [
+                    1.164,
+                    1.164,
+                    1.164
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s14",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    14.107,
+                    24.252,
+                    19.718
+                ],
+                "rotation_deg": [
+                    0,
+                    213.9,
+                    0
+                ],
+                "scale": [
+                    1.478,
+                    1.478,
+                    1.478
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s15",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    8.286,
+                    22.502,
+                    25.443
+                ],
+                "rotation_deg": [
+                    0,
+                    332.2,
+                    0
+                ],
+                "scale": [
+                    1.453,
+                    1.453,
+                    1.453
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s16",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    22.132,
+                    24.504,
+                    16.821
+                ],
+                "rotation_deg": [
+                    0,
+                    305.7,
+                    0
+                ],
+                "scale": [
+                    0.969,
+                    0.969,
+                    0.969
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s17",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -29.784,
+                    25.309,
+                    23.992
+                ],
+                "rotation_deg": [
+                    0,
+                    304.4,
+                    0
+                ],
+                "scale": [
+                    0.802,
+                    0.802,
+                    0.802
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s18",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -33.926,
+                    26.643,
+                    22.052
+                ],
+                "rotation_deg": [
+                    0,
+                    106.2,
+                    0
+                ],
+                "scale": [
+                    0.868,
+                    0.868,
+                    0.868
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s19",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    24.467,
+                    18.69,
+                    30.6
+                ],
+                "rotation_deg": [
+                    0,
+                    300.5,
+                    0
+                ],
+                "scale": [
+                    0.888,
+                    0.888,
+                    0.888
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s20",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -24.369,
+                    26.423,
+                    19.668
+                ],
+                "rotation_deg": [
+                    0,
+                    321.1,
+                    0
+                ],
+                "scale": [
+                    1.048,
+                    1.048,
+                    1.048
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s21",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    9.889,
+                    24.053,
+                    21.23
+                ],
+                "rotation_deg": [
+                    0,
+                    239.7,
+                    0
+                ],
+                "scale": [
+                    0.914,
+                    0.914,
+                    0.914
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s22",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    18.275,
+                    20.838,
+                    27.208
+                ],
+                "rotation_deg": [
+                    0,
+                    69.1,
+                    0
+                ],
+                "scale": [
+                    1.288,
+                    1.288,
+                    1.288
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s23",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    -33.517,
+                    29.647,
+                    13.489
+                ],
+                "rotation_deg": [
+                    0,
+                    51.3,
+                    0
+                ],
+                "scale": [
+                    0.871,
+                    0.871,
+                    0.871
+                ]
+            }
+        },
+        {
+            "name": "forest-shrub-s24",
+            "asset": "cinematic.environment.forest-solduc.forest-shrub",
+            "transform": {
+                "translation": [
+                    9.246,
+                    25.922,
+                    16.553
+                ],
+                "rotation_deg": [
+                    0,
+                    98.8,
+                    0
+                ],
+                "scale": [
+                    1.229,
+                    1.229,
+                    1.229
+                ]
+            }
+        }
+    ]
+}

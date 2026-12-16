@@ -1,0 +1,321 @@
+{
+  "schema": "animal-authoring.lock/v1",
+  "roster": "T37",
+  "recipe": {
+    "path": "packages/typecrate/cinematic/tools/animal-authoring/recipe/animals.recipe.json",
+    "sha256": "da0d4d7618cfd900224bd2b9d710d72d76f8c21ece8a62e98d430b2be35001df"
+  },
+  "blender": {
+    "version": "4.5.9",
+    "url": "https://download.blender.org/release/Blender4.5/blender-4.5.9-linux-x64.tar.xz",
+    "sha256": "dcdc3eca6c9825bb35a8033b689c053f3cb5a9b0cd2a61b2eac2a49436b4ad3d"
+  },
+  "sources": [
+    {
+      "species": "grizzly-bear",
+      "url": "https://vinish-models.pages.dev/bears/grizzly-bear.glb",
+      "bytes": 2622632,
+      "sha256": "8dd80eabb177228760d63f8abf0f2b71064d0fa252e980f3dbeb37f339663538",
+      "archived": {
+        "path": "Temp/t33/grizzly.glb",
+        "bytes": 2622632,
+        "sha256": "8dd80eabb177228760d63f8abf0f2b71064d0fa252e980f3dbeb37f339663538"
+      },
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "\"Grizzly Bear\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "modifications": [
+        "Decimated skinned meshes toward ~26,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ]
+    },
+    {
+      "species": "bay-horse",
+      "url": "https://vinish-models.pages.dev/horses/bay-horse.glb",
+      "bytes": 4588476,
+      "sha256": "85615b21bd84c26502be1f3350a0e5026d114851a7b16065bb37be489651b54f",
+      "archived": {
+        "path": "Temp/t33/bayhorse.glb",
+        "bytes": 4588476,
+        "sha256": "85615b21bd84c26502be1f3350a0e5026d114851a7b16065bb37be489651b54f"
+      },
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "\"Bay Horse\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "modifications": [
+        "Decimated skinned meshes toward ~28,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ]
+    },
+    {
+      "species": "donkey",
+      "url": "https://vinish-models.pages.dev/farm-animals/donkey.glb",
+      "bytes": 3346264,
+      "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35",
+      "archived": {
+        "path": "Temp/t33/donkey.glb",
+        "bytes": 3346264,
+        "sha256": "ef527108c7b98ff8238e7f6de531dbd7e6c1e1bbd2e6ddac56cc7fff17b65f35"
+      },
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "\"Donkey\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "modifications": [
+        "Decimated skinned meshes toward ~26,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ]
+    },
+    {
+      "species": "herring-gull",
+      "url": "https://vinish-models.pages.dev/birds/herring-gull.glb",
+      "bytes": 2307976,
+      "sha256": "50fea90d19b8827f9c19b04b10c58805327aee7de324a5ca37a290464e275294",
+      "archived": {
+        "path": "Temp/t33/gull.glb",
+        "bytes": 2307976,
+        "sha256": "50fea90d19b8827f9c19b04b10c58805327aee7de324a5ca37a290464e275294"
+      },
+      "author": "vinish.dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "copyright": "\"Herring Gull\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
+      "modifications": [
+        "Decimated skinned meshes toward ~22,000 triangles while preserving UVs, weights and silhouette-relevant detail.",
+        "Stripped clearcoat material extensions to plain metallic/roughness PBR and preserved alpha/double-sided policy.",
+        "Re-exported all source clips with the original rig; clamped each clip to the ground per frame and closed loop seams.",
+        "Re-embedded 512 px / 256 px textures (already within the 1K policy) and MikkTSpace tangents for normal maps."
+      ]
+    },
+    {
+      "species": "elk",
+      "url": "https://opengameart.org/sites/default/files/deer1.blend",
+      "bytes": 7710492,
+      "sha256": "729f47b10f29e13d128aa2e0a2a5ba47be40cb6593e1e86ac31e236e93bef003",
+      "archived": {
+        "path": "Temp/t33/deer1.blend",
+        "bytes": 7710492,
+        "sha256": "729f47b10f29e13d128aa2e0a2a5ba47be40cb6593e1e86ac31e236e93bef003"
+      },
+      "author": "CDmir",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "copyright": "Old Deer Male by CDmir (OpenGameArt), CC0 1.0",
+      "modifications": [
+        "Loaded CC0 Blender 2.76 source in Blender 4.5.9 and rebuilt legacy materials as glTF PBR (baseColor + normal maps).",
+        "Baked IK-constrained actions to FK bone animation and removed IK constraints for clean glTF export.",
+        "Authored an original in-place Walk clip (procedural FK gait, 32 frames @ 24 fps); no 0 A.D. CC BY-SA clip was used.",
+        "Normalised scale to metres, grounded feet at Y=0 and oriented the model to +Z forward.",
+        "Clamped every clip to the ground per frame and closed loop seams on the exported curves.",
+        "Downscaled the 1024 source maps to 512 for the 4.9k-tri asset and excluded the authoring camera, lights and ground plane."
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "vinish-license-excerpt",
+      "path": "Temp/t37/provenance/vinish-license-excerpt.txt",
+      "label": "vinish.dev licence/credit excerpt extracted from the archived model-library page",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 3358,
+      "sha256": "cd967cb77ac00e32ea516c7e57d015b08eebe79a0e4768c0b3745c42615dae08"
+    },
+    {
+      "id": "vinish-license-page",
+      "path": "Temp/t37/provenance/vinish-root.html",
+      "label": "vinish.dev model library page incl. CC BY 4.0 licence text and credit format",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 567927,
+      "sha256": "99fce20bd598dd6c731962d04d16b8613bb134546e1ae1df91caea21d6a484be"
+    },
+    {
+      "id": "cc-by-4.0",
+      "path": "Temp/t37/provenance/cc-by-4.0-legalcode.txt",
+      "label": "Creative Commons Attribution 4.0 legal code",
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "bytes": 18657,
+      "sha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411"
+    },
+    {
+      "id": "oga-old-deer-male",
+      "path": "Temp/t37/provenance/oga-old-deer-male.html",
+      "label": "OpenGameArt Old Deer Male page: author CDmir, CC0, file deer1.blend",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 43514,
+      "sha256": "2d000d211986287200d325087161a1d638060f8ac7d2459d7dbaae4da21fe95e"
+    },
+    {
+      "id": "oga-old-deer-male-excerpt",
+      "path": "Temp/t37/provenance/oga-old-deer-male-license-excerpt.txt",
+      "label": "Old Deer Male author/licence/file excerpt from the archived OGA page",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 463,
+      "sha256": "0c21bcfd6269bb9accdc264509909bab28b33db41022394254ecdbb3cb4c94a3"
+    },
+    {
+      "id": "cc0-1.0",
+      "path": "Temp/t37/provenance/cc0-1.0-legalcode.txt",
+      "label": "Creative Commons CC0 1.0 legal code",
+      "appliesTo": [
+        "elk"
+      ],
+      "bytes": 7048,
+      "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+    },
+    {
+      "id": "cc-by-sa-3.0",
+      "path": "Temp/t37/provenance/cc-by-sa-3.0-legalcode.txt",
+      "label": "CC BY-SA 3.0 legal code (0 A.D. option, archived; not used)",
+      "appliesTo": [],
+      "bytes": 22240,
+      "sha256": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f"
+    }
+  ],
+  "licenses": {
+    "CC BY 4.0": {
+      "appliesTo": [
+        "grizzly-bear",
+        "bay-horse",
+        "donkey",
+        "herring-gull"
+      ],
+      "requirement": "Credit the author and state modifications. Suggested line: \"<Title>\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, decimated for runtime.",
+      "shareAlike": false
+    },
+    "CC0 1.0": {
+      "appliesTo": [
+        "elk"
+      ],
+      "requirement": "No attribution required; credit retained as \"Old Deer Male\" by CDmir (OpenGameArt).",
+      "shareAlike": false
+    },
+    "CC BY-SA 3.0 (0 A.D. walk, NOT used)": {
+      "appliesTo": [],
+      "requirement": "No derived clip was shipped, so no share-alike obligation attaches. Keep the archive only as rejected-option evidence.",
+      "shareAlike": false
+    }
+  },
+  "unusedOptions": [
+    {
+      "option": "0 A.D. deer walk retarget for elk",
+      "used": false,
+      "reason": "Authored an original CC0 Walk instead so the elk output carries no CC BY-SA obligation. The DAE stays archived only as evidence.",
+      "urls": [
+        "https://svn.wildfiregames.com/public/ps/trunk/binaries/data/mods/public/art/animation/quadraped/deer_walk_01.dae",
+        "https://svn.wildfiregames.com/public/ps/trunk/binaries/data/mods/public/art/animation/quadraped/deer_walk_02.dae"
+      ],
+      "archived": {
+        "path": "Temp/t33/dae_deer_walk_01.dae",
+        "bytes": 319407,
+        "sha256": "e6f3a74dc1dbe908b6cf8fb7a78153f1701b853e9d683f1d332efdf30ee7a4d3"
+      },
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    }
+  ],
+  "validation": {
+    "schemaValidation": {
+      "path": "Temp/t37/reports/schema-validation.txt",
+      "bytes": 1734,
+      "sha256": "ba652a56c9218d6c78aff0097e0e91e1b80c6b01c39366a059d6a185ccda3c5f",
+      "note": "cinematic-core parse_asset_json/parse_assembly_json + AssemblyLibrary resolve"
+    },
+    "renderEvidence": {
+      "path": "Temp/t37/reports/render-report.json",
+      "bytes": 13887,
+      "sha256": "a9f988064821a1505c7227df9ca8ce617c59a9f00a4d5fb5b46392e421d0b387",
+      "note": "Blender re-import render report for idle/walk/run frames"
+    }
+  },
+  "promotion": {
+    "performed": false,
+    "targetPattern": "assets/animals/<species>.glb",
+    "publicPathPattern": "public/assets/animals/<species>.glb",
+    "manifests": "Temp/t37/out/assemblies/<species>.{asset,assembly}.json",
+    "note": "T37 stops before runtime/catalog/public promotion; the manifests were validated against the runtime validators but not registered in the app catalog."
+  },
+  "outputs": [
+    {
+      "species": "grizzly-bear",
+      "path": "Temp/t37/out/grizzly-bear/grizzly-bear.glb",
+      "bytes": 2142960,
+      "sha256": "83be732e638834df96d5674b1642b69bc40f1c84e4494a6ccad831d3049c8392",
+      "report": {
+        "path": "Temp/t37/reports/grizzly-bear.inspect.json",
+        "sha256": "f35000cb31d50f21f683074c649fe564aa643eca2a3b43a39d765e29bebe0592"
+      }
+    },
+    {
+      "species": "bay-horse",
+      "path": "Temp/t37/out/bay-horse/bay-horse.glb",
+      "bytes": 2864912,
+      "sha256": "109700dc5b3b536768a58d714fff769ee482c493c265f158adbca0d82b69b718",
+      "report": {
+        "path": "Temp/t37/reports/bay-horse.inspect.json",
+        "sha256": "25bc9a22f24a463ec219730cec6f512c0c25cf3bade7895d3d9d3c36c14b0f1d"
+      }
+    },
+    {
+      "species": "donkey",
+      "path": "Temp/t37/out/donkey/donkey.glb",
+      "bytes": 2424012,
+      "sha256": "b3015ac8cde67e2b4a3c4d3e0d29bb7f45effe05ce4611c8e3522a9ad09a339c",
+      "report": {
+        "path": "Temp/t37/reports/donkey.inspect.json",
+        "sha256": "57bdf53c89a7b39dc3d91b5d6be2aa96fe47297f53524349b269993d04b49ba7"
+      }
+    },
+    {
+      "species": "herring-gull",
+      "path": "Temp/t37/out/herring-gull/herring-gull.glb",
+      "bytes": 2006100,
+      "sha256": "6a8caed1ae8ea1d0ec1e890ec0e32bc27a990fd35a0d7b44dc98d4550c0c5577",
+      "report": {
+        "path": "Temp/t37/reports/herring-gull.inspect.json",
+        "sha256": "829465e3e2579dc8321d2aa1cc4530cf1099fc002807db3f7b8dd5d9d34bbb52"
+      }
+    },
+    {
+      "species": "elk",
+      "path": "Temp/t37/out/elk/elk.glb",
+      "bytes": 2292228,
+      "sha256": "32af8f28121f27834c6774c4fe7316740bafa91944c9862b14403c8dc40d0d1a",
+      "report": {
+        "path": "Temp/t37/reports/elk.inspect.json",
+        "sha256": "9a011218687a8e4ec2cf8d951cc9a54959fecb543aba8bd0264fe488ebfd9347"
+      }
+    }
+  ],
+  "notes": [
+    "Raw sources are Temp-only; this lock records their hashes but no public path.",
+    "Outputs remain Temp-only until a promotion task updates the cinematic catalog.",
+    "Vinish models are self-published CC BY 4.0 game-grade assets; no photoreal claim is made."
+  ]
+}

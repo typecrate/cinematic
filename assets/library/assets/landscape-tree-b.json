@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.landscape-trecime.landscape-tree-b",
+    "name": "Landscape — Dolomites alpine basin — landscape-tree-b",
+    "group": "cinematic.environment",
+    "description": "hero landscape-tree-b from island_tree_02.",
+    "source": {
+        "uri": "assets/environments/landscape-tree-b.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.8952,
+            -0.002,
+            -2.0222
+        ],
+        "max": [
+            1.9256,
+            3.4028,
+            2.0357
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/island_tree_02",
+        "attribution": "Poly Haven CC0 1.0 — island_tree_02. Decimated for real-time use."
+    }
+}

@@ -8,5 +8,17 @@
         "noEmit": true
     },
     "include": ["**/*.ts", "../src/tools/**/*.ts"],
-    "exclude": ["../node_modules", "../dist", "../Temp"]
+    // T74 relocated the three authoring pipelines from the monorepo-root `tools/`
+    // into this tree. Each one ships its own focused project — animal-authoring and
+    // vehicle-authoring extend the repo-root tsconfig, environment-authoring carries
+    // a standalone strict config — and they are typechecked there, from this package
+    // directory (the `-p` paths are package-relative):
+    //   tsc --noEmit -p tools/animal-authoring/tsconfig.json
+    //   tsc --noEmit -p tools/vehicle-authoring/tsconfig.json
+    //   tsc --noEmit -p tools/environment-authoring/tsconfig.json
+    // They are excluded from THIS project because its inherited `noUnusedLocals`
+    // would re-report their long-standing dead imports (and the @presource/core
+    // sources they pull in), and because they target Node/ES2022 rather than the
+    // app's DOM/Vite surface.
+    "exclude": ["../node_modules", "../dist", "../Temp", "animal-authoring", "vehicle-authoring", "environment-authoring"]
 }

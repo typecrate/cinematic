@@ -64,6 +64,7 @@ export type VariantDefinition = {
     teeth?: Record<string, unknown>;
     materials?: Recipe['materials'];
     texturePipeline?: Recipe['texturePipeline'];
+    textureRetouch?: Recipe['textureRetouch'];
     nodeMaterials?: Record<string, string>;
     components?: Record<string, { nodes: string[]; description: string }>;
     export?: Record<string, unknown>;
@@ -72,6 +73,9 @@ export type VariantDefinition = {
     componentMaterials?: Record<string, string[]>;
     split?: Record<string, unknown>;
     animation?: { clips: string[] };
+    // T44: sword prop override. `null` means "this variant has no sword".
+    sword?: Recipe['sword'] | null;
+    swordNodes?: { prefix: string; count: number };
 };
 
 export type ResolvedVariant = {
@@ -89,7 +93,16 @@ export type ResolvedVariant = {
 
 type RawRecipe = Recipe & {
     prefix?: string;
-    roster?: { variants?: string[]; defaultVariant?: string; publishedVariant?: string };
+    roster?: {
+        variants?: string[];
+        defaultVariant?: string;
+        /**
+         * T44: structured publication statement. The published bytes are the T26
+         * static knight set; the T34/T44 animated rebuild is Temp-only, so a plain
+         * `"scarlet-knight"` string implied the wrong thing.
+         */
+        publishedVariant?: { variantId: string; publicBytes: string; note: string };
+    };
     variants?: VariantDefinition[];
     animation?: {
         source: AnimationPlan['source'];
@@ -97,6 +110,14 @@ type RawRecipe = Recipe & {
         clips: AnimationClip[];
     };
 };
+
+/**
+ * Shared playback group every component of one person joins. The group's default
+ * clip index is the index of `idle` in the pinned clip list (0 for every variant),
+ * and `assemblyMetadata`/the manifest writer derive it from the resolved plan so it
+ * cannot drift from the exported animation order.
+ */
+export const PEOPLE_ANIMATION_GROUP = 'idle';
 
 function clipTable(recipe: RawRecipe): Map<string, AnimationClip> {
     const table = new Map<string, AnimationClip>();
@@ -148,6 +169,10 @@ function mergeVariant(base: RawRecipe, variant: VariantDefinition, plan: Animati
     // The offline texture steps are per variant: the ranger/warden tint a different
     // garment atlas and swap hair/eye/brow maps, so the pipeline cannot be shared.
     merged.texturePipeline = variant.texturePipeline ?? shared.texturePipeline;
+    // T54: the geometry-masked retouch is per variant (only the warden needs it). Without
+    // this line the block would be silently dropped and the warden would ship the
+    // unretouched MakeHuman nail paint while the recipe claimed a fix.
+    merged.textureRetouch = variant.textureRetouch ?? shared.textureRetouch;
     merged.nodeMaterials = variant.nodeMaterials ?? shared.nodeMaterials;
     merged.components = variant.components ?? shared.components;
     merged.split = { ...shared.split, ...(variant.split ?? {}) };
@@ -159,6 +184,14 @@ function mergeVariant(base: RawRecipe, variant: VariantDefinition, plan: Animati
     merged.armour = variant.armour === null ? null : (variant.armour ?? shared.armour);
     merged.armourNodes = variant.armourNodes ?? (merged.armour === null ? undefined : shared.armourNodes);
     merged.componentMaterials = variant.componentMaterials ?? (merged.armour === null ? undefined : shared.componentMaterials);
+    // T44 sword inheritance is component-driven: the published Scarlet variant is a
+    // minimal override (it inherits the base recipe), so it must inherit the base
+    // sword *only because* the base components declare a sword mesh. A variant whose
+    // own component block has no sword (the ranger) never inherits one.
+    const effectiveComponents = variant.components ?? shared.components;
+    const inheritsSword = effectiveComponents.sword !== undefined;
+    merged.sword = variant.sword === null ? null : (variant.sword ?? (inheritsSword ? (shared.sword ?? null) : null));
+    merged.swordNodes = variant.swordNodes ?? (merged.sword === null || merged.sword === undefined ? undefined : shared.swordNodes);
     merged.animation = plan;
     return merged as unknown as Recipe;
 }
@@ -187,7 +220,15 @@ function variantClipPlan(base: RawRecipe, variant: VariantDefinition): Animation
 function variantComponents(recipe: Recipe): string[] {
     const components = Object.keys(recipe.components);
     for (const required of ['combined', 'head', 'body']) assert(components.includes(required), `variant is missing the ${required} component`);
-    return ['combined', 'head', 'body', ...(components.includes('armour') ? ['armour'] : [])];
+    // Export order is stable and drives every report/assembly; the sword prop, when
+    // present, is its own component after the body set.
+    return [
+        'combined',
+        'head',
+        'body',
+        ...(components.includes('armour') ? ['armour'] : []),
+        ...(components.includes('sword') ? ['sword'] : [])
+    ];
 }
 
 export function resolveVariant(base: Recipe, variantId: string): ResolvedVariant {
@@ -205,6 +246,7 @@ export function resolveVariant(base: Recipe, variantId: string): ResolvedVariant
     // A variant with armour must ship a full component set; a variant without must
     // not smuggle one in through export.outputNames.
     if (!components.includes('armour')) assert(outputNames.armour === undefined, `variant ${variantId} declares an armour output but no armour component`);
+    if (!components.includes('sword')) assert(outputNames.sword === undefined, `variant ${variantId} declares a sword output but no sword component`);
     return {
         id: variant.id,
         prefix: variant.prefix,
@@ -246,22 +288,28 @@ export function variantById(variants: ResolvedVariant[], id: string): ResolvedVa
 
 /** Metadata block a future assembly runtime (T32/P0) can consume per person. */
 export function assemblyMetadata(variant: ResolvedVariant): Record<string, unknown> {
+    // The shared group's default clip index is pinned by the exported clip order,
+    // not by a hand-written number: `idle` is index 0 for every variant.
+    const idleIndex = variant.animation.clips.findIndex((clip) => clip.name === 'idle');
+    const defaultIndex = idleIndex >= 0 ? idleIndex : 0;
     return {
         id: variant.id,
         displayName: variant.displayName,
         prefix: variant.prefix,
-        animationGroup: variant.id,
-        defaultClip: variant.animation.clips[0]?.name ?? null,
-        clips: variant.animation.clips.map((clip) => ({ name: clip.name, durationS: clip.durationS, loop: clip.loop })),
+        animationGroup: PEOPLE_ANIMATION_GROUP,
+        defaultClip: variant.animation.clips[defaultIndex]?.name ?? null,
+        defaultClipIndex: defaultIndex,
+        clips: variant.animation.clips.map((clip, index) => ({ index, name: clip.name, durationS: clip.durationS, loop: clip.loop })),
         components: Object.fromEntries(
             variant.components.map((component) => [
                 component,
                 {
                     uri: `assets/people/${variant.outputNames[component]}`,
                     role: component,
-                    // Every component carries the whole clip list; the future runtime
-                    // starts all of them at the same time for one animation group.
-                    animationGroup: variant.id,
+                    // Every component carries the whole clip list, so one group start
+                    // synchronises the head, body, armour and held sword.
+                    animationGroup: PEOPLE_ANIMATION_GROUP,
+                    defaultClipIndex: defaultIndex,
                     clips: variant.animation.clips.map((clip) => clip.name)
                 }
             ])

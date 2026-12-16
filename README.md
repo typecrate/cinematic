@@ -3,9 +3,10 @@
 A renderer-swappable cinematic engine built from **JSON-authored procedural models**,
 a **renderer-neutral Rust core**, and one **Bevy adapter compiled to WebAssembly** for
 the browser. The package ships a reusable TypeScript browser surface, a standalone
-live dashboard, generated asset/model sources (including a wave-animated beach and an
-authored camera cutscene), and a CI pipeline that builds the real Rust
-`wasm32-unknown-unknown` artifact and validates it in real headless Chromium.
+live dashboard, the promoted **13-assembly / 58-component model library** (people,
+animals, vehicles and environments, all modular GLB assemblies), and a CI pipeline
+that builds the real Rust `wasm32-unknown-unknown` artifact and validates it in real
+headless Chromium.
 
 This repository is embedded in the larger noobscript monorepo as
 `packages/typecrate/cinematic`, but it is a **standalone repo/package** (its own Cargo
@@ -33,6 +34,10 @@ only the fixed JS seam below and never imports generated Rust glue into the sour
 new CinematicEngine('#cinematic-canvas') // constructs and starts the Bevy app
 load_model_json(rawJson): string
 load_asset_json(rawManifest): string // external cinematic.asset/v1; returns runtime id (summary JSON accepted), async readiness
+register_asset_library_json(rawManifest): string // assembly library: no catalog row, no I/O (idempotent)
+register_assembly_library_json(rawAssembly): string // assembly library definition by stable id
+load_assembly_json(rawAssemblyOrId): string // one assembly instance; additive `assembly` snapshot row
+animation_command_json(json): void // {"action":"set_animation", target, group|component, clip/play/repeat/speed/time}
 unload_model(id): void // exact authored root id; synchronous; unknown id throws
 select(id), take_control(id), release_control()
 set_view('orbit' | 'follow' | 'pov')
@@ -89,25 +94,29 @@ build is the deployed target; native linking is only used for tests/tooling.
 │   └── wasm/                   # wasm-bindgen facade → cinematic_engine.js/_bg.wasm
 ├── models/
 │   ├── schema.json             # cinematic.model/v1 JSON Schema (Draft 2020-12)
-│   ├── README.md               # axes, primitives, motion/cutscene, limits, authoring
-│   ├── architecture/           # Relay Spire
-│   ├── landscapes/             # Crystal Grove, Tidebreak Cove, Tideglass Isle
-│   ├── people/                 # Scarlet Knight combined + head/body/armour
-│   └── vehicles/               # Sun Skiff
+│   └── README.md               # procedural format reference (schema-only tree)
 ├── assets/
-│   ├── catalog/                # cinematic.asset/v1 manifests merged into the sidebar
+│   ├── catalog/                # VISIBLE single-asset rows: empty in this tree
+│   ├── assemblies/             # 13 user-facing cinematic.assembly/v1 roots
+│   ├── library/
+│   │   ├── assets/             # 58 hidden cinematic.asset/v1 component definitions
+│   │   └── assemblies/         # hidden cinematic.assembly/v1 nested definitions (none yet)
 │   ├── schema.json             # asset manifest JSON Schema (authoring/test only)
 │   └── README.md               # GLB manifest, readiness, URI, provenance, limits
+├── crates/core/tests/fixtures/models/  # procedural fixture scenes (engine tests only)
 ├── public/
 │   ├── pkg/                    # generated wasm glue (git-ignored except .gitkeep)
 │   └── assets/
-│       ├── fixtures/           # provisional served GLBs (BoomBox, RiggedFigure)
-│       └── people/             # final Scarlet Knight GLBs + ATTRIBUTION/provenance
+│       ├── animals/            # 5 animal GLBs + ATTRIBUTION/provenance
+│       ├── environments/       # 34 environment GLBs + ATTRIBUTION/provenance
+│       ├── people/             # 11 people GLBs + ATTRIBUTION/provenance
+│       ├── vehicles/           # 8 vehicle GLBs + ATTRIBUTION/provenance
+│       └── fixtures/           # 2 internal technical GLBs (assembly-gate only)
 ├── src/                        # published TypeScript source (no wasm imports)
 │   ├── index.ts                # package entry (source-only export)
 │   └── tools/                  # catalog, snapshot normalizer, input helpers, loader
 ├── demo/                       # standalone Vite dashboard (plain DOM)
-├── tools/                      # build + real-browser smoke automation
+├── tools/                      # build/smoke automation + animal/vehicle/environment/character authoring pipelines
 ├── dist/                       # dashboard build output (git-ignored)
 ├── Temp/                       # scratch, logs, screenshot (git-ignored)
 └── .github/workflows/ci.yml    # test → build wasm/app → real browser smoke → Pages
@@ -135,19 +144,15 @@ that emits the JSON. Subfolders are authoring groups; the authoritative display
 group is the document's `group` field (falling back to the id prefix). The
 dashboard discovers `models/**/*.json` and excludes `schema.json`.
 
-A separate external path exists for `cinematic.asset/v1` GLB
-manifests. Six manifests live under `assets/catalog/`:
-
-- four final cinematic GLB knight files (`scarlet-knight*.json`, group
-  `cinematic.people`) served from `public/assets/people/`;
-- two provisional technical fixtures (`BoomBox`, `RiggedFigure`) served from
-  `public/assets/fixtures/` — renderer/loader/attribution probes, **not**
-  final photoreal people or landscapes.
-
-The dashboard globs `assets/catalog/**/*.json` and merges them into the same
-catalog: CINEMATIC PEOPLE for the knight set and TECHNICAL FIXTURES for the
-fixtures. See [`assets/README.md`](./assets/README.md) for the manifest schema,
-readiness lifecycle, group rules, zero-metrics limitation and provenance.
+The shipped catalog is **assembly-only**: 13 `cinematic.assembly/v1` roots under
+`assets/assemblies/` compose 58 hidden `cinematic.asset/v1` component definitions
+under `assets/library/assets/`. `assets/catalog/` is **empty** (there are no visible
+single-asset rows), so the sidebar groups are CINEMATIC ANIMALS (5), CINEMATIC
+ENVIRONMENT (3), CINEMATIC PEOPLE (3) and VEHICLES (2). The two internal technical
+fixtures (`BoomBox`, `RiggedFigure`) stay under `public/assets/fixtures/` for the
+assembly browser gate and are not catalog rows. See
+[`assets/README.md`](./assets/README.md) for the manifest schema, readiness
+lifecycle, group rules, measured-metrics rules and provenance.
 
 Coordinate and color rules (full detail in [`models/README.md`](./models/README.md)):
 
@@ -163,30 +168,38 @@ Coordinate and color rules (full detail in [`models/README.md`](./models/README.
 - The id `architecture.relay-spire` (authored in the document) is the **engine entity
   id** used by `select`/`take_control`/`unload_model` and snapshots. The dashboard's
   catalog handle `architecture/relay-spire` is the folder-relative source path.
-- The checked-in catalog contains fifteen sources: nine procedural JSON documents
-  (Relay Spire, Crystal Grove, Tidebreak Cove, Tideglass Isle, Sun Skiff and the
-  four legacy modular character documents) plus six external GLB manifests (the
-  combined cinematic knight and its three inspect-only components, and the two
-  technical fixtures). The dashboard loads only the first sorted source by default
-  (`architecture/relay-spire`) and leaves the other fourteen as unloaded sidebar
-  sources until toggled. The four legacy character documents share one root frame;
-  the combined model is the controllable actor and the head/body/armour components
-  are inspect-only. The cinematic GLB set follows the same rule at `(29, 0, 6)`:
-  load the combined actor for possession **or** the three components for
-  inspection, never both representations at once. Tidebreak Cove is the only
-  procedural source with authored waves and the only source with an authored
-  cutscene; its card carries a `FILM` badge. No external GLB reports measured
-  vertex/triangle counts yet.
+- The shipped catalog contains **13 assembly sources** (nothing else): five animal
+  rigs, three environment assemblies, three modular people and two vehicles. The
+  dashboard loads only the explicit preferred startup source
+  (`cinematic.person.scarlet-knight`, catalog handle `assemblies/scarlet-knight`)
+  and leaves the other twelve as unloaded sidebar sources until toggled. The
+  preference is a named policy (`PREFERRED_INITIAL_MODEL_ID`), not the first sorted
+  row: CINEMATIC ANIMALS sorts first, so "first row" would have started on Bay Horse.
+  Every assembly is one possessable root: components are leaves that follow it, so
+  body/head/armour/sword (or hull/turret/wheels/tracks) move together. Vehicles use
+  parameter-scrubbed animation groups (`play=false`) that the inspector drives one
+  group at a time; people and animals autoplay their `idle` group. No assembly
+  carries an authored cutscene, so the sidebar has no `FILM` badge and this tree
+  ships no cutscene content (the cutscene engine remains covered by Rust tests and
+  the procedural fixtures under `crates/core/tests/fixtures/models/`).
 
 ---
 
-## Tidebreak Cove: JSON beach + moving water
+## Tidebreak Cove: procedural fixture (historical shipped scene)
 
-`models/landscapes/tidebreak-cove.json` is a complete sunset cove authored only from
-the same primitives: 20 parts, **9,168 vertices / 16,884 triangles** (root entity id
-`landscape.tidebreak-cove`, source handle `landscapes/tidebreak-cove`). The shore,
-dunes, and 88×64 ocean are `heightfield` leaves; palms, rocks, umbrella, driftwood, and
-the emissive sun are cylinders/spheres/cuboids.
+> **Historical / engine fixture.** `models/landscapes/tidebreak-cove.json` was the
+> procedural sunset-cove demo shipped before the GLB library was promoted. T70 moved
+> the nine procedural scene documents out of the shipped `models/` tree into
+> `crates/core/tests/fixtures/models/`; the dashboard no longer lists them. The
+> section below documents the procedural `motion` feature itself (still supported by
+> the format and exercised by Rust tests), not current catalog content.
+
+`crates/core/tests/fixtures/models/landscapes/tidebreak-cove.json` is a complete
+sunset cove authored only from the same primitives: 20 parts, **9,168 vertices /
+16,884 triangles** (root entity id `landscape.tidebreak-cove`, catalog handle
+`landscapes/tidebreak-cove` when a host serves the fixture). The shore, dunes, and
+88×64 ocean are `heightfield` leaves; palms, rocks, umbrella, driftwood, and the
+emissive sun are cylinders/spheres/cuboids.
 
 The ocean leaf (`water`, **5,785 animated vertices**) carries a JSON `motion` array of
 two declarative wave terms:
@@ -222,18 +235,19 @@ two declarative wave terms:
 
 ---
 
-## Legacy procedural character (placeholder)
+## Legacy procedural character (test fixture only)
 
-> This section describes the original **procedural** low-poly character kept for
-> backward compatibility and engine tests. It is **not** the cinematic deliverable;
-> the final open-base GLB set is documented in
-> [Cinematic GLB knight](#cinematic-glb-knight-open-base-asset-set). Both are in the
-> catalog under different sidebar groups (PEOPLE vs CINEMATIC PEOPLE).
+> **Test fixture.** The original procedural low-poly character is kept only for the
+> Rust character tests and the procedural-format regression suite. T70 moved its four
+> JSON documents from `models/people/` to
+> `crates/core/tests/fixtures/models/people/`; the dashboard no longer lists them.
+> The promoted character content is the three modular GLB people assemblies
+> documented in [Modular assembly library](#modular-assembly-library-13-assemblies--58-components).
 
-`models/people/` is an authored low-poly adult woman knight generated by
-[`tools/generate-people.ts`](./tools/generate-people.ts) from the pure builders in
-[`tools/people-model.ts`](./tools/people-model.ts): very long burgundy hair
-with bangs, pale face and dark eyes, an ivory high-neck blouse, a shaped
+`crates/core/tests/fixtures/models/people/` holds an authored low-poly adult woman
+knight generated by [`tools/generate-people.ts`](./tools/generate-people.ts) from the
+pure builders in [`tools/people-model.ts`](./tools/people-model.ts): very long
+burgundy hair with bangs, pale face and dark eyes, an ivory high-neck blouse, a shaped
 silver/dark-steel cuirass with layered pauldrons, vambraces, gauntlets, faulds,
 greaves and sabatons, a brown belt, a dark-navy pleated skirt, dark boots, and a
 downward-pointing longsword held in the right hand.
@@ -249,86 +263,108 @@ downward-pointing longsword held in the right hand.
   components therefore align exactly if loaded together.
 - Standalone roots are `controllable:false`; the combined root is
   `controllable:true`. Separate model roots do not share possession/movement, so
-  load the three components for inspection/overlay, or load the combined model for
-  interaction. The dashboard surfaces the snapshot's `controllable` flag and
-  disables `Take control` for the three components while keeping it enabled for
-  the combined model. Do not use all four as one actor in a movement scene (they
-  overlap as four coincident copies).
-- Live metrics: combined **9,415 verts / 11,856 tris / 129 parts**; head 2,857 /
-  4,056 / 29; body 2,440 / 2,640 / 44; armour 4,118 / 5,160 / 56. The all-source
-  catalog total is **35,355 verts / 52,304 tris**; the five scene models remain
-  **16,525 / 28,592**.
+  the components exist for overlay/inspection tests, not as one actor.
+- Fixture metrics: combined **9,415 verts / 11,856 tris / 129 parts**; head 2,857 /
+  4,056 / 29; body 2,440 / 2,640 / 44; armour 4,118 / 5,160 / 56. They are engine
+  fixtures, not catalog totals; the shipped dashboard catalog contains no
+  procedural rows.
 - Regenerate with `yarn vite-node tools/generate-people.ts`; verify checked-in
-  files with `yarn vite-node tools/generate-people.ts --check`. The generator is
-  deliberate and is never run automatically by build/test commands. The armour
-  builder's `includeSword` option is enabled for the checked-in reference
-  silhouette; the sword is a named `armour/sword` accessory group, not a fourth
-  component category.
+  files with `yarn vite-node tools/generate-people.ts --check`. Both write/check
+  `crates/core/tests/fixtures/models/people/` and are never run automatically by
+  build/test commands. The armour builder's `includeSword` option is enabled for the
+  checked-in reference silhouette; the sword is a named `armour/sword` accessory
+  group, not a fourth component category.
 
 ---
 
-## Cinematic GLB knight (open-base asset set)
+## Modular assembly library (13 assemblies / 58 components)
 
-The final, tracked character deliverable is generated by the open-base pipeline in
-`tools/character-authoring/` (repository root) with the armour module from
-`tools/character-authoring/armour.py` in this package. It is one source scene, one
-53-joint `game_engine` armature and one identity root, exported as four GLBs:
+The shipped catalog is built from `cinematic.assembly/v1` roots that compose hidden
+`cinematic.asset/v1` component definitions. Nothing is copied into the catalog: one
+assembly is one possessable root whose leaves are instantiated from URI-cached GLB
+sources. All 13 roots are identity placements (`t 0,0,0 · r 0,0,0° · s 1,1,1`) and
+`controllable:true`. Identity roots do not imply identity leaves: the five animals and
+three people place every component at identity, while five assemblies (the car, the
+tank and all three environments) author non-identity component transforms to lay out
+their parts.
 
-| File (public/assets/people) | Contents | Bytes | Triangles | VRAM (uncompressed) |
-|---|---|---|---|---|
-| `scarlet-knight.glb` | combined actor: head + body + armour, `controllable:true` | 29,541,556 | 188,726 | 102.7 MB |
-| `scarlet-knight-head.glb` | head/neck split, eyes, brows, lashes, teeth, burgundy hair | 7,595,792 | 31,180 | 38.0 MB |
-| `scarlet-knight-body.glb` | headless body, ivory knit blouse, navy pleated skirt, leather boots | 16,320,944 | 49,092 | 64.7 MB |
-| `scarlet-knight-armour.glb` | fitted plate only + shared armature (no body) | 13,409,284 | 108,454 | 37.7 MB |
+| Sidebar group | Assembly (catalog handle) | Definition id | Components | Animation |
+|---|---|---|---:|---|
+| CINEMATIC ANIMALS | `assemblies/bay-horse` | `cinematic.animal.bay-horse.rig` | 1 | idle clip 2 autoplay |
+| | `assemblies/donkey` | `cinematic.animal.donkey.rig` | 1 | idle clip 2 autoplay |
+| | `assemblies/elk` | `cinematic.animal.elk.rig` | 1 | idle clip 1 autoplay |
+| | `assemblies/grizzly-bear` | `cinematic.animal.grizzly-bear.rig` | 1 | idle clip 0 autoplay |
+| | `assemblies/herring-gull` | `cinematic.animal.herring-gull.rig` | 1 | idle clip 3 autoplay |
+| CINEMATIC ENVIRONMENT | `assemblies/forest-solduc` | `cinematic.environment.forest-solduc` | 189 | static |
+| | `assemblies/landscape-trecime` | `cinematic.environment.landscape-trecime` | 146 | static |
+| | `assemblies/shore-pfeiffer` | `cinematic.environment.shore-pfeiffer` | 112 | static |
+| CINEMATIC PEOPLE | `assemblies/forest-ranger` | `cinematic.person.forest-ranger` | 3 | idle clip 0 autoplay |
+| | `assemblies/harbour-warden` | `cinematic.person.harbour-warden` | 4 | idle clip 0 autoplay |
+| | `assemblies/scarlet-knight` | `cinematic.person.scarlet-knight` | 4 | idle clip 0 autoplay |
+| VEHICLES | `assemblies/car` | `vehicle.car.e30-style` | 5 | 4 wheel groups, `play=false` |
+| | `assemblies/tank` | `vehicle.tank.t34-85-inspired` | 18 | turret/wheels/sprockets/idlers, `play=false` |
 
-Vertex counts are not pinned here because Blender's glTF exporter splits vertices
-differently across identical runs (same positions/triangles/materials; only the
-tangent-space seam duplication moves). The inspector records a stable
-geometry-only `structuralSha256` per file instead. The four files embed 18.1 MB
-of texture bytes (≈243 MB uncompressed VRAM if all four are uploaded together;
-102.7 MB for the combined actor alone), which is why the steel maps ship at 1K
-and the smoke unloads external sources before its static pixel baseline.
-
-- The four files are an exact partition: head + body + armour equals the combined
-  mesh set, with identical inverse bind matrices, joint order, root identity and
-  coordinates. `build.ts --inspect` enforces this at the GLB byte level.
-- Armour is fitted against a temporary merged clothed-surface proxy (body + blouse
-  + skirt + boots) at the final ground height and skinned rigidly to the same rig.
-  The proxy is deleted before export and never appears in any GLB.
-- Steel is ambientCG Metal009 (CC0, satin roughness remapped to 0.32–0.40 with the
-  map variation preserved): 1K baseColor/OpenGL-normal/ORM, shared by plate, dark
-  rim and rivets; boots/side straps use ambientCG Leather026 and the skirt uses
-  Poly Haven terlenka. `public/assets/people/ATTRIBUTION.md` carries the licences,
-  the MakeHuman/MPFB GPL-tooling vs CC0-asset split, and the recipe/toolchain
-  hashes; `provenance.json` is the machine record written by `--promote`.
-- Catalogue manifests: `assets/catalog/scarlet-knight{,–head,–body,–armour}.json`
-  with ids `cinematic.person.scarlet-knight*`, group `cinematic.people`, identical
-  root translation `(29, 0, 6)`, accurate per-file local bounds, combined
-  controllable and three components inspect-only. Load **combined for possession OR
-  components for inspection** — not both.
-- Build (repeatable, cache-only inputs except the one pinned Metal009 archive, all
-  raw assets/variants confined to `Temp/`):
+- **People** (11 component GLBs): three 53-joint MakeHuman/MPFB-derived actors
+  exported from one armature per person as head, body, armour (+sword for the knight
+  and warden). Every component declares the same clip index, so the `idle` group is
+  phase-synchronized by the adapter.
+- **Animals** (5 GLBs): single-body rigs from two sources. Bay Horse, Donkey, Grizzly
+  Bear and Herring Gull are vinish.dev models under **CC BY 4.0** (attribution plus a
+  modification statement are required: `"<title>" by vinish.dev
+  (https://vinish.dev/free-3d-models/), CC BY 4.0`; per-model changes are listed in
+  `public/assets/animals/ATTRIBUTION.md`). The Elk is “Old Deer Male” by CDmir on
+  OpenGameArt under **CC0 1.0** (credit kept voluntarily). Quaternius supplies only
+  the people animation library (UAL1 Standard, CC0), not any animal geometry. The
+  assembly wraps the body leaf and autoplays its authored idle clip.
+- **Vehicles** (8 GLBs): the coupe is a body plus four references to one wheel asset
+  (the same URI is fetched once); the tank is an authored hull/turret with five road
+  wheels, sprocket, idler and a static track band per side. Both use
+  parameter-scrubbed groups (`play=false`) so the inspector can drive one group at a
+  time; the tank tracks are static geometry with no track-motion clip.
+- **Environments** (34 GLBs): three authored scenes assembled from terrain, rock,
+  vegetation and prop leaves (Sol Duc conifer slope 189 leaves, Dolomites alpine
+  basin 146, Pfeiffer Beach cove 112). They are static scenery: no animation groups.
+- **Modularity contract:** components may reference an asset id or a nested assembly
+  id; the car's four wheels prove the duplicate-reference path, and the people prove
+  the shared-rig path. A group command addressed by `component` aliases its group
+  (the shared state is never forked per leaf).
+- **Startup:** `PREFERRED_INITIAL_MODEL_ID = cinematic.person.scarlet-knight` owns
+  the single startup slot; without it the policy falls back to the first parseable
+  sorted row. The preference is explicit because the alphabetically first row is now
+  an animal (CINEMATIC ANIMALS).
+- Components live in `assets/library/assets/` as hidden registrations: they never
+  become rows, counts, search hits or load states. `assets/catalog/` stays empty, and
+  the two uncatalogued technical fixture GLBs under `public/assets/fixtures/` are used
+  only by the assembly browser gate. “Internal-only” means **no catalog row**, not
+  inaccessible over HTTP: both fixtures stay publicly served from
+  `public/assets/fixtures/` and are copied into `dist/` like every other public asset.
+- **Quality claim and honest limits:** the library is coherent, textured,
+  animation-ready game-cinematic content, not certified photorealism. Known gaps:
+  baked/analytic environment lighting with no IBL; card-based tree canopies; no LOD,
+  morph targets, KTX2 or promise of texture streaming; no collision shapes/colliders;
+  no runtime water or authored cutscene in the shipped environments; static tank
+  tracks; measured counts are instance totals (four wheels count the wheel source four
+  times, not unique GPU memory); people keep the stock MakeHuman face/skin resolution
+  and card-shell accessories. The prior single-knight art notes (plate wobble, painted
+  brows, approximated blouse, flat tasset cards, scene lighting making vertical
+  surfaces read grey) still apply to the knight components.
+- **Build (authoring, repeatable, cache-only inputs except one pinned archive, all raw
+  assets confined to `Temp/`):**
 
 ```bash
-yarn vite-node tools/character-authoring/build.ts --all --workspace Temp/t25 --cache Temp/t23/cache
-yarn vite-node tools/character-authoring/build.ts --promote --workspace Temp/t25 --cache Temp/t23/cache
+yarn vite-node tools/character-authoring/build.ts --all --workspace Temp/t54 --cache Temp/t34/cache
+yarn vite-node tools/character-authoring/build.ts --bundle --workspace Temp/t54 --cache Temp/t34/cache
 ```
 
-- Structural evidence: node/GLB inspector (`--inspect`), Blender re-import renders
-  of all four files plus an assembled component render and posed-joint renders
-  (`--render`), and a production-wasm browser gate (`--browser`) that loads the
-  three components together, compares their render against the combined file
-  pixel-for-pixel, and checks WebGL/console/network health.
-- **Quality claim:** a complete, coherent adult female cinematic knight with plate,
-  blouse, navy skirt, boots and burgundy hair that loads and moves as one root in
-  the real runtime. **Photorealism is not certified.** Remaining art gaps: stock
-  MakeHuman face and flat skin (no pore map), card-based hair shell, painted brows,
-  approximated tucked blouse, plate-scale surface wobble, flat tasset cards, a
-  narrow front greave seam, no animation/morphs/LOD/KTX2/cloth simulation, and no
-  measured renderer metrics for external GLBs. The dashboard's hard warm key plus
-  strong cool ambient also makes vertical blouse surfaces read grey at runtime; the
-  isolated body/armour browser captures in `Temp/t25/evidence/browser/` show this
-  is the scene lighting, not texture corruption.
+- **Evidence:** the assembly browser gate exercises the wasm animation seam against
+  hidden fixtures; the dashboard smoke loads all 13 shipped assemblies one at a time,
+  pins their measured totals and proves idle/vehicle motion plus a static environment
+  baseline through real compositor pixels. Attribution and licences per family are in
+  `public/assets/<family>/ATTRIBUTION.md` + `provenance.json`.
+
+---
+
+## Renderer and browser constraints
 
 ---
 
@@ -442,10 +478,12 @@ this section only describes the fixed transport seam.
 ## Model sidebar: load and unload
 
 The sidebar lists **every discovered source**, but startup deliberately loads only
-**one deterministic default**: the first parseable entry of the catalog as sorted by
-group label, title, and id — currently `architecture/relay-spire`. Nothing else is
-generated at startup, nothing is loaded-then-hidden, and an empty or failed default
-does not block browsing or loading another source.
+**one deterministic default**: the explicit preferred source
+`cinematic.person.scarlet-knight` (`assemblies/scarlet-knight`) when it is present and
+parseable, otherwise the first parseable entry of the catalog as sorted by group
+label, title, and id. Nothing else is generated at startup, nothing is loaded-then-
+hidden, and an empty or failed default does not block browsing or loading another
+source.
 
 - Each row has an explicit **Load** checkbox and a separate **Inspect** button.
   Checking a procedural row calls `load_model_json`; checking an external manifest
@@ -455,9 +493,29 @@ does not block browsing or loading another source.
 - External rows report renderer readiness separately from registration: `GLB
   pending` → `GLB ready` / `GLB failed`. A failed GLB shows the sanitized adapter
   error and a **Retry** action that unloads then reloads the same manifest (the
-  terminal-failure path documented in `assets/README.md`). External metrics stay
-  unmeasured (0/0/0) until a renderer reporting API exists; the UI never presents
-  that as an empty scene.
+  terminal-failure path documented in `assets/README.md`). Retry works even when
+  both calls land in one JS tick: each registration gets a new generation, the
+  adapter re-arms the failed row and re-requests a failed source, while healthy
+  sources stay cached at one fetch per URI. Renderer-measured source counts are
+  exposed in the additive `asset.measured` row (and assembled instance totals in
+  `assembly.measured`); the historical entity/model metric fields stay unchanged,
+  so zero is never presented as an empty scene.
+- Assembly rows (`assets/assemblies/**`, registration-only) register every library
+  source once, then call `load_assembly_json`; the inspector shows the resolved
+  leaf table with per-component status, non-terminal `warning` text and measured
+  source counts, plus group/component animation controls backed by
+  `animation_command_json`. Assembly rows report `kind: "assembly"` with
+  `metrics.parts` = resolved component count and measured vertex/triangle
+  instance totals; shared animation groups are phase-locked by the adapter, and a
+  grouped leaf addressed by `component` aliases its group. Reusable component and
+  nested-assembly definitions live under `assets/library/assets/**` and
+  `assets/library/assemblies/**`: the dashboard eager-globs them
+  (`libraryAssetSources` / `libraryAssemblySources`) and registers them into the
+  core library registry after visible rows but before the first assembly load,
+  with **no catalog row, count, search hit, runtime state or load**. Promotion is
+  a file move into `assets/catalog/` or `assets/assemblies/`. The shipped tree
+  promotes exactly the 13 assembly roots (all 58 components stay hidden) and leaves
+  `assets/catalog/` empty.
 - The card stays in the list after unload, marked `Unloaded`, with its chip and
   source-estimate metrics (procedural) or manifest metadata (external). Unloaded
   rows are not a filtered viewer of active models.
@@ -470,7 +528,7 @@ does not block browsing or loading another source.
 - Loading is **not** selection and does not protect IP: all model/manifest JSON is
   shipped to the browser and can be inspected/copied while unloaded. The Rust
   catalog is active-only, so headers, cards, and inspector counts describe the
-  loaded subset (`1 / 15 loaded`), never a pretend-live total of every source.
+  loaded subset (`1 / 13 loaded`), never a pretend-live total of every source.
 - Unloading the controlled/selected root releases the local input feed and clears the
   request/selection, then follows the Rust snapshot. Deselecting everything is valid:
   the canvas stays live and `ready`, the header reads `0 / N`, and the scene is empty.
@@ -522,8 +580,13 @@ yarn preview
 
 # Real headless-browser acceptance (requires `yarn build` first)
 yarn playwright install chromium
-yarn smoke:browser
+yarn smoke:browser --timeout 600000  # 13-assembly shipped library pass
+yarn gate:assembly                   # real-wasm assembly gate (hidden fixtures)
 ```
+
+`yarn vite-node tools/generate-people.ts --check` verifies the procedural character
+fixtures under `crates/core/tests/fixtures/models/people/` have not drifted; it is a
+deliberate authoring check, never part of `yarn build` or the test commands.
 
 `yarn build:wasm` asks `cargo metadata --format-version 1 --no-deps` for the effective
 `target_directory` instead of hardcoding a path: in the monorepo the root Cargo config
@@ -551,52 +614,47 @@ renders a browsable static catalog, raw JSON inspection, and clearly labelled
 the engine works. Engine-owned actions (focus/select/take control/release, load
 checkboxes, live movement) remain disabled without a live engine. The CI smoke treats
 the fallback as a failure and only passes on `data-engine="live"`, `ready` runtime
-status, the deterministic one-model startup (`1 / 15`), toggleable 0/15→15/15 loading
-with nonzero procedural geometry (35,355 verts / 52,304 tris), all six external GLB
-sources reaching `ready`, the combined cinematic knight moving as one controlled
-root, real WebGL2 pixels, the authored Tidebreak cutscene/wave path, and live
-selection/control/unload.
+status, the deterministic preferred-person startup (`13 sources · 1 / 13 loaded`),
+sequential load/ready/unload of all 13 assemblies with their exact measured totals,
+real animated pixels for a people and an animal idle clip, a driven car wheel group,
+a static environment baseline, the startup person moving as one controlled root, and
+live selection/control/unload.
 
 `tools/smoke-browser.ts` starts Vite preview programmatically on an ephemeral loopback
 port, launches full Playwright Chromium with
 `--no-sandbox --disable-dev-shm-usage --use-angle=swiftshader
 --enable-unsafe-swiftshader`, asserts the generated `dist/pkg/*.wasm` responses are
 actually served, then:
-- requires startup to load exactly `architecture/relay-spire` (`1 / 15`) and verifies
-  the other fourteen sources are visible but unloaded with source estimates
-  (procedural) or no fabricated metrics (external);
-- inspects the unloaded Tidebreak film, loads it through its checkbox and asserts the
-  exact +9,168 verts / +16,884 tris delta and `FILM` badge, then unloads it without
-  disturbing the other rows;
-- clears all models (`0 / 15`) while proving the canvas/engine stay live, loads all
-  fifteen through the sidebar (`15 / 15`, 35,355 verts / 52,304 tris), awaits a terminal
-  `asset.status` for all six external GLB sources (ready in a healthy run), inspects
-  every loaded source (the legacy four, the four cinematic knight files and both
-  fixtures included; inspect-only rows must disable Take control), takes control of
-  the combined cinematic knight once and moves it with W to prove it is one
-  possessable root, and unload/reloads one source to prove there are no duplicate
-  roots;
-- exercises Sun Skiff control, follow/POV/orbit/reset, and W movement (entity position
-  delta) both without canvas focus and through the native focused canvas;
-- unloads the **controlled** Sun Skiff from its checkbox and asserts OBSERVE/no
-  selection, fourteen remaining loaded models (34,406 procedural verts), and no stuck
-  input;
-- plays `tidebreak-arrival` through the real wasm seam, checks paused-clock freeze,
-  resumed clock advance, slider seek, a repeat seek to the same second after playback
-  advances, take-control auto-pause (`DIRECT`), release staying paused (`OBSERVE`),
-  Stop-while-controlled keeping `DIRECT`/selection and actor movement, completion at
-  22s without loop wrap, Stop→idle camera restore, and unload-while-playing→idle with
-  no autoplay;
-- unloads all six external GLB sources before the static pixel baseline (their GLB
-  content — including the Rigged Figure's autoplay animation and the external knight
-  actors — is not a valid unchanged-render reference), then captures two paused canvas
-  PNGs and diffs their RGB pixels against that baseline to prove the JSON wave motion
-  keeps animating while the timeline is frozen;
-- finally loads **only** Tidebreak Cove (`1 / 15`), pauses at the 10.5s scenic key,
-  writes the beach screenshot and two wave frames, and reports page/console/network
-  failures. It tolerates only narrow, explicitly listed software-GPU fallback messages;
-  contract, HTTP 404, external-request, or WebGL driver errors fail the run. Default
-  timeout is 120 s (`--timeout <ms>` or `CINEMATIC_SMOKE_TIMEOUT_MS`).
+- requires startup to load exactly `cinematic.person.scarlet-knight` (`1 / 13`) and
+  verifies the other twelve assembly rows are visible but unloaded with no fabricated
+  metrics/status, the exact 13-title/group thumbprint, and zero legacy FILM badges;
+- inspects the startup assembly (definition id, authored leaf table, idle group, root
+  placement, exact measured totals) and unloads it to prove `0 / 13` keeps the canvas
+  and engine live;
+- loads the 13 assemblies **strictly one at a time**: waits for the terminal `ready`
+  assembly status, asserts the exact card/entity/assembly-summary metrics and clip
+  inventory, then unloads back to `0 / 13` before the next load (environments with
+  189/146/112 leaves are never loaded together);
+- proves animation with real compositor pixels: the autoplaying people idle clip and
+  an animal idle clip must change frames over elapsed time, and the static Pfeiffer
+  Beach environment must be pixel-identical over the same interval;
+- drives the car's `wheel-front-left` group (clip 3, play, speed 1) through the visible
+  assembly inspector, asserts the exact per-leaf desired state that comes back in the
+  snapshot, and proves the wheels move pixels;
+- takes control of the startup person once, moves it with W (entity position delta,
+  no canvas focus needed), cycles CHASE/POV/ORBIT, and releases — body/head/armour/
+  sword move as one root;
+- verifies the built tree carries all 58 component GLBs the hidden library manifests
+  reference plus the two internal fixture GLBs, then reloads the startup person for
+  the final screenshot and reports page/console/network failures. It tolerates only
+  narrow, explicitly listed software-GPU fallback messages; contract, HTTP 404,
+  external-request, or WebGL driver errors fail the run. The documented invocation is
+  `--timeout 600000` (or `CINEMATIC_SMOKE_TIMEOUT_MS`); the guarded default is 600 s.
+
+Cutscene content is intentionally absent from this smoke: no shipped assembly carries
+an authored cutscene, so the run asserts zero FILM badges instead of faking a phase.
+Cutscene transport/engine semantics stay covered by the Rust core/bevy tests and the
+assembly browser gate.
 
 ---
 
@@ -627,11 +685,108 @@ package-relative as written.
 
 ## Verification evidence
 
-> **Status note (T25).** The final open-base cinematic knight GLB set is published
-> (combined + head + body + armour) and the catalog now has **15 sources**; the
-> smoke expectation is **1 / 15 → 15 / 15**. The T17/T19/T21 sections below are
-> historical snapshots of earlier iterations (their `1 / 11` counts describe those
-> runs, not the current tree). Photorealism is still **not** certified.
+> **Current state (T70/T71).** The shipped catalog is the **13-assembly / 58-component
+> GLB library** and nothing else; startup is the explicit preferred person assembly
+> (`13 sources · 1 / 13 loaded`). The T25/T41/T46/T48 and earlier sections below are
+> kept as **historical** evidence for the iterations that built them (their `1 / 15`
+> and `1 / 11` counts describe those trees, not this one). Photorealism remains **not
+> certified**; see the limitation list in
+> [Modular assembly library](#modular-assembly-library-13-assemblies--58-components).
+
+### Promoted library + dashboard/smoke integration (T70/T71)
+
+Verified in this tree on 2026-12-16 against the promoted library (58 GLBs, 13
+assemblies) and the rebuilt release wasm. Commands run from
+`packages/typecrate/cinematic`:
+
+| Command | Outcome |
+|---|---|
+| `yarn vite-node tools/generate-people.ts --check` | pass — 4 procedural fixture sources match the generator |
+| `yarn typecheck` | pass — `tsconfig.json` + `tools/tsconfig.json` |
+| `yarn lint:strict` | pass — 0 warnings in `src demo tools` |
+| `yarn vitest run` | pass — **142 tests / 8 files** |
+| `cargo fmt --all -- --check` | pass |
+| `yarn cargo:clippy` | pass — `--all-targets --locked -- -D warnings` |
+| `cargo test --workspace --locked` | pass — **139 tests** (18 bevy adapter + 121 core/library tests) |
+| `yarn build` | pass — wasm 33,216,181 B + dashboard (456.63 kB JS / 27.82 kB CSS) |
+| `yarn gate:assembly` | pass — hidden-fixture assembly gate (measured instance 14,670 verts / 24,400 tris, 15 screenshots under `Temp/t48/gate/`) |
+| `yarn smoke:browser --timeout 600000` | pass — full 13-assembly pass, evidence under `Temp/t71/smoke-final/` |
+
+The smoke's exact per-assembly measured totals (loaded one at a time, unloaded
+between loads):
+
+| Assembly | Leaves | Verts | Tris | Groups |
+|---|---:|---:|---:|---|
+| Bay Horse | 1 | 28,508 | 27,997 | idle 2 |
+| Donkey | 1 | 23,179 | 25,998 | idle 2 |
+| Elk | 1 | 3,207 | 4,924 | idle 1 |
+| Grizzly Bear | 1 | 20,984 | 25,997 | idle 0 |
+| Herring Gull | 1 | 17,315 | 21,997 | idle 3 |
+| Forest — Sol Duc | 189 | 798,219 | 905,150 | none |
+| Landscape — Trecime | 146 | 1,176,401 | 988,486 | none |
+| Shore — Pfeiffer | 112 | 613,175 | 1,003,433 | none |
+| Forest Ranger | 3 | 76,486 | 131,697 | idle 0 |
+| Harbour Warden | 4 | 116,533 | 170,128 | idle 0 |
+| Scarlet Knight (startup) | 4 | 149,587 | 189,058 | idle 0 |
+| E30-style coupe | 5 | 86,980 | 115,775 | 4 wheel groups |
+| T-34/85 tank | 18 | 228,530 | 98,080 | turret + 6 running-gear groups |
+
+Motion proof (real compositor pixels, 706×695 canvas, 490,670 px): people idle
+**3,866 changed / 806 strong**, animal idle **3,841 / 391**, driven car wheel group
+**1,147 / 283**, static Pfeiffer Beach **0 / 0** over the same elapsed interval. The
+controlled startup person moved as one root (entity position delta **3.75**) and the
+camera cycled CHASE → POV → ORBIT. The run also proves 13 source rows, the preferred
+startup `1 / 13`, `0 / 13` clear-all with a live canvas, zero FILM badges, 58 served
+component GLBs, and no page/console/network failures.
+
+Catalog/startup semantics pinned by the tests: `src/tools/catalog.test.ts` globs the
+real `assets/assemblies/*.json` set (13 exact ids/titles/groups/order/leaf counts) and
+the 58 hidden `assets/library/assets/*.json` manifests, and proves
+`createAssetCatalog(assets/catalog/*.json)` is empty. `demo/src/app.test.ts` pins
+`PREFERRED_INITIAL_MODEL_ID = cinematic.person.scarlet-knight`, the fallback to the
+first parseable row when it is absent/unparseable, the `count` cap, and the shipped
+glob picking the person assembly even though the sorted catalog starts with Bay Horse.
+`demo/src/assembly-app.test.ts` mounts the dashboard with a preferred-id assembly and
+proves startup registers/loads only that assembly (never the first sorted procedural
+row).
+
+Not verified / honest gaps: no external photoreal reference comparison (the library is
+game-cinematic quality, not certified photoreal); analytic lighting without IBL, card
+canopies, no LOD/KTX2, static tank tracks, no runtime water; the assembly gate remains
+the animation-transport authority, and this smoke drives only the car's
+`wheel-front-left` group — the tank's turret and running-gear groups are structurally
+pinned in the inspector but not pixel-driven; and the screenshots are headless
+SwiftShader captures, so GPU-specific visual differences are out of scope.
+
+### Assembly runtime hardening (T41/T46/T48, historical runtime baseline)
+
+The current `cinematic.assembly/v1` runtime is the T41/T46/T48 line:
+
+- **T41** fixed failed-entry/source retry (including unload+reload in one JS tick),
+  measured-clock group phase synchronization, the resolved 64-group cap, silent
+  animation no-ops (non-terminal per-leaf `warning`), raw-document atomicity, the
+  `AnimationGraph` cleanup path, non-indexed triangle counts, unknown command
+  fields and procedural same-id reload stamping.
+- **T46** independently reviewed that runtime and judged it safe for broad content
+  promotion, with one caveat: commands issued before leaf readiness failed the
+  leaf terminally instead of warning.
+- **T48** closes that caveat: spawn-time validation now uses only the authored
+  clip/group state, so pre-ready invalid-clip/no-player commands are preserved and
+  surface the documented warning once the scene is ready; authored invalid clips
+  still fail at spawn. Legacy animated assets now release their single
+  `AnimationGraph` on reload/unload too.
+
+Verification in this tree (details in each task report):
+
+- Rust `cargo test --workspace --locked` — **139 tests** (18 Bevy adapter tests,
+  121 core integration tests).
+- TypeScript `yarn vitest run` — **132 tests** in 8 files.
+- `yarn build` — release wasm + dashboard pass.
+- `yarn gate:assembly` — extended real-browser gate: retry after deliberate 404s,
+  warnings (including pre-ready commands), failure paths, unload during pending,
+  independent-group pause/speed/seek, staggered shared-group phase coherence.
+  Evidence: `Temp/t48/gate/gate-report.json` + canvas screenshots.
+- `yarn smoke:browser --timeout 300000` — legacy 15-source pass unchanged.
 
 ### Open-base cinematic knight set (T25)
 
@@ -690,7 +845,7 @@ Verified in this tree on 2026-12-15 with the pinned Blender 4.5.17 LTS + MPFB
   final screenshot beach-only `1 / 15`; no page/console/network errors (one
   tolerated SwiftShader performance log).
 
-### External GLB/PBR vertical slice + full dashboard pass (T17)
+### External GLB/PBR vertical slice + full dashboard pass (T17, historical)
 
 Verified in this working tree on Linux x64 on 2026-12-15 with Node 24.19.0,
 Yarn 1.22.22, Rust 1.99.1, wasm-bindgen CLI 0.2.130, and Playwright Chromium

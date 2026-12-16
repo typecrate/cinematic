@@ -1,0 +1,3095 @@
+{
+    "schema": "cinematic.assembly/v1",
+    "id": "cinematic.environment.landscape-trecime",
+    "name": "Landscape — Dolomites alpine basin",
+    "group": "cinematic.environment",
+    "description": "Approach to Tre Cime di Lavaredo, Dolomites, Italy — 146 components",
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "components": [
+        {
+            "name": "landscape-trecime-terrain",
+            "asset": "cinematic.environment.landscape-trecime.landscape-trecime-terrain",
+            "transform": {
+                "translation": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation_deg": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "landscape-rock-face-a-u1",
+            "asset": "cinematic.environment.landscape-trecime.landscape-rock-face-a",
+            "transform": {
+                "translation": [
+                    -100,
+                    70.805,
+                    44
+                ],
+                "rotation_deg": [
+                    0,
+                    214,
+                    0
+                ],
+                "scale": [
+                    1.6,
+                    1.6,
+                    1.6
+                ]
+            }
+        },
+        {
+            "name": "landscape-rock-face-b-u2",
+            "asset": "cinematic.environment.landscape-trecime.landscape-rock-face-b",
+            "transform": {
+                "translation": [
+                    98,
+                    113.545,
+                    48
+                ],
+                "rotation_deg": [
+                    0,
+                    122,
+                    0
+                ],
+                "scale": [
+                    1.9,
+                    1.9,
+                    1.9
+                ]
+            }
+        },
+        {
+            "name": "landscape-boulder-u3",
+            "asset": "cinematic.environment.landscape-trecime.landscape-boulder",
+            "transform": {
+                "translation": [
+                    -24,
+                    79.816,
+                    106
+                ],
+                "rotation_deg": [
+                    0,
+                    65,
+                    0
+                ],
+                "scale": [
+                    1.5,
+                    1.5,
+                    1.5
+                ]
+            }
+        },
+        {
+            "name": "landscape-boulder-u4",
+            "asset": "cinematic.environment.landscape-trecime.landscape-boulder",
+            "transform": {
+                "translation": [
+                    34,
+                    83.319,
+                    118
+                ],
+                "rotation_deg": [
+                    0,
+                    201,
+                    0
+                ],
+                "scale": [
+                    1.3,
+                    1.3,
+                    1.3
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s0",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    112.304,
+                    87.47,
+                    119.653
+                ],
+                "rotation_deg": [
+                    0,
+                    296.1,
+                    0
+                ],
+                "scale": [
+                    0.809,
+                    0.809,
+                    0.809
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s1",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    76.413,
+                    81.163,
+                    126.845
+                ],
+                "rotation_deg": [
+                    0,
+                    241,
+                    0
+                ],
+                "scale": [
+                    1.04,
+                    1.04,
+                    1.04
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s2",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -8.004,
+                    81.156,
+                    111.627
+                ],
+                "rotation_deg": [
+                    0,
+                    133.1,
+                    0
+                ],
+                "scale": [
+                    0.941,
+                    0.941,
+                    0.941
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s3",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -109.97,
+                    46.237,
+                    117.365
+                ],
+                "rotation_deg": [
+                    0,
+                    290.5,
+                    0
+                ],
+                "scale": [
+                    0.832,
+                    0.832,
+                    0.832
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s4",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -97.082,
+                    67.086,
+                    68.551
+                ],
+                "rotation_deg": [
+                    0,
+                    244,
+                    0
+                ],
+                "scale": [
+                    0.716,
+                    0.716,
+                    0.716
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s5",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -89.613,
+                    52.445,
+                    117.651
+                ],
+                "rotation_deg": [
+                    0,
+                    358.5,
+                    0
+                ],
+                "scale": [
+                    1.133,
+                    1.133,
+                    1.133
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s6",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -34.819,
+                    87.398,
+                    77.218
+                ],
+                "rotation_deg": [
+                    0,
+                    87.3,
+                    0
+                ],
+                "scale": [
+                    0.988,
+                    0.988,
+                    0.988
+                ]
+            }
+        },
+        {
+            "name": "landscape-scree-boulder-s7",
+            "asset": "cinematic.environment.landscape-trecime.landscape-scree-boulder",
+            "transform": {
+                "translation": [
+                    -29.212,
+                    79.151,
+                    106.356
+                ],
+                "rotation_deg": [
+                    0,
+                    72.1,
+                    0
+                ],
+                "scale": [
+                    0.997,
+                    0.997,
+                    0.997
+                ]
+            }
+        },
+        {
+            "name": "landscape-tree-a-u13",
+            "asset": "cinematic.environment.landscape-trecime.landscape-tree-a",
+            "transform": {
+                "translation": [
+                    -56,
+                    72.89,
+                    96
+                ],
+                "rotation_deg": [
+                    0,
+                    30,
+                    0
+                ],
+                "scale": [
+                    2.4,
+                    2.4,
+                    2.4
+                ]
+            }
+        },
+        {
+            "name": "landscape-tree-a-u14",
+            "asset": "cinematic.environment.landscape-trecime.landscape-tree-a",
+            "transform": {
+                "translation": [
+                    46,
+                    96.408,
+                    84
+                ],
+                "rotation_deg": [
+                    0,
+                    205,
+                    0
+                ],
+                "scale": [
+                    2.2,
+                    2.2,
+                    2.2
+                ]
+            }
+        },
+        {
+            "name": "landscape-tree-b-u15",
+            "asset": "cinematic.environment.landscape-trecime.landscape-tree-b",
+            "transform": {
+                "translation": [
+                    2,
+                    84.452,
+                    106
+                ],
+                "rotation_deg": [
+                    0,
+                    88,
+                    0
+                ],
+                "scale": [
+                    2.6,
+                    2.6,
+                    2.6
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s0",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -26.328,
+                    96.051,
+                    62.955
+                ],
+                "rotation_deg": [
+                    0,
+                    213.8,
+                    0
+                ],
+                "scale": [
+                    1.194,
+                    1.194,
+                    1.194
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s1",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -16.144,
+                    89.994,
+                    82.558
+                ],
+                "rotation_deg": [
+                    0,
+                    295.4,
+                    0
+                ],
+                "scale": [
+                    1.238,
+                    1.238,
+                    1.238
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s2",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    64.906,
+                    96.978,
+                    84.038
+                ],
+                "rotation_deg": [
+                    0,
+                    288.1,
+                    0
+                ],
+                "scale": [
+                    1.532,
+                    1.532,
+                    1.532
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s3",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    26.119,
+                    81.947,
+                    123.737
+                ],
+                "rotation_deg": [
+                    0,
+                    351.5,
+                    0
+                ],
+                "scale": [
+                    1.475,
+                    1.475,
+                    1.475
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s4",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    2.62,
+                    104.343,
+                    50.775
+                ],
+                "rotation_deg": [
+                    0,
+                    239.9,
+                    0
+                ],
+                "scale": [
+                    1.327,
+                    1.327,
+                    1.327
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s5",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -54.902,
+                    63.536,
+                    134.625
+                ],
+                "rotation_deg": [
+                    0,
+                    97.2,
+                    0
+                ],
+                "scale": [
+                    1.214,
+                    1.214,
+                    1.214
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s6",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -21.525,
+                    76.976,
+                    121.529
+                ],
+                "rotation_deg": [
+                    0,
+                    12.5,
+                    0
+                ],
+                "scale": [
+                    1.059,
+                    1.059,
+                    1.059
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s7",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    18.177,
+                    83.491,
+                    114.158
+                ],
+                "rotation_deg": [
+                    0,
+                    183,
+                    0
+                ],
+                "scale": [
+                    0.947,
+                    0.947,
+                    0.947
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s8",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    41.206,
+                    91.153,
+                    97.334
+                ],
+                "rotation_deg": [
+                    0,
+                    215.4,
+                    0
+                ],
+                "scale": [
+                    1.598,
+                    1.598,
+                    1.598
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s9",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    56.783,
+                    108.74,
+                    55.878
+                ],
+                "rotation_deg": [
+                    0,
+                    76.6,
+                    0
+                ],
+                "scale": [
+                    1.568,
+                    1.568,
+                    1.568
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s10",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    28.575,
+                    88.092,
+                    102.474
+                ],
+                "rotation_deg": [
+                    0,
+                    153.9,
+                    0
+                ],
+                "scale": [
+                    0.929,
+                    0.929,
+                    0.929
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s11",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -39.575,
+                    73.655,
+                    111.492
+                ],
+                "rotation_deg": [
+                    0,
+                    189.7,
+                    0
+                ],
+                "scale": [
+                    1.659,
+                    1.659,
+                    1.659
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s12",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    1.512,
+                    92.207,
+                    84.508
+                ],
+                "rotation_deg": [
+                    0,
+                    58.9,
+                    0
+                ],
+                "scale": [
+                    1.031,
+                    1.031,
+                    1.031
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s13",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    39.623,
+                    88.307,
+                    105.405
+                ],
+                "rotation_deg": [
+                    0,
+                    84.3,
+                    0
+                ],
+                "scale": [
+                    1.442,
+                    1.442,
+                    1.442
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s14",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -58.379,
+                    63.451,
+                    125.456
+                ],
+                "rotation_deg": [
+                    0,
+                    338.5,
+                    0
+                ],
+                "scale": [
+                    1.558,
+                    1.558,
+                    1.558
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s15",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    69.46,
+                    108.361,
+                    58.726
+                ],
+                "rotation_deg": [
+                    0,
+                    28.4,
+                    0
+                ],
+                "scale": [
+                    1.681,
+                    1.681,
+                    1.681
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s16",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    24.761,
+                    98.061,
+                    75.88
+                ],
+                "rotation_deg": [
+                    0,
+                    186.4,
+                    0
+                ],
+                "scale": [
+                    1.337,
+                    1.337,
+                    1.337
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s17",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    48.464,
+                    78.784,
+                    134.886
+                ],
+                "rotation_deg": [
+                    0,
+                    196,
+                    0
+                ],
+                "scale": [
+                    1.151,
+                    1.151,
+                    1.151
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s18",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    65.352,
+                    88.476,
+                    105.038
+                ],
+                "rotation_deg": [
+                    0,
+                    92.8,
+                    0
+                ],
+                "scale": [
+                    1.701,
+                    1.701,
+                    1.701
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s19",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    57.177,
+                    86.283,
+                    110.696
+                ],
+                "rotation_deg": [
+                    0,
+                    2.2,
+                    0
+                ],
+                "scale": [
+                    1.194,
+                    1.194,
+                    1.194
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s20",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    47.913,
+                    82.279,
+                    124.08
+                ],
+                "rotation_deg": [
+                    0,
+                    59.9,
+                    0
+                ],
+                "scale": [
+                    1.429,
+                    1.429,
+                    1.429
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s21",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    46.444,
+                    86.851,
+                    110.244
+                ],
+                "rotation_deg": [
+                    0,
+                    129.6,
+                    0
+                ],
+                "scale": [
+                    1.243,
+                    1.243,
+                    1.243
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s22",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    28.069,
+                    93.84,
+                    88.579
+                ],
+                "rotation_deg": [
+                    0,
+                    188.7,
+                    0
+                ],
+                "scale": [
+                    1.569,
+                    1.569,
+                    1.569
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s23",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    15.464,
+                    76.51,
+                    137.325
+                ],
+                "rotation_deg": [
+                    0,
+                    323.6,
+                    0
+                ],
+                "scale": [
+                    1.562,
+                    1.562,
+                    1.562
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s24",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -56.378,
+                    86.39,
+                    60.713
+                ],
+                "rotation_deg": [
+                    0,
+                    320.2,
+                    0
+                ],
+                "scale": [
+                    1.207,
+                    1.207,
+                    1.207
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s25",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    55.413,
+                    100.575,
+                    74.944
+                ],
+                "rotation_deg": [
+                    0,
+                    105.5,
+                    0
+                ],
+                "scale": [
+                    0.914,
+                    0.914,
+                    0.914
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s26",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    35.346,
+                    96.29,
+                    82.545
+                ],
+                "rotation_deg": [
+                    0,
+                    119.4,
+                    0
+                ],
+                "scale": [
+                    0.926,
+                    0.926,
+                    0.926
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s27",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -38.775,
+                    95.974,
+                    48.144
+                ],
+                "rotation_deg": [
+                    0,
+                    128.7,
+                    0
+                ],
+                "scale": [
+                    1.167,
+                    1.167,
+                    1.167
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s28",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -21.934,
+                    80.353,
+                    107.234
+                ],
+                "rotation_deg": [
+                    0,
+                    103.5,
+                    0
+                ],
+                "scale": [
+                    1.572,
+                    1.572,
+                    1.572
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s29",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -50.631,
+                    68.519,
+                    115.963
+                ],
+                "rotation_deg": [
+                    0,
+                    351.9,
+                    0
+                ],
+                "scale": [
+                    1.541,
+                    1.541,
+                    1.541
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s30",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -27.488,
+                    84.088,
+                    93.928
+                ],
+                "rotation_deg": [
+                    0,
+                    133,
+                    0
+                ],
+                "scale": [
+                    1.443,
+                    1.443,
+                    1.443
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s31",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    26.304,
+                    78.167,
+                    135.247
+                ],
+                "rotation_deg": [
+                    0,
+                    201,
+                    0
+                ],
+                "scale": [
+                    1.32,
+                    1.32,
+                    1.32
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s32",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -12.373,
+                    100.675,
+                    58.337
+                ],
+                "rotation_deg": [
+                    0,
+                    175.4,
+                    0
+                ],
+                "scale": [
+                    1.204,
+                    1.204,
+                    1.204
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s33",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    7.386,
+                    100.846,
+                    64.75
+                ],
+                "rotation_deg": [
+                    0,
+                    151.3,
+                    0
+                ],
+                "scale": [
+                    1.744,
+                    1.744,
+                    1.744
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s34",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    11.982,
+                    84.852,
+                    108.043
+                ],
+                "rotation_deg": [
+                    0,
+                    43.7,
+                    0
+                ],
+                "scale": [
+                    1.241,
+                    1.241,
+                    1.241
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s35",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -71.032,
+                    60.054,
+                    115.931
+                ],
+                "rotation_deg": [
+                    0,
+                    42.2,
+                    0
+                ],
+                "scale": [
+                    1.094,
+                    1.094,
+                    1.094
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s36",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -65.536,
+                    82.028,
+                    44.9
+                ],
+                "rotation_deg": [
+                    0,
+                    104.1,
+                    0
+                ],
+                "scale": [
+                    1.489,
+                    1.489,
+                    1.489
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s37",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    28.95,
+                    107.009,
+                    51.907
+                ],
+                "rotation_deg": [
+                    0,
+                    195.1,
+                    0
+                ],
+                "scale": [
+                    1.559,
+                    1.559,
+                    1.559
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s38",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -40.99,
+                    84.437,
+                    79.408
+                ],
+                "rotation_deg": [
+                    0,
+                    17.7,
+                    0
+                ],
+                "scale": [
+                    1.722,
+                    1.722,
+                    1.722
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s39",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    10.807,
+                    104.616,
+                    55.501
+                ],
+                "rotation_deg": [
+                    0,
+                    336.8,
+                    0
+                ],
+                "scale": [
+                    1.311,
+                    1.311,
+                    1.311
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s40",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    33.145,
+                    90.661,
+                    96.672
+                ],
+                "rotation_deg": [
+                    0,
+                    281.1,
+                    0
+                ],
+                "scale": [
+                    1.121,
+                    1.121,
+                    1.121
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s41",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -72.902,
+                    55.369,
+                    139.368
+                ],
+                "rotation_deg": [
+                    0,
+                    114.1,
+                    0
+                ],
+                "scale": [
+                    0.941,
+                    0.941,
+                    0.941
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s42",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    64.63,
+                    101.728,
+                    73.08
+                ],
+                "rotation_deg": [
+                    0,
+                    2.8,
+                    0
+                ],
+                "scale": [
+                    1.443,
+                    1.443,
+                    1.443
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s43",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    40.288,
+                    104.277,
+                    63.62
+                ],
+                "rotation_deg": [
+                    0,
+                    92.3,
+                    0
+                ],
+                "scale": [
+                    0.973,
+                    0.973,
+                    0.973
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s44",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -65.403,
+                    60.411,
+                    125.418
+                ],
+                "rotation_deg": [
+                    0,
+                    149.5,
+                    0
+                ],
+                "scale": [
+                    1.1,
+                    1.1,
+                    1.1
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s45",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -51.533,
+                    76.425,
+                    91.661
+                ],
+                "rotation_deg": [
+                    0,
+                    28.9,
+                    0
+                ],
+                "scale": [
+                    0.939,
+                    0.939,
+                    0.939
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s46",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    9.881,
+                    90.353,
+                    92.811
+                ],
+                "rotation_deg": [
+                    0,
+                    292,
+                    0
+                ],
+                "scale": [
+                    1.55,
+                    1.55,
+                    1.55
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s47",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    51.313,
+                    84.84,
+                    117.745
+                ],
+                "rotation_deg": [
+                    0,
+                    55.4,
+                    0
+                ],
+                "scale": [
+                    1.034,
+                    1.034,
+                    1.034
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s48",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -17.061,
+                    87.447,
+                    90.945
+                ],
+                "rotation_deg": [
+                    0,
+                    261.5,
+                    0
+                ],
+                "scale": [
+                    1.083,
+                    1.083,
+                    1.083
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s49",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    51.451,
+                    104.512,
+                    66.018
+                ],
+                "rotation_deg": [
+                    0,
+                    303.6,
+                    0
+                ],
+                "scale": [
+                    1.29,
+                    1.29,
+                    1.29
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s50",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -2.823,
+                    83.553,
+                    106.671
+                ],
+                "rotation_deg": [
+                    0,
+                    276.8,
+                    0
+                ],
+                "scale": [
+                    1.761,
+                    1.761,
+                    1.761
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s51",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -7.777,
+                    78.945,
+                    120.488
+                ],
+                "rotation_deg": [
+                    0,
+                    95.8,
+                    0
+                ],
+                "scale": [
+                    1.042,
+                    1.042,
+                    1.042
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s52",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    37.809,
+                    84.922,
+                    115.189
+                ],
+                "rotation_deg": [
+                    0,
+                    356.4,
+                    0
+                ],
+                "scale": [
+                    1.737,
+                    1.737,
+                    1.737
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s53",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    29.352,
+                    104.289,
+                    60.469
+                ],
+                "rotation_deg": [
+                    0,
+                    200.2,
+                    0
+                ],
+                "scale": [
+                    1.532,
+                    1.532,
+                    1.532
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s54",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -6.262,
+                    86.107,
+                    98.522
+                ],
+                "rotation_deg": [
+                    0,
+                    41.5,
+                    0
+                ],
+                "scale": [
+                    1.654,
+                    1.654,
+                    1.654
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s55",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -46.139,
+                    91.726,
+                    53.575
+                ],
+                "rotation_deg": [
+                    0,
+                    341.3,
+                    0
+                ],
+                "scale": [
+                    1.286,
+                    1.286,
+                    1.286
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s56",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -11.509,
+                    83.333,
+                    103.449
+                ],
+                "rotation_deg": [
+                    0,
+                    95,
+                    0
+                ],
+                "scale": [
+                    1.797,
+                    1.797,
+                    1.797
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s57",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    28.968,
+                    83.858,
+                    115.888
+                ],
+                "rotation_deg": [
+                    0,
+                    37.2,
+                    0
+                ],
+                "scale": [
+                    1.117,
+                    1.117,
+                    1.117
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s58",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    4.274,
+                    82.385,
+                    113.932
+                ],
+                "rotation_deg": [
+                    0,
+                    254.5,
+                    0
+                ],
+                "scale": [
+                    1.715,
+                    1.715,
+                    1.715
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s59",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -30.458,
+                    85.687,
+                    86.861
+                ],
+                "rotation_deg": [
+                    0,
+                    282.1,
+                    0
+                ],
+                "scale": [
+                    1.274,
+                    1.274,
+                    1.274
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s60",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    79.239,
+                    77.845,
+                    137.618
+                ],
+                "rotation_deg": [
+                    0,
+                    48,
+                    0
+                ],
+                "scale": [
+                    1.145,
+                    1.145,
+                    1.145
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s61",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    78.202,
+                    97.097,
+                    86.427
+                ],
+                "rotation_deg": [
+                    0,
+                    81,
+                    0
+                ],
+                "scale": [
+                    1.614,
+                    1.614,
+                    1.614
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s62",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    82.935,
+                    85.553,
+                    115.048
+                ],
+                "rotation_deg": [
+                    0,
+                    283.2,
+                    0
+                ],
+                "scale": [
+                    1.388,
+                    1.388,
+                    1.388
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s63",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    69.991,
+                    93.279,
+                    94.756
+                ],
+                "rotation_deg": [
+                    0,
+                    339.5,
+                    0
+                ],
+                "scale": [
+                    1.124,
+                    1.124,
+                    1.124
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s64",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    5.286,
+                    96.637,
+                    74.713
+                ],
+                "rotation_deg": [
+                    0,
+                    246.4,
+                    0
+                ],
+                "scale": [
+                    1.047,
+                    1.047,
+                    1.047
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s65",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    84.476,
+                    110.816,
+                    55.879
+                ],
+                "rotation_deg": [
+                    0,
+                    332.2,
+                    0
+                ],
+                "scale": [
+                    1.215,
+                    1.215,
+                    1.215
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s66",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    28.429,
+                    109.46,
+                    43.671
+                ],
+                "rotation_deg": [
+                    0,
+                    155.8,
+                    0
+                ],
+                "scale": [
+                    0.919,
+                    0.919,
+                    0.919
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s67",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    17.312,
+                    104.222,
+                    58.608
+                ],
+                "rotation_deg": [
+                    0,
+                    199.7,
+                    0
+                ],
+                "scale": [
+                    1.56,
+                    1.56,
+                    1.56
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s68",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    44.713,
+                    112.345,
+                    41.18
+                ],
+                "rotation_deg": [
+                    0,
+                    228.8,
+                    0
+                ],
+                "scale": [
+                    0.967,
+                    0.967,
+                    0.967
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s69",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -41.056,
+                    92.727,
+                    59.038
+                ],
+                "rotation_deg": [
+                    0,
+                    193.2,
+                    0
+                ],
+                "scale": [
+                    1.211,
+                    1.211,
+                    1.211
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s70",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    60.016,
+                    82.497,
+                    124.099
+                ],
+                "rotation_deg": [
+                    0,
+                    72.8,
+                    0
+                ],
+                "scale": [
+                    1.363,
+                    1.363,
+                    1.363
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s71",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -11.897,
+                    75.695,
+                    130.035
+                ],
+                "rotation_deg": [
+                    0,
+                    58.7,
+                    0
+                ],
+                "scale": [
+                    1.426,
+                    1.426,
+                    1.426
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s72",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    36.034,
+                    100.212,
+                    72.187
+                ],
+                "rotation_deg": [
+                    0,
+                    180.5,
+                    0
+                ],
+                "scale": [
+                    1.352,
+                    1.352,
+                    1.352
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s73",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    9.186,
+                    80.97,
+                    120.832
+                ],
+                "rotation_deg": [
+                    0,
+                    204.7,
+                    0
+                ],
+                "scale": [
+                    1.303,
+                    1.303,
+                    1.303
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s74",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -45.976,
+                    65.681,
+                    138.93
+                ],
+                "rotation_deg": [
+                    0,
+                    198.8,
+                    0
+                ],
+                "scale": [
+                    1.344,
+                    1.344,
+                    1.344
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s75",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    8.87,
+                    92.761,
+                    85.279
+                ],
+                "rotation_deg": [
+                    0,
+                    245.7,
+                    0
+                ],
+                "scale": [
+                    1.455,
+                    1.455,
+                    1.455
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s76",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    -5.442,
+                    97.083,
+                    69.781
+                ],
+                "rotation_deg": [
+                    0,
+                    219.4,
+                    0
+                ],
+                "scale": [
+                    1.714,
+                    1.714,
+                    1.714
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s77",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    20.215,
+                    106.663,
+                    50.378
+                ],
+                "rotation_deg": [
+                    0,
+                    137.2,
+                    0
+                ],
+                "scale": [
+                    1.041,
+                    1.041,
+                    1.041
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s78",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    70.906,
+                    82.74,
+                    122.884
+                ],
+                "rotation_deg": [
+                    0,
+                    203.2,
+                    0
+                ],
+                "scale": [
+                    1.56,
+                    1.56,
+                    1.56
+                ]
+            }
+        },
+        {
+            "name": "landscape-grass-s79",
+            "asset": "cinematic.environment.landscape-trecime.landscape-grass",
+            "transform": {
+                "translation": [
+                    51.835,
+                    92.12,
+                    96.161
+                ],
+                "rotation_deg": [
+                    0,
+                    107.8,
+                    0
+                ],
+                "scale": [
+                    0.969,
+                    0.969,
+                    0.969
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s0",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -70.739,
+                    56.339,
+                    138.593
+                ],
+                "rotation_deg": [
+                    0,
+                    162,
+                    0
+                ],
+                "scale": [
+                    1.008,
+                    1.008,
+                    1.008
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s1",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    85.788,
+                    84.525,
+                    119.606
+                ],
+                "rotation_deg": [
+                    0,
+                    59.9,
+                    0
+                ],
+                "scale": [
+                    1.701,
+                    1.701,
+                    1.701
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s2",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -25.792,
+                    89.591,
+                    78.636
+                ],
+                "rotation_deg": [
+                    0,
+                    294.1,
+                    0
+                ],
+                "scale": [
+                    1.932,
+                    1.932,
+                    1.932
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s3",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    0.118,
+                    80.66,
+                    118.632
+                ],
+                "rotation_deg": [
+                    0,
+                    256.2,
+                    0
+                ],
+                "scale": [
+                    1.083,
+                    1.083,
+                    1.083
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s4",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -0.348,
+                    102.29,
+                    58.465
+                ],
+                "rotation_deg": [
+                    0,
+                    193.4,
+                    0
+                ],
+                "scale": [
+                    1.988,
+                    1.988,
+                    1.988
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s5",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    53.266,
+                    87.104,
+                    108.634
+                ],
+                "rotation_deg": [
+                    0,
+                    140.8,
+                    0
+                ],
+                "scale": [
+                    1.014,
+                    1.014,
+                    1.014
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s6",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    12.698,
+                    79.873,
+                    126.163
+                ],
+                "rotation_deg": [
+                    0,
+                    63.5,
+                    0
+                ],
+                "scale": [
+                    1.023,
+                    1.023,
+                    1.023
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s7",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    5.162,
+                    98.363,
+                    70.629
+                ],
+                "rotation_deg": [
+                    0,
+                    159,
+                    0
+                ],
+                "scale": [
+                    1.931,
+                    1.931,
+                    1.931
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s8",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -52.315,
+                    89.467,
+                    46.114
+                ],
+                "rotation_deg": [
+                    0,
+                    189.4,
+                    0
+                ],
+                "scale": [
+                    1.247,
+                    1.247,
+                    1.247
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s9",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -26.316,
+                    72.48,
+                    132.776
+                ],
+                "rotation_deg": [
+                    0,
+                    299.5,
+                    0
+                ],
+                "scale": [
+                    1.967,
+                    1.967,
+                    1.967
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s10",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -8.15,
+                    73.703,
+                    138.734
+                ],
+                "rotation_deg": [
+                    0,
+                    252.9,
+                    0
+                ],
+                "scale": [
+                    1.609,
+                    1.609,
+                    1.609
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s11",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    14.4,
+                    86.87,
+                    102.17
+                ],
+                "rotation_deg": [
+                    0,
+                    208,
+                    0
+                ],
+                "scale": [
+                    1.756,
+                    1.756,
+                    1.756
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s12",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    88.451,
+                    105.129,
+                    70.222
+                ],
+                "rotation_deg": [
+                    0,
+                    198.5,
+                    0
+                ],
+                "scale": [
+                    1.446,
+                    1.446,
+                    1.446
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s13",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    98.354,
+                    99.601,
+                    85.372
+                ],
+                "rotation_deg": [
+                    0,
+                    280.8,
+                    0
+                ],
+                "scale": [
+                    1.895,
+                    1.895,
+                    1.895
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s14",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -88.717,
+                    66.491,
+                    39.842
+                ],
+                "rotation_deg": [
+                    0,
+                    21.9,
+                    0
+                ],
+                "scale": [
+                    1.342,
+                    1.342,
+                    1.342
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s15",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    56.681,
+                    79.357,
+                    132.978
+                ],
+                "rotation_deg": [
+                    0,
+                    146,
+                    0
+                ],
+                "scale": [
+                    1.92,
+                    1.92,
+                    1.92
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s16",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    71.093,
+                    79.012,
+                    133.233
+                ],
+                "rotation_deg": [
+                    0,
+                    303,
+                    0
+                ],
+                "scale": [
+                    1.795,
+                    1.795,
+                    1.795
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s17",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    71.407,
+                    91.381,
+                    99.055
+                ],
+                "rotation_deg": [
+                    0,
+                    51.4,
+                    0
+                ],
+                "scale": [
+                    1.031,
+                    1.031,
+                    1.031
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s18",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -12.291,
+                    105.109,
+                    40.333
+                ],
+                "rotation_deg": [
+                    0,
+                    190.7,
+                    0
+                ],
+                "scale": [
+                    1.908,
+                    1.908,
+                    1.908
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s19",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -12.45,
+                    95.657,
+                    70.398
+                ],
+                "rotation_deg": [
+                    0,
+                    7.4,
+                    0
+                ],
+                "scale": [
+                    1.052,
+                    1.052,
+                    1.052
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s20",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    20.97,
+                    84.745,
+                    110.527
+                ],
+                "rotation_deg": [
+                    0,
+                    56.8,
+                    0
+                ],
+                "scale": [
+                    1.971,
+                    1.971,
+                    1.971
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s21",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    77.402,
+                    101.174,
+                    76.746
+                ],
+                "rotation_deg": [
+                    0,
+                    169.6,
+                    0
+                ],
+                "scale": [
+                    1.142,
+                    1.142,
+                    1.142
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s22",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -74.826,
+                    64.017,
+                    94.652
+                ],
+                "rotation_deg": [
+                    0,
+                    204.6,
+                    0
+                ],
+                "scale": [
+                    1.3,
+                    1.3,
+                    1.3
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s23",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -64.897,
+                    82.282,
+                    48.993
+                ],
+                "rotation_deg": [
+                    0,
+                    321.4,
+                    0
+                ],
+                "scale": [
+                    1.497,
+                    1.497,
+                    1.497
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s24",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    91.67,
+                    77.842,
+                    139.266
+                ],
+                "rotation_deg": [
+                    0,
+                    102.4,
+                    0
+                ],
+                "scale": [
+                    1.325,
+                    1.325,
+                    1.325
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s25",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    43.839,
+                    86.075,
+                    112.903
+                ],
+                "rotation_deg": [
+                    0,
+                    147.6,
+                    0
+                ],
+                "scale": [
+                    1.203,
+                    1.203,
+                    1.203
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s26",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    0.041,
+                    103.585,
+                    51.785
+                ],
+                "rotation_deg": [
+                    0,
+                    328.7,
+                    0
+                ],
+                "scale": [
+                    1.524,
+                    1.524,
+                    1.524
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s27",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    70.825,
+                    84.254,
+                    118.797
+                ],
+                "rotation_deg": [
+                    0,
+                    93.8,
+                    0
+                ],
+                "scale": [
+                    1.266,
+                    1.266,
+                    1.266
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s28",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -18.496,
+                    105.883,
+                    36.766
+                ],
+                "rotation_deg": [
+                    0,
+                    86.6,
+                    0
+                ],
+                "scale": [
+                    1.74,
+                    1.74,
+                    1.74
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s29",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    67.803,
+                    109.061,
+                    56.996
+                ],
+                "rotation_deg": [
+                    0,
+                    250.4,
+                    0
+                ],
+                "scale": [
+                    1.529,
+                    1.529,
+                    1.529
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s30",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    12.36,
+                    83.456,
+                    111.961
+                ],
+                "rotation_deg": [
+                    0,
+                    180.9,
+                    0
+                ],
+                "scale": [
+                    1.095,
+                    1.095,
+                    1.095
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s31",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -46.475,
+                    69.409,
+                    118.424
+                ],
+                "rotation_deg": [
+                    0,
+                    8.5,
+                    0
+                ],
+                "scale": [
+                    1.357,
+                    1.357,
+                    1.357
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s32",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    35.629,
+                    109.287,
+                    45.794
+                ],
+                "rotation_deg": [
+                    0,
+                    286.8,
+                    0
+                ],
+                "scale": [
+                    1.36,
+                    1.36,
+                    1.36
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s33",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    78.234,
+                    80.391,
+                    129.845
+                ],
+                "rotation_deg": [
+                    0,
+                    81.4,
+                    0
+                ],
+                "scale": [
+                    1.677,
+                    1.677,
+                    1.677
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s34",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    65.907,
+                    101.557,
+                    73.53
+                ],
+                "rotation_deg": [
+                    0,
+                    134.7,
+                    0
+                ],
+                "scale": [
+                    1.72,
+                    1.72,
+                    1.72
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s35",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    77.932,
+                    94.382,
+                    92.487
+                ],
+                "rotation_deg": [
+                    0,
+                    246.3,
+                    0
+                ],
+                "scale": [
+                    1.015,
+                    1.015,
+                    1.015
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s36",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -1.291,
+                    77.49,
+                    128.291
+                ],
+                "rotation_deg": [
+                    0,
+                    342.4,
+                    0
+                ],
+                "scale": [
+                    1.113,
+                    1.113,
+                    1.113
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s37",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    34.591,
+                    83.897,
+                    117.739
+                ],
+                "rotation_deg": [
+                    0,
+                    342.3,
+                    0
+                ],
+                "scale": [
+                    1.636,
+                    1.636,
+                    1.636
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s38",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    63.998,
+                    95.965,
+                    86.642
+                ],
+                "rotation_deg": [
+                    0,
+                    109.3,
+                    0
+                ],
+                "scale": [
+                    1.02,
+                    1.02,
+                    1.02
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s39",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    42.91,
+                    90.845,
+                    99.003
+                ],
+                "rotation_deg": [
+                    0,
+                    0.7,
+                    0
+                ],
+                "scale": [
+                    1.723,
+                    1.723,
+                    1.723
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s40",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    36.665,
+                    97.996,
+                    78.032
+                ],
+                "rotation_deg": [
+                    0,
+                    37.8,
+                    0
+                ],
+                "scale": [
+                    1.245,
+                    1.245,
+                    1.245
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s41",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    27.333,
+                    81.833,
+                    124.429
+                ],
+                "rotation_deg": [
+                    0,
+                    120.2,
+                    0
+                ],
+                "scale": [
+                    1.882,
+                    1.882,
+                    1.882
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s42",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    12.042,
+                    105.041,
+                    54.884
+                ],
+                "rotation_deg": [
+                    0,
+                    306.2,
+                    0
+                ],
+                "scale": [
+                    1.922,
+                    1.922,
+                    1.922
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s43",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -40.437,
+                    97.376,
+                    39.874
+                ],
+                "rotation_deg": [
+                    0,
+                    327.4,
+                    0
+                ],
+                "scale": [
+                    1.465,
+                    1.465,
+                    1.465
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s44",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    82.41,
+                    106.954,
+                    64.84
+                ],
+                "rotation_deg": [
+                    0,
+                    139,
+                    0
+                ],
+                "scale": [
+                    1.977,
+                    1.977,
+                    1.977
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s45",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -87.306,
+                    62.174,
+                    79.708
+                ],
+                "rotation_deg": [
+                    0,
+                    99.4,
+                    0
+                ],
+                "scale": [
+                    1.376,
+                    1.376,
+                    1.376
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s46",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    87.329,
+                    100.618,
+                    79.577
+                ],
+                "rotation_deg": [
+                    0,
+                    201,
+                    0
+                ],
+                "scale": [
+                    1.418,
+                    1.418,
+                    1.418
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s47",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -19.86,
+                    78.796,
+                    115.074
+                ],
+                "rotation_deg": [
+                    0,
+                    322.9,
+                    0
+                ],
+                "scale": [
+                    1.954,
+                    1.954,
+                    1.954
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s48",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    54.599,
+                    98.398,
+                    79.545
+                ],
+                "rotation_deg": [
+                    0,
+                    203.7,
+                    0
+                ],
+                "scale": [
+                    1.203,
+                    1.203,
+                    1.203
+                ]
+            }
+        },
+        {
+            "name": "landscape-shrub-s49",
+            "asset": "cinematic.environment.landscape-trecime.landscape-shrub",
+            "transform": {
+                "translation": [
+                    -34.193,
+                    96.317,
+                    54.662
+                ],
+                "rotation_deg": [
+                    0,
+                    279.8,
+                    0
+                ],
+                "scale": [
+                    1.933,
+                    1.933,
+                    1.933
+                ]
+            }
+        }
+    ]
+}

@@ -35,6 +35,7 @@ import json
 import math
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 # The UAL rig carries UE-style leaf bones that have no counterpart in the 53-joint
@@ -536,13 +537,177 @@ def retarget_and_bake(target_rig, source_glb, plan, prefix, report):
     }
 
 
-def measure_animated_envelope(objects, animation_report, max_frames_per_clip=8):
-    """Conservative animated bounds envelope from Blender's own skinning.
+def evaluated_bounds(evaluated, mesh):
+    """Exact world-space AABB of one evaluated (skinned) mesh, vectorized.
 
-    For every clip a fixed number of frames (start, evenly spaced middle frames and
-    the loop end) is evaluated through the dependency graph and the union of the
-    evaluated mesh bounds is recorded. The union over clips is the envelope a future
-    asset manifest can declare without per-frame CPU skinning at runtime.
+    T54: the previous Python per-vertex loop was the reason the envelope could only
+    afford ~10 samples per clip. `foreach_get` + numpy makes a full every-frame scan
+    cheap, which is what the declared bounds need: a 10-frame sample missed up to
+    8.6 mm of motion between samples (T53 review).
+    """
+    count = len(mesh.vertices)
+    if count == 0:
+        return None
+    co = np.empty(count * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", co)
+    co = co.reshape(count, 3)
+    matrix = np.array(evaluated.matrix_world, dtype=np.float32)
+    world = co @ matrix[:3, :3].T + matrix[:3, 3]
+    return world.min(axis=0), world.max(axis=0)
+
+
+def _grow(bounds, low, high):
+    if bounds is None:
+        return [float(low[0]), float(low[1]), float(low[2])], [float(high[0]), float(high[1]), float(high[2])]
+    return (
+        [min(bounds[0][axis], float(low[axis])) for axis in range(3)],
+        [max(bounds[1][axis], float(high[axis])) for axis in range(3)],
+    )
+
+
+def _clip_action(rig, clip_name):
+    track = next((candidate for candidate in rig.animation_data.nla_tracks if candidate.name == clip_name), None)
+    if track is None or not track.strips:
+        return None
+    return track.strips[0].action
+
+
+def measure_mesh_ground(rig, objects, clip_report, pelvis_name="pelvis"):
+    """Lowest skinned-mesh point (armature Z) over every frame of one clip."""
+    scene = bpy.context.scene
+    meshes = [obj for obj in objects if obj.type == "MESH"]
+    action = _clip_action(rig, clip_report["name"])
+    if action is None or not meshes:
+        return None
+    rig.animation_data.action = action
+    last_frame = clip_report["frames"] - 1
+    minimum = None
+    for frame in range(0, last_frame + 1):
+        scene.frame_set(int(frame))
+        bpy.context.view_layer.update()
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        for obj in meshes:
+            evaluated = obj.evaluated_get(depsgraph)
+            mesh = evaluated.to_mesh()
+            try:
+                measured = evaluated_bounds(evaluated, mesh)
+            finally:
+                evaluated.to_mesh_clear()
+            if measured is None:
+                continue
+            low = float(measured[0][2])
+            minimum = low if minimum is None else min(minimum, low)
+    return minimum
+
+
+def _pelvis_world_to_basis(rig, pelvis_name="pelvis"):
+    """Rotation that maps a pelvis-basis translation into an armature-space vector.
+
+    `PoseBone.location` lives in the bone's rest space *relative to its parent*, so a
+    desired armature-space lift W needs basis = (parent_rest_rot^-1 * bone_rest_rot)^-1 W.
+    """
+    bones = {bone.name: bone for bone in rig.data.bones}
+    pelvis = bones.get(pelvis_name)
+    if pelvis is None:
+        return None
+    parent = pelvis.parent
+    parent_rot = parent.matrix_local.to_3x3() if parent is not None else Matrix.Identity(3)
+    bone_rot = pelvis.matrix_local.to_3x3()
+    return parent_rot.inverted() @ bone_rot
+
+
+def _shift_pelvis(action, basis_delta, pelvis_name="pelvis"):
+    data_path = f'pose.bones["{pelvis_name}"].location'
+    shifted = 0
+    for fcurve in action.fcurves:
+        if fcurve.data_path != data_path:
+            continue
+        amount = float(basis_delta[fcurve.array_index])
+        if abs(amount) < 1e-12:
+            continue
+        for key in fcurve.keyframe_points:
+            key.co.y += amount
+            key.handle_left.y += amount
+            key.handle_right.y += amount
+        fcurve.update()
+        shifted += 1
+    return shifted
+
+
+def clamp_mesh_ground(rig, animation_report, objects, tolerance_m=0.0005, max_lift_m=0.05, pelvis_name="pelvis"):
+    """Lift each clip by one constant pelvis offset until no sole penetrates z=0.
+
+    T53 measured real sole penetration (8.6 mm scarlet run / 3.6 mm ranger run / 2.8 mm
+    warden walk) even though the retarget's own contact metric reported a clean landing:
+    that metric tracks the foot BONES, and a pointed or rolled foot puts the boot sole
+    below the bone contact reference. This pass measures the shipped meshes, so the claim
+    "soles stay at/above the floor" is true by construction rather than by assertion.
+
+    The correction is a constant per clip (never per frame), so the internal bob, the
+    de-drift ramp and the loop closure survive; `Root` is still never keyed.
+    """
+    scene = bpy.context.scene
+    to_world = _pelvis_world_to_basis(rig, pelvis_name)
+    if to_world is None or rig.animation_data is None:
+        return {"enabled": False, "reason": "no pelvis bone or no animation data"}
+    to_basis = to_world.inverted()
+    report = {
+        "enabled": True,
+        "method": "lowest evaluated mesh vertex per frame, constant pelvis lift per clip",
+        "toleranceM": float(tolerance_m),
+        "maxLiftM": float(max_lift_m),
+        "clips": [],
+    }
+    for clip in animation_report["clips"]:
+        before = measure_mesh_ground(rig, objects, clip, pelvis_name)
+        if before is None:
+            continue
+        # T64: seven decimals in metres = 0.0001 mm resolution. Six decimals truncated
+        # the residual idle dips (≈0.0741/0.0734 mm) to "0.07", which the public claim
+        # repeated; the ATTRIBUTION formatter prints four decimals of a millimetre.
+        row = {"name": clip["name"], "frames": clip["frames"], "meshMinZM": round(before, 7)}
+        lift = 0.0
+        if before < -tolerance_m:
+            lift = min(float(max_lift_m), -before)
+            basis_delta = to_basis @ Vector((0.0, 0.0, lift))
+            action = _clip_action(rig, clip["name"])
+            shifted = _shift_pelvis(action, basis_delta, pelvis_name) if action is not None else 0
+            row["pelvisLocationChannelsShifted"] = shifted
+            after = measure_mesh_ground(rig, objects, clip, pelvis_name)
+            row["meshMinZAfterM"] = round(after, 7) if after is not None else None
+            if shifted == 0 or after is None or after < -tolerance_m:
+                raise RuntimeError(
+                    f"ground clamp failed for clip {clip['name']}: shifted={shifted} after={after} before={before}"
+                )
+            clip["ground"]["clampedLiftM"] = round(lift, 7)
+        else:
+            row["meshMinZAfterM"] = round(before, 7)
+        row["appliedLiftM"] = round(lift, 7)
+        report["clips"].append(row)
+    rig.animation_data.action = None
+    scene.frame_set(0)
+    bpy.context.view_layer.update()
+    report["ok"] = all((clip.get("meshMinZAfterM") is None or clip["meshMinZAfterM"] >= -tolerance_m) for clip in report["clips"])
+    return report
+
+
+def measure_animated_envelope(objects, animation_report, max_frames_per_clip=0, component_of=None):
+    """Animated bounds envelope from Blender's own skinning, every keyframe.
+
+    The declared `cinematic.asset/v1` bounds must CONTAIN the animation, otherwise a
+    runtime that culls or frames by them clips an arm or a sword swing. T54 therefore
+    evaluates **every integer frame of every clip** by default (`max_frames_per_clip=0`)
+    instead of the T44 10-frame sample, and reports how each clip was sampled.
+
+    `component_of` maps mesh object name -> person component (head/body/armour/sword).
+    The whole-character union and the per-component unions are accumulated in the SAME
+    frame loop: sampling every frame twice (once for the character, once per component)
+    would double an already dense scan, and the two envelopes must come from identical
+    frames to be comparable.
+
+    A component must not inherit the whole-character bounds: a head manifest inflated by
+    the sword or the feet is not an honest local AABB, and core rejects/clamps nothing
+    for us.
     """
     scene = bpy.context.scene
     rig = next((obj for obj in objects if obj.type == "ARMATURE"), None)
@@ -551,6 +716,11 @@ def measure_animated_envelope(objects, animation_report, max_frames_per_clip=8):
         return None
     envelope = None
     per_clip = []
+    component_names = sorted(set(component_of.values())) if component_of else []
+    component_members = {
+        name: [obj for obj in meshes if component_of.get(obj.name) == name] for name in component_names
+    }
+    per_component_state = {name: None for name in component_names if component_members.get(name)}
     for row in animation_report["clips"]:
         track = next((candidate for candidate in rig.animation_data.nla_tracks if candidate.name == row["name"]), None)
         if track is None:
@@ -559,11 +729,14 @@ def measure_animated_envelope(objects, animation_report, max_frames_per_clip=8):
         if action is None:
             continue
         rig.animation_data.action = action
-        frames = row["frames"] - 1
-        step = max(1, frames // max_frames_per_clip)
-        samples = sorted({0, *range(step, frames, step), frames})
-        clip_low = [math.inf, math.inf, math.inf]
-        clip_high = [-math.inf, -math.inf, -math.inf]
+        last_frame = row["frames"] - 1
+        if max_frames_per_clip and max_frames_per_clip > 0:
+            step = max(1, last_frame // max_frames_per_clip)
+            samples = sorted({0, *range(step, last_frame, step), last_frame})
+        else:
+            samples = list(range(0, last_frame + 1))
+        clip_bounds = None
+        minimum = None
         for frame in samples:
             scene.frame_set(int(frame))
             bpy.context.view_layer.update()
@@ -571,32 +744,55 @@ def measure_animated_envelope(objects, animation_report, max_frames_per_clip=8):
             for obj in meshes:
                 evaluated = obj.evaluated_get(depsgraph)
                 mesh = evaluated.to_mesh()
-                for vertex in mesh.vertices:
-                    point = evaluated.matrix_world @ vertex.co
-                    for axis in range(3):
-                        clip_low[axis] = min(clip_low[axis], point[axis])
-                        clip_high[axis] = max(clip_high[axis], point[axis])
-                evaluated.to_mesh_clear()
+                try:
+                    measured = evaluated_bounds(evaluated, mesh)
+                finally:
+                    evaluated.to_mesh_clear()
+                if measured is None:
+                    continue
+                low, high = measured
+                clip_bounds = _grow(clip_bounds, low, high)
+                if minimum is None:
+                    minimum = float(low[2])
+                else:
+                    minimum = min(minimum, float(low[2]))
+                group = component_of.get(obj.name) if component_of else None
+                if group is not None and group in per_component_state:
+                    per_component_state[group] = _grow(per_component_state[group], low, high)
+        if clip_bounds is None:
+            continue
         per_clip.append(
             {
                 "name": row["name"],
                 "sampledFrames": samples,
-                "min": [round(value, 6) for value in clip_low],
-                "max": [round(value, 6) for value in clip_high],
+                "sampledFrameCount": len(samples),
+                "min": [round(value, 6) for value in clip_bounds[0]],
+                "max": [round(value, 6) for value in clip_bounds[1]],
+                "minZ": round(minimum, 6) if minimum is not None else None,
             }
         )
-        if envelope is None:
-            envelope = {"min": list(clip_low), "max": list(clip_high)}
-        else:
-            envelope["min"] = [min(envelope["min"][axis], clip_low[axis]) for axis in range(3)]
-            envelope["max"] = [max(envelope["max"][axis], clip_high[axis]) for axis in range(3)]
+        envelope = _grow(envelope, clip_bounds[0], clip_bounds[1])
     rig.animation_data.action = None
     scene.frame_set(0)
     bpy.context.view_layer.update()
     if envelope is None:
         return None
-    return {
-        "blenderZup": {"min": [round(value, 6) for value in envelope["min"]], "max": [round(value, 6) for value in envelope["max"]]},
+    result = {
+        "blenderZup": {"min": [round(value, 6) for value in envelope[0]], "max": [round(value, 6) for value in envelope[1]]},
         "perClip": per_clip,
-        "method": "evaluated (skinned) mesh bounds, sampled frames per clip",
+        "containsAnimated": True,
+        "sampling": "every integer frame of every clip (all keyframes, 30 fps)",
+        "maxFramesPerClip": 0,
+        "method": "evaluated (skinned) mesh bounds per frame, union over clips",
     }
+    if per_component_state:
+        result["perComponent"] = {
+            name: {
+                "min": [round(value, 6) for value in bounds[0]],
+                "max": [round(value, 6) for value in bounds[1]],
+            }
+            for name, bounds in per_component_state.items()
+            if bounds is not None
+        }
+        result["perComponentMethod"] = "same every-frame evaluation, accumulated per component mesh"
+    return result

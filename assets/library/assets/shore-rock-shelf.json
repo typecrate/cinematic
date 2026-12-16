@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-rock-shelf",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-rock-shelf",
+    "group": "cinematic.environment",
+    "description": "hero shore-rock-shelf from coast_rocks_01.",
+    "source": {
+        "uri": "assets/environments/shore-rock-shelf.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -29.7537,
+            0.0017,
+            -21.2576
+        ],
+        "max": [
+            29.7536,
+            3.2879,
+            21.2599
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/coast_rocks_01",
+        "attribution": "Poly Haven CC0 1.0 — coast_rocks_01. Decimated for real-time use."
+    }
+}

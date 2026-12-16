@@ -1,0 +1,2381 @@
+{
+    "schema": "cinematic.assembly/v1",
+    "id": "cinematic.environment.shore-pfeiffer",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove",
+    "group": "cinematic.environment",
+    "description": "Pfeiffer Beach, Big Sur, California, USA — 112 components, water surface authored as runtime work",
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "components": [
+        {
+            "name": "shore-pfeiffer-terrain",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pfeiffer-terrain",
+            "transform": {
+                "translation": [
+                    0,
+                    0,
+                    0
+                ],
+                "rotation_deg": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-rock-shelf-u1",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-rock-shelf",
+            "transform": {
+                "translation": [
+                    -62,
+                    -0.572,
+                    -18
+                ],
+                "rotation_deg": [
+                    0,
+                    24,
+                    0
+                ],
+                "scale": [
+                    0.45,
+                    0.45,
+                    0.45
+                ]
+            }
+        },
+        {
+            "name": "shore-rock-cluster-u2",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-rock-cluster",
+            "transform": {
+                "translation": [
+                    -45,
+                    -0.116,
+                    40
+                ],
+                "rotation_deg": [
+                    0,
+                    128,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-rock-cluster-u3",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-rock-cluster",
+            "transform": {
+                "translation": [
+                    -40,
+                    0.033,
+                    -55
+                ],
+                "rotation_deg": [
+                    0,
+                    301,
+                    0
+                ],
+                "scale": [
+                    0.9,
+                    0.9,
+                    0.9
+                ]
+            }
+        },
+        {
+            "name": "shore-rock-run-u4",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-rock-run",
+            "transform": {
+                "translation": [
+                    -38,
+                    0.158,
+                    -46
+                ],
+                "rotation_deg": [
+                    0,
+                    24,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pebble-cluster-u5",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebble-cluster",
+            "transform": {
+                "translation": [
+                    -24,
+                    0.076,
+                    6
+                ],
+                "rotation_deg": [
+                    0,
+                    41,
+                    0
+                ],
+                "scale": [
+                    1.2,
+                    1.2,
+                    1.2
+                ]
+            }
+        },
+        {
+            "name": "shore-pebble-cluster-u6",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebble-cluster",
+            "transform": {
+                "translation": [
+                    -17,
+                    0.019,
+                    30
+                ],
+                "rotation_deg": [
+                    0,
+                    -70,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s0",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -29.452,
+                    0.579,
+                    56.846
+                ],
+                "rotation_deg": [
+                    0,
+                    284.2,
+                    0
+                ],
+                "scale": [
+                    0.428,
+                    0.428,
+                    0.428
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s1",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -2.028,
+                    0.218,
+                    -19.99
+                ],
+                "rotation_deg": [
+                    0,
+                    92.6,
+                    0
+                ],
+                "scale": [
+                    0.288,
+                    0.288,
+                    0.288
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s2",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -27.935,
+                    0.298,
+                    14.423
+                ],
+                "rotation_deg": [
+                    0,
+                    325.5,
+                    0
+                ],
+                "scale": [
+                    0.553,
+                    0.553,
+                    0.553
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s3",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -29.901,
+                    0.16,
+                    -22.87
+                ],
+                "rotation_deg": [
+                    0,
+                    344.3,
+                    0
+                ],
+                "scale": [
+                    0.473,
+                    0.473,
+                    0.473
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s4",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -11.084,
+                    0.334,
+                    -1.842
+                ],
+                "rotation_deg": [
+                    0,
+                    298,
+                    0
+                ],
+                "scale": [
+                    0.31,
+                    0.31,
+                    0.31
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s5",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -8.654,
+                    0.379,
+                    -10.268
+                ],
+                "rotation_deg": [
+                    0,
+                    111.5,
+                    0
+                ],
+                "scale": [
+                    0.288,
+                    0.288,
+                    0.288
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s6",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -5.429,
+                    0.498,
+                    -34.095
+                ],
+                "rotation_deg": [
+                    0,
+                    138.7,
+                    0
+                ],
+                "scale": [
+                    0.407,
+                    0.407,
+                    0.407
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s7",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -16.628,
+                    0.375,
+                    -53.321
+                ],
+                "rotation_deg": [
+                    0,
+                    230.1,
+                    0
+                ],
+                "scale": [
+                    0.545,
+                    0.545,
+                    0.545
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s8",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -23.527,
+                    0.248,
+                    -42.553
+                ],
+                "rotation_deg": [
+                    0,
+                    65.6,
+                    0
+                ],
+                "scale": [
+                    0.488,
+                    0.488,
+                    0.488
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s9",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    1.114,
+                    0.184,
+                    -46.78
+                ],
+                "rotation_deg": [
+                    0,
+                    117.6,
+                    0
+                ],
+                "scale": [
+                    0.331,
+                    0.331,
+                    0.331
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s10",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -2.808,
+                    0.345,
+                    8.108
+                ],
+                "rotation_deg": [
+                    0,
+                    34.3,
+                    0
+                ],
+                "scale": [
+                    0.457,
+                    0.457,
+                    0.457
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s11",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -21.866,
+                    0.292,
+                    45.966
+                ],
+                "rotation_deg": [
+                    0,
+                    165.1,
+                    0
+                ],
+                "scale": [
+                    0.36,
+                    0.36,
+                    0.36
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s12",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -25.523,
+                    0.352,
+                    -19.035
+                ],
+                "rotation_deg": [
+                    0,
+                    206,
+                    0
+                ],
+                "scale": [
+                    0.272,
+                    0.272,
+                    0.272
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s13",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -28.631,
+                    0.352,
+                    -47.742
+                ],
+                "rotation_deg": [
+                    0,
+                    87.4,
+                    0
+                ],
+                "scale": [
+                    0.593,
+                    0.593,
+                    0.593
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s14",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -27.056,
+                    0.483,
+                    26.703
+                ],
+                "rotation_deg": [
+                    0,
+                    258.9,
+                    0
+                ],
+                "scale": [
+                    0.355,
+                    0.355,
+                    0.355
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s15",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -6.786,
+                    0.311,
+                    3.435
+                ],
+                "rotation_deg": [
+                    0,
+                    137.7,
+                    0
+                ],
+                "scale": [
+                    0.471,
+                    0.471,
+                    0.471
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s16",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -26.18,
+                    0.356,
+                    -2.827
+                ],
+                "rotation_deg": [
+                    0,
+                    86.7,
+                    0
+                ],
+                "scale": [
+                    0.275,
+                    0.275,
+                    0.275
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s17",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -16.651,
+                    0.429,
+                    -13.388
+                ],
+                "rotation_deg": [
+                    0,
+                    97.4,
+                    0
+                ],
+                "scale": [
+                    0.449,
+                    0.449,
+                    0.449
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s18",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    0.517,
+                    0.331,
+                    -25.723
+                ],
+                "rotation_deg": [
+                    0,
+                    61.3,
+                    0
+                ],
+                "scale": [
+                    0.371,
+                    0.371,
+                    0.371
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s19",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -14.177,
+                    0.313,
+                    -35.276
+                ],
+                "rotation_deg": [
+                    0,
+                    287,
+                    0
+                ],
+                "scale": [
+                    0.521,
+                    0.521,
+                    0.521
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s20",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -15.626,
+                    0.189,
+                    -31.811
+                ],
+                "rotation_deg": [
+                    0,
+                    126.4,
+                    0
+                ],
+                "scale": [
+                    0.472,
+                    0.472,
+                    0.472
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s21",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -27.643,
+                    0.503,
+                    -10.892
+                ],
+                "rotation_deg": [
+                    0,
+                    16.1,
+                    0
+                ],
+                "scale": [
+                    0.358,
+                    0.358,
+                    0.358
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s22",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -28.648,
+                    0.318,
+                    1.546
+                ],
+                "rotation_deg": [
+                    0,
+                    227.8,
+                    0
+                ],
+                "scale": [
+                    0.305,
+                    0.305,
+                    0.305
+                ]
+            }
+        },
+        {
+            "name": "shore-pebbles-scatter-s23",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pebbles-scatter",
+            "transform": {
+                "translation": [
+                    -16.668,
+                    0.337,
+                    -25.655
+                ],
+                "rotation_deg": [
+                    0,
+                    7.5,
+                    0
+                ],
+                "scale": [
+                    0.256,
+                    0.256,
+                    0.256
+                ]
+            }
+        },
+        {
+            "name": "shore-driftwood-u31",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-driftwood",
+            "transform": {
+                "translation": [
+                    -16,
+                    0.159,
+                    -16
+                ],
+                "rotation_deg": [
+                    0,
+                    18,
+                    0
+                ],
+                "scale": [
+                    1.1,
+                    1.1,
+                    1.1
+                ]
+            }
+        },
+        {
+            "name": "shore-driftwood-u32",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-driftwood",
+            "transform": {
+                "translation": [
+                    -20,
+                    0.56,
+                    44
+                ],
+                "rotation_deg": [
+                    0,
+                    96,
+                    0
+                ],
+                "scale": [
+                    0.9,
+                    0.9,
+                    0.9
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u33",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -33,
+                    -3,
+                    8
+                ],
+                "rotation_deg": [
+                    0,
+                    90,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u34",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -36.39,
+                    -3,
+                    8
+                ],
+                "rotation_deg": [
+                    0,
+                    90,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u35",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -39.78,
+                    -3,
+                    8
+                ],
+                "rotation_deg": [
+                    0,
+                    90,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u36",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -43.17,
+                    -3,
+                    8
+                ],
+                "rotation_deg": [
+                    0,
+                    90,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u37",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -46.56,
+                    -3,
+                    8
+                ],
+                "rotation_deg": [
+                    0,
+                    90,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u38",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -49.95,
+                    -3,
+                    6.3
+                ],
+                "rotation_deg": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-pier-deck-u39",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-pier-deck",
+            "transform": {
+                "translation": [
+                    -49.95,
+                    -3,
+                    9.7
+                ],
+                "rotation_deg": [
+                    0,
+                    0,
+                    0
+                ],
+                "scale": [
+                    1,
+                    1,
+                    1
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s0",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -26.642,
+                    0.403,
+                    22.614
+                ],
+                "rotation_deg": [
+                    0,
+                    37.4,
+                    0
+                ],
+                "scale": [
+                    1.033,
+                    1.033,
+                    1.033
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s1",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -26.468,
+                    0.502,
+                    26.687
+                ],
+                "rotation_deg": [
+                    0,
+                    320.7,
+                    0
+                ],
+                "scale": [
+                    0.893,
+                    0.893,
+                    0.893
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s2",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    1.148,
+                    0.25,
+                    -10.555
+                ],
+                "rotation_deg": [
+                    0,
+                    0.4,
+                    0
+                ],
+                "scale": [
+                    1.336,
+                    1.336,
+                    1.336
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s3",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -18.236,
+                    0.361,
+                    21.411
+                ],
+                "rotation_deg": [
+                    0,
+                    98.7,
+                    0
+                ],
+                "scale": [
+                    0.978,
+                    0.978,
+                    0.978
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s4",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -6.907,
+                    0.427,
+                    -33.336
+                ],
+                "rotation_deg": [
+                    0,
+                    355,
+                    0
+                ],
+                "scale": [
+                    0.978,
+                    0.978,
+                    0.978
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s5",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -28.341,
+                    0.341,
+                    15.326
+                ],
+                "rotation_deg": [
+                    0,
+                    150.3,
+                    0
+                ],
+                "scale": [
+                    0.963,
+                    0.963,
+                    0.963
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s6",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -8.139,
+                    0.334,
+                    -9.152
+                ],
+                "rotation_deg": [
+                    0,
+                    291,
+                    0
+                ],
+                "scale": [
+                    0.986,
+                    0.986,
+                    0.986
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s7",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -29.474,
+                    0.376,
+                    -4.68
+                ],
+                "rotation_deg": [
+                    0,
+                    310.1,
+                    0
+                ],
+                "scale": [
+                    1.099,
+                    1.099,
+                    1.099
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s8",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    1.042,
+                    0.539,
+                    -0.631
+                ],
+                "rotation_deg": [
+                    0,
+                    215.6,
+                    0
+                ],
+                "scale": [
+                    0.81,
+                    0.81,
+                    0.81
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s9",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -16.133,
+                    0.417,
+                    -12.093
+                ],
+                "rotation_deg": [
+                    0,
+                    42.6,
+                    0
+                ],
+                "scale": [
+                    0.844,
+                    0.844,
+                    0.844
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s10",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -24.334,
+                    0.477,
+                    -13.272
+                ],
+                "rotation_deg": [
+                    0,
+                    262.5,
+                    0
+                ],
+                "scale": [
+                    1.048,
+                    1.048,
+                    1.048
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s11",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -13.772,
+                    0.306,
+                    -21.203
+                ],
+                "rotation_deg": [
+                    0,
+                    290.5,
+                    0
+                ],
+                "scale": [
+                    1.325,
+                    1.325,
+                    1.325
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s12",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -24.196,
+                    0.49,
+                    30.987
+                ],
+                "rotation_deg": [
+                    0,
+                    209.3,
+                    0
+                ],
+                "scale": [
+                    0.829,
+                    0.829,
+                    0.829
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s13",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -5.151,
+                    0.394,
+                    12.502
+                ],
+                "rotation_deg": [
+                    0,
+                    3.9,
+                    0
+                ],
+                "scale": [
+                    1.249,
+                    1.249,
+                    1.249
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s14",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -17.381,
+                    0.47,
+                    -4.638
+                ],
+                "rotation_deg": [
+                    0,
+                    108.2,
+                    0
+                ],
+                "scale": [
+                    0.718,
+                    0.718,
+                    0.718
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s15",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -17.778,
+                    0.369,
+                    11.085
+                ],
+                "rotation_deg": [
+                    0,
+                    305.8,
+                    0
+                ],
+                "scale": [
+                    1.13,
+                    1.13,
+                    1.13
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s16",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -29.053,
+                    0.276,
+                    5.022
+                ],
+                "rotation_deg": [
+                    0,
+                    251,
+                    0
+                ],
+                "scale": [
+                    1.082,
+                    1.082,
+                    1.082
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s17",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -5.084,
+                    0.397,
+                    -6.05
+                ],
+                "rotation_deg": [
+                    0,
+                    359,
+                    0
+                ],
+                "scale": [
+                    0.724,
+                    0.724,
+                    0.724
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s18",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -20.828,
+                    0.274,
+                    -26.191
+                ],
+                "rotation_deg": [
+                    0,
+                    211.9,
+                    0
+                ],
+                "scale": [
+                    0.748,
+                    0.748,
+                    0.748
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s19",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -11.278,
+                    0.495,
+                    -5.201
+                ],
+                "rotation_deg": [
+                    0,
+                    86.5,
+                    0
+                ],
+                "scale": [
+                    1.312,
+                    1.312,
+                    1.312
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s20",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    0.414,
+                    0.27,
+                    12.862
+                ],
+                "rotation_deg": [
+                    0,
+                    207,
+                    0
+                ],
+                "scale": [
+                    0.983,
+                    0.983,
+                    0.983
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s21",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -29.001,
+                    0.293,
+                    0.43
+                ],
+                "rotation_deg": [
+                    0,
+                    137,
+                    0
+                ],
+                "scale": [
+                    0.899,
+                    0.899,
+                    0.899
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s22",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -25.213,
+                    0.444,
+                    40.438
+                ],
+                "rotation_deg": [
+                    0,
+                    226.7,
+                    0
+                ],
+                "scale": [
+                    0.932,
+                    0.932,
+                    0.932
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s23",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -25.161,
+                    0.269,
+                    11.994
+                ],
+                "rotation_deg": [
+                    0,
+                    126.4,
+                    0
+                ],
+                "scale": [
+                    0.942,
+                    0.942,
+                    0.942
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s24",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -16.186,
+                    4.237,
+                    53.519
+                ],
+                "rotation_deg": [
+                    0,
+                    158.3,
+                    0
+                ],
+                "scale": [
+                    1.024,
+                    1.024,
+                    1.024
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s25",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -12.461,
+                    0.442,
+                    -16.681
+                ],
+                "rotation_deg": [
+                    0,
+                    316.9,
+                    0
+                ],
+                "scale": [
+                    1.271,
+                    1.271,
+                    1.271
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s26",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -29.892,
+                    0.261,
+                    -8.805
+                ],
+                "rotation_deg": [
+                    0,
+                    266.6,
+                    0
+                ],
+                "scale": [
+                    0.972,
+                    0.972,
+                    0.972
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s27",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -26.182,
+                    0.332,
+                    36.05
+                ],
+                "rotation_deg": [
+                    0,
+                    338.3,
+                    0
+                ],
+                "scale": [
+                    1.115,
+                    1.115,
+                    1.115
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s28",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -18.386,
+                    0.312,
+                    38.692
+                ],
+                "rotation_deg": [
+                    0,
+                    229,
+                    0
+                ],
+                "scale": [
+                    1.216,
+                    1.216,
+                    1.216
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s29",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -29.868,
+                    0.337,
+                    45.096
+                ],
+                "rotation_deg": [
+                    0,
+                    264,
+                    0
+                ],
+                "scale": [
+                    0.786,
+                    0.786,
+                    0.786
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s30",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -28.949,
+                    0.289,
+                    34.298
+                ],
+                "rotation_deg": [
+                    0,
+                    76.3,
+                    0
+                ],
+                "scale": [
+                    0.859,
+                    0.859,
+                    0.859
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s31",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -7.871,
+                    0.38,
+                    7.289
+                ],
+                "rotation_deg": [
+                    0,
+                    260.7,
+                    0
+                ],
+                "scale": [
+                    0.729,
+                    0.729,
+                    0.729
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s32",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -14.007,
+                    0.369,
+                    1.944
+                ],
+                "rotation_deg": [
+                    0,
+                    291,
+                    0
+                ],
+                "scale": [
+                    0.797,
+                    0.797,
+                    0.797
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s33",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -19.893,
+                    0.336,
+                    -15.448
+                ],
+                "rotation_deg": [
+                    0,
+                    130.9,
+                    0
+                ],
+                "scale": [
+                    1.197,
+                    1.197,
+                    1.197
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s34",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -5.037,
+                    0.292,
+                    -14.574
+                ],
+                "rotation_deg": [
+                    0,
+                    169.3,
+                    0
+                ],
+                "scale": [
+                    0.977,
+                    0.977,
+                    0.977
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s35",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -21.991,
+                    0.495,
+                    -5.298
+                ],
+                "rotation_deg": [
+                    0,
+                    298.1,
+                    0
+                ],
+                "scale": [
+                    0.848,
+                    0.848,
+                    0.848
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s36",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -11.036,
+                    0.401,
+                    5.595
+                ],
+                "rotation_deg": [
+                    0,
+                    146.4,
+                    0
+                ],
+                "scale": [
+                    1.19,
+                    1.19,
+                    1.19
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s37",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -23.344,
+                    0.256,
+                    8.706
+                ],
+                "rotation_deg": [
+                    0,
+                    181.5,
+                    0
+                ],
+                "scale": [
+                    0.909,
+                    0.909,
+                    0.909
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s38",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -27.584,
+                    0.324,
+                    -32.368
+                ],
+                "rotation_deg": [
+                    0,
+                    58.2,
+                    0
+                ],
+                "scale": [
+                    1.148,
+                    1.148,
+                    1.148
+                ]
+            }
+        },
+        {
+            "name": "shore-dune-grass-s39",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-dune-grass",
+            "transform": {
+                "translation": [
+                    -14.117,
+                    6.953,
+                    58.492
+                ],
+                "rotation_deg": [
+                    0,
+                    330.8,
+                    0
+                ],
+                "scale": [
+                    1.045,
+                    1.045,
+                    1.045
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s0",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -18.251,
+                    0.364,
+                    21.387
+                ],
+                "rotation_deg": [
+                    0,
+                    44.5,
+                    0
+                ],
+                "scale": [
+                    1.213,
+                    1.213,
+                    1.213
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s1",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    5.919,
+                    1.556,
+                    4.332
+                ],
+                "rotation_deg": [
+                    0,
+                    264,
+                    0
+                ],
+                "scale": [
+                    1.384,
+                    1.384,
+                    1.384
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s2",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -16.891,
+                    0.416,
+                    -13.471
+                ],
+                "rotation_deg": [
+                    0,
+                    351.7,
+                    0
+                ],
+                "scale": [
+                    0.824,
+                    0.824,
+                    0.824
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s3",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -19.038,
+                    0.33,
+                    9.99
+                ],
+                "rotation_deg": [
+                    0,
+                    114.2,
+                    0
+                ],
+                "scale": [
+                    0.932,
+                    0.932,
+                    0.932
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s4",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -18.797,
+                    4.649,
+                    70.687
+                ],
+                "rotation_deg": [
+                    0,
+                    351,
+                    0
+                ],
+                "scale": [
+                    1.388,
+                    1.388,
+                    1.388
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s5",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -4.486,
+                    0.333,
+                    0.942
+                ],
+                "rotation_deg": [
+                    0,
+                    40,
+                    0
+                ],
+                "scale": [
+                    0.926,
+                    0.926,
+                    0.926
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s6",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -14.043,
+                    0.427,
+                    11.521
+                ],
+                "rotation_deg": [
+                    0,
+                    355.2,
+                    0
+                ],
+                "scale": [
+                    1.314,
+                    1.314,
+                    1.314
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s7",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -5.666,
+                    0.524,
+                    -13.605
+                ],
+                "rotation_deg": [
+                    0,
+                    88.6,
+                    0
+                ],
+                "scale": [
+                    1.077,
+                    1.077,
+                    1.077
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s8",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -17.323,
+                    3.69,
+                    79.317
+                ],
+                "rotation_deg": [
+                    0,
+                    304.3,
+                    0
+                ],
+                "scale": [
+                    1.181,
+                    1.181,
+                    1.181
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s9",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    1.195,
+                    0.449,
+                    -1.166
+                ],
+                "rotation_deg": [
+                    0,
+                    285.4,
+                    0
+                ],
+                "scale": [
+                    1.346,
+                    1.346,
+                    1.346
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s10",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -6.681,
+                    0.465,
+                    -6.361
+                ],
+                "rotation_deg": [
+                    0,
+                    252.4,
+                    0
+                ],
+                "scale": [
+                    1.214,
+                    1.214,
+                    1.214
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s11",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -18.554,
+                    0.455,
+                    -4.481
+                ],
+                "rotation_deg": [
+                    0,
+                    286.1,
+                    0
+                ],
+                "scale": [
+                    1.27,
+                    1.27,
+                    1.27
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s12",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -19.635,
+                    0.324,
+                    17.217
+                ],
+                "rotation_deg": [
+                    0,
+                    143.2,
+                    0
+                ],
+                "scale": [
+                    1.169,
+                    1.169,
+                    1.169
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s13",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    6.353,
+                    0.339,
+                    -13.914
+                ],
+                "rotation_deg": [
+                    0,
+                    24.1,
+                    0
+                ],
+                "scale": [
+                    0.805,
+                    0.805,
+                    0.805
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s14",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    9.038,
+                    0.627,
+                    -5.509
+                ],
+                "rotation_deg": [
+                    0,
+                    215.1,
+                    0
+                ],
+                "scale": [
+                    0.862,
+                    0.862,
+                    0.862
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s15",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -8.286,
+                    0.399,
+                    12.45
+                ],
+                "rotation_deg": [
+                    0,
+                    13.9,
+                    0
+                ],
+                "scale": [
+                    0.883,
+                    0.883,
+                    0.883
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s16",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -3.851,
+                    0.379,
+                    13.108
+                ],
+                "rotation_deg": [
+                    0,
+                    357.6,
+                    0
+                ],
+                "scale": [
+                    1.303,
+                    1.303,
+                    1.303
+                ]
+            }
+        },
+        {
+            "name": "shore-fern-s17",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-fern",
+            "transform": {
+                "translation": [
+                    -18.388,
+                    4.844,
+                    62.209
+                ],
+                "rotation_deg": [
+                    0,
+                    199.8,
+                    0
+                ],
+                "scale": [
+                    1.37,
+                    1.37,
+                    1.37
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s0",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -18.98,
+                    1.513,
+                    47.983
+                ],
+                "rotation_deg": [
+                    0,
+                    9.2,
+                    0
+                ],
+                "scale": [
+                    0.855,
+                    0.855,
+                    0.855
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s1",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -15.501,
+                    0.411,
+                    -7.036
+                ],
+                "rotation_deg": [
+                    0,
+                    0.7,
+                    0
+                ],
+                "scale": [
+                    1.339,
+                    1.339,
+                    1.339
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s2",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -7.974,
+                    0.373,
+                    10.679
+                ],
+                "rotation_deg": [
+                    0,
+                    159.3,
+                    0
+                ],
+                "scale": [
+                    1.404,
+                    1.404,
+                    1.404
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s3",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -17.084,
+                    0.317,
+                    -2.59
+                ],
+                "rotation_deg": [
+                    0,
+                    359.7,
+                    0
+                ],
+                "scale": [
+                    0.892,
+                    0.892,
+                    0.892
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s4",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    9.517,
+                    1.146,
+                    -4.761
+                ],
+                "rotation_deg": [
+                    0,
+                    57,
+                    0
+                ],
+                "scale": [
+                    1.041,
+                    1.041,
+                    1.041
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s5",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -2.743,
+                    0.346,
+                    8.086
+                ],
+                "rotation_deg": [
+                    0,
+                    36.4,
+                    0
+                ],
+                "scale": [
+                    1.031,
+                    1.031,
+                    1.031
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s6",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    4.161,
+                    1.245,
+                    9.821
+                ],
+                "rotation_deg": [
+                    0,
+                    302.1,
+                    0
+                ],
+                "scale": [
+                    1.105,
+                    1.105,
+                    1.105
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s7",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -17.96,
+                    0.451,
+                    41.634
+                ],
+                "rotation_deg": [
+                    0,
+                    52.2,
+                    0
+                ],
+                "scale": [
+                    1.292,
+                    1.292,
+                    1.292
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s8",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -5.205,
+                    0.448,
+                    -12.017
+                ],
+                "rotation_deg": [
+                    0,
+                    170.5,
+                    0
+                ],
+                "scale": [
+                    0.813,
+                    0.813,
+                    0.813
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s9",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -16.958,
+                    0.465,
+                    -13.213
+                ],
+                "rotation_deg": [
+                    0,
+                    265,
+                    0
+                ],
+                "scale": [
+                    1.398,
+                    1.398,
+                    1.398
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s10",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -19.677,
+                    0.473,
+                    23.509
+                ],
+                "rotation_deg": [
+                    0,
+                    115.6,
+                    0
+                ],
+                "scale": [
+                    1.122,
+                    1.122,
+                    1.122
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s11",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -6.875,
+                    0.314,
+                    3.267
+                ],
+                "rotation_deg": [
+                    0,
+                    146.1,
+                    0
+                ],
+                "scale": [
+                    1.014,
+                    1.014,
+                    1.014
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s12",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -19.708,
+                    0.427,
+                    14.863
+                ],
+                "rotation_deg": [
+                    0,
+                    310.7,
+                    0
+                ],
+                "scale": [
+                    1.184,
+                    1.184,
+                    1.184
+                ]
+            }
+        },
+        {
+            "name": "shore-shrub-s13",
+            "asset": "cinematic.environment.shore-pfeiffer.shore-shrub",
+            "transform": {
+                "translation": [
+                    -7.762,
+                    0.352,
+                    -7.632
+                ],
+                "rotation_deg": [
+                    0,
+                    270.7,
+                    0
+                ],
+                "scale": [
+                    1.192,
+                    1.192,
+                    1.192
+                ]
+            }
+        }
+    ]
+}

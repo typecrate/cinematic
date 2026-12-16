@@ -631,7 +631,11 @@ function structuralFingerprint(gltf: Gltf, bin: Buffer, decimals = 10000): strin
             if (positionIndex === undefined || primitive.indices === undefined) continue;
             const positions = readAccessor(gltf, bin, positionIndex);
             const indices = readAccessor(gltf, bin, primitive.indices);
-            const material = primitive.material !== undefined ? gltf.materials?.[primitive.material]?.name ?? '' : '';
+            // T54: the fingerprint tags each triangle with its material NAME. A capped
+            // component exports `<Material>@<cap>` clones, which is a texture-size change
+            // and must not read as a geometry change when the published set is compared.
+            const rawMaterial = primitive.material !== undefined ? gltf.materials?.[primitive.material]?.name ?? '' : '';
+            const material = rawMaterial.replace(/@\d+$/, '');
             for (let at = 0; at + 2 < indices.length; at += 3) {
                 const corners = [indices[at][0], indices[at + 1][0], indices[at + 2][0]].map((index) => {
                     const point = positions[index];
@@ -957,30 +961,55 @@ export function inspectGlb(path: string, recipe: Recipe, component: string, opti
     const allowedAttributes = ['POSITION', 'NORMAL', 'TEXCOORD_0', 'TANGENT', 'JOINTS_0', 'WEIGHTS_0'];
     // Armour plate meshes have a steel shell plus a dark solidified rim, and the
     // merged Trim mesh can carry rivets/beads/steel; every other node keeps the
-    // strict one-material/one-primitive contract from T23.
+    // strict one-material/one-primitive contract from T23. T44's sword is one mesh
+    // with three authored slots (blade steel, dark-steel guard, leather grip), so it
+    // uses an allow-list exactly like armour.
     const armourNodes = new Set(recipe.components.armour?.nodes ?? []);
     const armourMaterials = new Set(recipe.componentMaterials?.armour ?? []);
+    const swordNodes = new Set(recipe.components.sword?.nodes ?? []);
+    const swordMaterials = new Set(recipe.componentMaterials?.sword ?? []);
+    // T54 per-component texture caps: the exporter swaps in `@<cap>` material clones.
+    const textureCaps = (recipe.export.componentTextureSizes ?? {}) as Record<string, number>;
     for (const mesh of meshRows) {
         const nodeName = mesh.nodeNames[0] ?? '';
         const isArmour = armourNodes.has(nodeName);
+        const isSword = swordNodes.has(nodeName);
         assertComponent(mesh.skins.every((skin) => skin === 0), component, `${mesh.name}: not bound to skin 0`);
         assertComponent(mesh.primitives.length >= 1, component, `${mesh.name}: no primitives`);
         assertComponent(
-            isArmour ? mesh.primitives.length <= 3 : mesh.primitives.length === 1,
+            isArmour || isSword ? mesh.primitives.length <= 3 : mesh.primitives.length === 1,
             component,
             `${mesh.name}: unexpected primitive count ${mesh.primitives.length}`
         );
         const expectedMaterial = (recipe.nodeMaterials as Record<string, string>)[nodeName];
-        if (!isArmour) assertComponent(expectedMaterial !== undefined, component, `${mesh.name}: no recipe nodeMaterials entry`);
+        if (!isArmour && !isSword) assertComponent(expectedMaterial !== undefined, component, `${mesh.name}: no recipe nodeMaterials entry`);
+        // T54: a component whose textures are capped exports `PREFIX_Material@<cap>`
+        // clones (same shader, downscaled maps), so the name check accepts exactly that
+        // suffix and nothing else.
+        const allowedSuffixes = [''];
+        if (textureCaps[component] !== undefined) allowedSuffixes.push(`@${textureCaps[component]}`);
+        const matchesDeclared = (actual: string, declared: string): boolean =>
+            allowedSuffixes.some((suffix) => actual === `${declared}${suffix}`);
+        const inSet = (actual: string, set: Set<string>): boolean => [...set].some((declared) => matchesDeclared(actual, declared));
         for (const primitive of mesh.primitives) {
             if (isArmour) {
                 assertComponent(
-                    primitive.material !== null && armourMaterials.has(primitive.material),
+                    primitive.material !== null && inSet(primitive.material, armourMaterials),
                     component,
                     `${mesh.name}: material ${primitive.material} is not an armour material`
                 );
+            } else if (isSword) {
+                assertComponent(
+                    primitive.material !== null && inSet(primitive.material, swordMaterials),
+                    component,
+                    `${mesh.name}: material ${primitive.material} is not a sword material`
+                );
             } else {
-                assertComponent(primitive.material === expectedMaterial, component, `${mesh.name}: material ${primitive.material} != ${expectedMaterial}`);
+                assertComponent(
+                    primitive.material !== null && expectedMaterial !== undefined && matchesDeclared(primitive.material, expectedMaterial),
+                    component,
+                    `${mesh.name}: material ${primitive.material} != ${expectedMaterial}`
+                );
             }
             assertComponent(primitive.vertexCount > 0, component, `${mesh.name}: zero vertices`);
             for (const attribute of allowedAttributes) assertComponent(primitive.attributes.includes(attribute), component, `${mesh.name}: missing ${attribute}`);
@@ -1026,8 +1055,22 @@ export function inspectGlb(path: string, recipe: Recipe, component: string, opti
             component,
             torsoPiece ? `armour is missing the torso: ${worldBounds.max[1]}` : `armour is empty: ${worldBounds.max[1]}`
         );
+    } else if (component === 'sword') {
+        // A held sword hangs at the right hand: it must never reach the floor, it must
+        // stay below the neck, and its extents must be sword-sized (the prop is 0.78 m
+        // blade + 0.19 m grip, so a < 1.1 m box is the honest upper bound).
+        assertComponent(worldBounds.min[1] >= -0.001, component, `sword reaches the floor: ${worldBounds.min[1]}`);
+        assertComponent(worldBounds.max[1] < recipe.split.neckCutZ, component, `sword crosses the neck cut: ${worldBounds.max[1]}`);
+        assertComponent(worldBounds.max[0] - worldBounds.min[0] < 0.6, component, `sword is too wide: ${worldBounds.max[0] - worldBounds.min[0]}`);
+        assertComponent(worldBounds.max[2] - worldBounds.min[2] < 0.6, component, `sword is too deep: ${worldBounds.max[2] - worldBounds.min[2]}`);
+        assertComponent(worldBounds.max[1] - worldBounds.min[1] > 0.6, component, `sword is too short: ${worldBounds.max[1] - worldBounds.min[1]}`);
     }
-    assertComponent(Math.abs(worldBounds.min[0] + worldBounds.max[0]) < 0.02, component, 'character is not X-centred');
+    // The X-centre rule is a character rule. A one-handed held prop is deliberately
+    // off-centre, so the combined actor (which now contains it) and the sword itself
+    // are exempt; the head/body/armour still prove the character is centred.
+    if (component !== 'sword' && !(component === 'combined' && recipe.components.sword !== undefined)) {
+        assertComponent(Math.abs(worldBounds.min[0] + worldBounds.max[0]) < 0.02, component, 'character is not X-centred');
+    }
     assertComponent(worldBounds.max[0] - worldBounds.min[0] < 1.4, component, 'width is not human-scale');
 
     assertComponent(report.embeddedTextureBytes <= (recipe.export.maxTextureBytes as number), component, `texture bytes ${report.embeddedTextureBytes} exceed budget`);
@@ -1037,7 +1080,14 @@ export function inspectGlb(path: string, recipe: Recipe, component: string, opti
     }
 
     for (const material of materialRows) {
-        const definition = Object.values(recipe.materials).find((candidate) => candidate.materialName === material.name);
+        // T54: a capped component exports `<materialName>@<cap>` clones of the same
+        // recipe material, so strip exactly that suffix before the definition lookup.
+        const capSuffix = textureCaps[component] !== undefined ? `@${textureCaps[component]}` : null;
+        const declaredName =
+            capSuffix !== null && material.name !== null && material.name.endsWith(capSuffix)
+                ? material.name.slice(0, -capSuffix.length)
+                : material.name;
+        const definition = Object.values(recipe.materials).find((candidate) => candidate.materialName === declaredName);
         assertComponent(definition !== undefined, component, `${material.name}: no recipe material definition`);
         assertComponent(material.baseColorTexture !== null, component, `${material.name}: no baseColorTexture`);
         assertComponent(material.alphaMode === definition.alphaMode, component, `${material.name}: alpha ${material.alphaMode} != ${definition.alphaMode}`);
@@ -1069,7 +1119,8 @@ export function validateComponentAssemblies(
     head: GlbReport,
     body: GlbReport,
     recipe: Recipe,
-    armour?: GlbReport
+    armour?: GlbReport,
+    sword?: GlbReport
 ): void {
     const combinedMap = new Map(combined.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
     const headMap = new Map(head.meshes.map((mesh) => [mesh.nodeNames[0], mesh]));
@@ -1077,9 +1128,12 @@ export function validateComponentAssemblies(
     // Armour is optional in the T34 roster (the forest ranger ships leather bracers
     // as an armour component, but a variant without plate must still validate).
     const armourMap = new Map((armour?.meshes ?? []).map((mesh) => [mesh.nodeNames[0], mesh]));
-    const parts = [headMap, bodyMap, ...(armourMap.size > 0 ? [armourMap] : [])];
-    const union = [...headMap.keys(), ...bodyMap.keys(), ...armourMap.keys()];
-    assert(union.length === combinedMap.size, `head+body+armour mesh count ${union.length} != combined ${combinedMap.size}`);
+    // T44: the held sword is an optional generated mesh component with the same
+    // partition/union/IBM contract as the body parts.
+    const swordMap = new Map((sword?.meshes ?? []).map((mesh) => [mesh.nodeNames[0], mesh]));
+    const parts = [headMap, bodyMap, ...(armourMap.size > 0 ? [armourMap] : []), ...(swordMap.size > 0 ? [swordMap] : [])];
+    const union = [...headMap.keys(), ...bodyMap.keys(), ...armourMap.keys(), ...swordMap.keys()];
+    assert(union.length === combinedMap.size, `head+body+armour+sword mesh count ${union.length} != combined ${combinedMap.size}`);
     for (const name of union) {
         assert(combinedMap.has(name), `combined is missing component mesh ${name}`);
         const owners = parts.filter((part) => part.has(name)).length;
@@ -1089,17 +1143,24 @@ export function validateComponentAssemblies(
     const armourNodes = new Set(recipe.components.armour?.nodes ?? []);
     for (const name of armourMap.keys()) assert(armourNodes.has(name), `armour file contains non-armour mesh ${name}`);
     for (const name of [...headMap.keys(), ...bodyMap.keys()]) assert(!armourNodes.has(name), `body/head file contains armour mesh ${name}`);
+    const swordNodes = new Set(recipe.components.sword?.nodes ?? []);
+    for (const name of swordMap.keys()) assert(swordNodes.has(name), `sword file contains non-sword mesh ${name}`);
+    for (const name of [...headMap.keys(), ...bodyMap.keys(), ...armourMap.keys()]) assert(!swordNodes.has(name), `body/head/armour file contains sword mesh ${name}`);
 
+    // T54: a component may ship downscaled textures (`<Material>@<cap>` clones), which is
+    // a declared texture-size difference, not a geometry difference. The assembly proof
+    // compares the DECLARED material name so geometry/skinning equality is still exact.
+    const declaredMaterial = (name: string | null): string | null => (name === null ? null : name.replace(/@\d+$/, ''));
     const primitiveKey = (primitive: { material: string | null; vertexCount: number; triangles: number | null; attributes: string[]; bounds: { min: Vec3; max: Vec3 } | null }): string =>
         JSON.stringify({
-            material: primitive.material,
+            material: declaredMaterial(primitive.material),
             vertexCount: primitive.vertexCount,
             triangles: primitive.triangles,
             attributes: primitive.attributes,
             bounds: primitive.bounds
         });
     for (const [name, combinedMesh] of combinedMap) {
-        const componentMesh = headMap.get(name) ?? bodyMap.get(name) ?? armourMap.get(name);
+        const componentMesh = headMap.get(name) ?? bodyMap.get(name) ?? armourMap.get(name) ?? swordMap.get(name);
         assert(componentMesh !== undefined, `combined mesh ${name} is absent from every component`);
         const combinedKeys = combinedMesh.primitives.map(primitiveKey).sort();
         const componentKeys = componentMesh.primitives.map(primitiveKey).sort();
@@ -1112,12 +1173,17 @@ export function validateComponentAssemblies(
             `${name}: skin binding changed across files`
         );
     }
-    const componentReports = [head, body, ...(armour === undefined ? [] : [armour])];
+    const componentReports = [head, body, ...(armour === undefined ? [] : [armour]), ...(sword === undefined ? [] : [sword])];
     const vertexTotal = componentReports.reduce((total, report) => total + report.totals.vertices, 0);
     const triangleTotal = componentReports.reduce((total, report) => total + report.totals.triangles, 0);
     assert(combined.totals.vertices === vertexTotal, `vertex totals do not add up: ${combined.totals.vertices} != ${vertexTotal}`);
     assert(combined.totals.triangles === triangleTotal, `triangle totals do not add up: ${combined.totals.triangles} != ${triangleTotal}`);
-    for (const [label, report] of [['head', head], ['body', body], ...(armour === undefined ? [] : [['armour', armour]])] as Array<[string, GlbReport]>) {
+    for (const [label, report] of [
+        ['head', head],
+        ['body', body],
+        ...(armour === undefined ? [] : [['armour', armour]]),
+        ...(sword === undefined ? [] : [['sword', sword]])
+    ] as Array<[string, GlbReport]>) {
         assert(combined.skins[0].ibmSha256 === report.skins[0].ibmSha256, `${label} inverse bind matrices differ from combined`);
         assert(
             JSON.stringify(combined.skins[0].jointNames) === JSON.stringify(report.skins[0].jointNames),

@@ -72,10 +72,13 @@ pub fn generate_model(file: &ModelFile) -> Result<GeneratedModel, ModelError> {
         bounds,
         vertex_count: flattener.vertex_count,
         triangle_count: flattener.triangle_count,
+        // EngineState stamps the per-registration generation after generation.
+        registration: 0,
         cutscene: file.cutscene.clone(),
         // Procedural records are complete on registration: there is no external
         // source to load, so readiness has no meaning for them (asset.rs).
         asset: None,
+        assembly: None,
     })
 }
 

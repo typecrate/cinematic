@@ -1,12 +1,21 @@
 /**
  * Browser boot for the cinematic dashboard.
  *
- * Two eager raw globs keep the catalog available without wasm:
+ * Five eager raw globs keep the catalog available without wasm:
  * - `../../models/**` → procedural `cinematic.model/v1` sources;
- * - `../../assets/catalog/**` → external `cinematic.asset/v1` manifests.
- * `models/schema.json` is split out as docs and never fed to the engine; the
- * assets glob is deliberately rooted at `catalog/`, so `assets/schema.json` and
- * `assets/example.asset.json` cannot become rows.
+ * - `../../assets/catalog/**` → external `cinematic.asset/v1` manifests;
+ * - `../../assets/assemblies/**` → user-facing `cinematic.assembly/v1` rows;
+ * - `../../assets/library/assets/**` → hidden `cinematic.asset/v1` definitions;
+ * - `../../assets/library/assemblies/**` → hidden nested
+ *   `cinematic.assembly/v1` definitions.
+ * The two library globs are registration-only: `app.ts` feeds them to the core
+ * library registry and never merges them into the sidebar/catalog. The shipped
+ * tree holds the 58 promoted component GLBs (`library/assets`) and no nested
+ * `library/assemblies` documents yet; an empty glob simply yields no matches,
+ * exactly like a missing directory. `models/schema.json` is split out as docs and
+ * never fed to the engine; the asset-specific globs are rooted at their own
+ * directories, so `assets/schema.json` and `assets/example.asset.json` cannot
+ * become rows.
  *
  * The generated wasm runtime is built separately and resolved by `loadEngine`
  * under `BASE_URL + pkg/cinematic_engine.js`; no generated files are imported
@@ -34,6 +43,28 @@ const rawAssetSources = import.meta.glob('../../assets/catalog/**/*.json', {
     import: 'default'
 }) as Record<string, string>;
 
+const rawAssemblySources = import.meta.glob('../../assets/assemblies/**/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
+// Hidden library channel: these documents are registered with the core library
+// registry by the dashboard and never become sidebar rows. `library/assets` holds
+// the 58 promoted component manifests; `library/assemblies` is empty until a
+// nested definition is authored, and an empty glob yields no matches.
+const rawLibraryAssetSources = import.meta.glob('../../assets/library/assets/**/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
+const rawLibraryAssemblySources = import.meta.glob('../../assets/library/assemblies/**/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
 const { models, schema } = splitSchemaSources(rawSources);
 const schemaEntry = Object.entries(schema)[0] ?? null;
 const container = document.getElementById('app');
@@ -45,6 +76,9 @@ if (!(container instanceof HTMLElement)) {
 const dashboard = mountCinematicDashboard(container, {
     sources: models,
     assetSources: rawAssetSources,
+    assemblySources: rawAssemblySources,
+    libraryAssetSources: rawLibraryAssetSources,
+    libraryAssemblySources: rawLibraryAssemblySources,
     schemaSource: schemaEntry?.[1] ?? null,
     schemaPath: schemaEntry?.[0] ?? 'models/schema.json',
     loadEngine: () => loadEngine()

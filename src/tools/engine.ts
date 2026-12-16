@@ -51,6 +51,27 @@ export interface CinematicEngineApi {
      */
     load_asset_json(rawJsonText: string): string;
     /**
+     * Register a `cinematic.asset/v1` manifest as an assembly library definition
+     * (stable id, no catalog row, no I/O). Idempotent for an identical document.
+     * Optional like every assembly method: a stale wasm package must still link.
+     */
+    register_asset_library_json?(rawJsonText: string): string;
+    /** Register a `cinematic.assembly/v1` manifest as a library definition. */
+    register_assembly_library_json?(rawJsonText: string): string;
+    /**
+     * Load one assembly instance by library id or authored document (raw JSON
+     * whose trimmed value starts with '{'). Returns the runtime id / entity
+     * summary, exactly like `load_asset_json`. The additive snapshot `assembly`
+     * object reports per-leaf readiness and desired animation state.
+     */
+    load_assembly_json?(rawJsonOrId: string): string;
+    /**
+     * Apply one animation command:
+     * `{"action":"set_animation","target":"<instance id>","group"|"component":
+     * "...", "clip"?, "play"?, "repeat"?, "speed"?, "time"?}`.
+     */
+    animation_command_json?(commandJson: string): void;
+    /**
      * Remove a previously loaded model root by its exact runtime entity id — the
      * `id` returned by that model's `load_model_json` summary (e.g.
      * "architecture.relay-spire"), never the catalog folder path. Synchronous:
@@ -216,6 +237,11 @@ export const CUTSCENE_REBUILD_MESSAGE = 'Rebuild the engine for cutscene control
 // shows this exact rebuild message on an external row instead of a TypeError.
 export const ASSET_LOADER_REBUILD_MESSAGE = 'Rebuild the engine for external asset loading';
 
+// Assembly loading arrived after the frozen asset seam. A stale package keeps
+// working for procedural and single-asset rows; assembly rows get this exact
+// rebuild message instead of a TypeError.
+export const ASSEMBLY_LOADER_REBUILD_MESSAGE = 'Rebuild the engine for assembly loading';
+
 /** True when the generated wasm package exposes the synchronous asset loader. */
 export function hasAssetLoader(engine: unknown): boolean {
     const record =
@@ -223,6 +249,25 @@ export function hasAssetLoader(engine: unknown): boolean {
             ? (engine as Record<string, unknown>)
             : null;
     return typeof record?.load_asset_json === 'function';
+}
+
+/**
+ * True only when the generated wasm package exposes the full assembly seam:
+ * both library registrars, the instance loader and the animation command. A
+ * partial implementation is treated as stale so a half-functional control never
+ * silently misbehaves.
+ */
+export function hasAssemblyLoader(engine: unknown): boolean {
+    const record =
+        engine && (typeof engine === 'object' || typeof engine === 'function')
+            ? (engine as Record<string, unknown>)
+            : null;
+    return (
+        typeof record?.register_asset_library_json === 'function' &&
+        typeof record?.register_assembly_library_json === 'function' &&
+        typeof record?.load_assembly_json === 'function' &&
+        typeof record?.animation_command_json === 'function'
+    );
 }
 
 // Missing cutscene methods on an engine-like object, in declaration order.

@@ -7,8 +7,9 @@
         "This recipe owns the base character (body, face, hair, blouse, pleated skirt, boots) AND the T25 armour integration.",
         "Armour geometry comes from tools/character-authoring/armour.py via its canonical positional API build_knight_armour(body, armature, materials, config); the build only loads that module when armour.enabled is true.",
         "All coordinates are metres. Blender source is Z-up with the face toward -Y; GLB export is Y-up with the face toward +Z.",
-        "Final deliverables are scarlet-knight.glb (combined), scarlet-knight-head.glb, scarlet-knight-body.glb and scarlet-knight-armour.glb. Raw .blend sources and the unarmoured debug base stay in the Temp workspace and are never published.",
-        "Armour is fitted against a temporary merged clothed-surface proxy (body + blouse + skirt + boots) and skinned to the same 53-joint armature as the body; the proxy is deleted before any export."
+        "Final deliverables are the component GLBs scarlet-knight-head.glb, scarlet-knight-body.glb and scarlet-knight-armour.glb. scarlet-knight.glb (combined) is a debug/reference export kept in the Temp workspace and is NOT part of the published set. Raw .blend sources and the unarmoured debug base also stay in the Temp workspace and are never published.",
+        "Armour is fitted against a temporary merged clothed-surface proxy (body + blouse + skirt + boots) and skinned to the same 53-joint armature as the body; the proxy is deleted before any export.",
+        "T44: the knight carries a real held longsword component (KnightBase_Sword) so sword_idle is honest; the published T26 bytes still have no sword, and this animated rebuild is not promoted."
     ],
     "coordinateSystem": {
         "source": "blender-z-up-front-minus-y",
@@ -681,7 +682,8 @@
                 "KnightBase_Armour_PoleynUpperR",
                 "KnightBase_Armour_PoleynCopR",
                 "KnightBase_Armour_GreaveR",
-                "KnightBase_Armour_Trim"
+                "KnightBase_Armour_Trim",
+                "KnightBase_Sword"
             ]
         },
         "head": {
@@ -749,6 +751,12 @@
                 "KnightBase_Armour_GreaveR",
                 "KnightBase_Armour_Trim"
             ]
+        },
+        "sword": {
+            "description": "held longsword prop rigidly skinned to hand_r (blade steel, dark-steel guard, leather grip)",
+            "nodes": [
+                "KnightBase_Sword"
+            ]
         }
     },
     "export": {
@@ -771,7 +779,8 @@
             "combined": 40000000,
             "head": 16000000,
             "body": 22000000,
-            "armour": 26000000
+            "armour": 26000000,
+            "sword": 12000000
         },
         "notes": [
             "Export uses select-only selection sets so cameras, lights and hidden helpers can never leak into a component.",
@@ -784,7 +793,8 @@
             "combined": "scarlet-knight.glb",
             "head": "scarlet-knight-head.glb",
             "body": "scarlet-knight-body.glb",
-            "armour": "scarlet-knight-armour.glb"
+            "armour": "scarlet-knight-armour.glb",
+            "sword": "scarlet-knight-sword.glb"
         }
     },
     "armourInterface": {
@@ -803,51 +813,23 @@
     },
     "quality": {
         "claims": [
-            "One complete open-base adult female knight asset set from one source scene and one 53-joint armature: combined + head + body + armour GLBs whose union is exact.",
+            "One complete open-base adult female knight asset set from one source scene and one 53-joint armature: combined + head + body + armour + held sword GLBs whose union is exact.",
             "Ivory knit blouse, navy pleated skirt, dark leather boots and burgundy long hair from the T23 base; fitted satin-brushed steel plate (ambientCG Metal009) with dark rim, rivets and leather side straps from T24.",
-            "Structurally verified GLBs: tangents, UVs, <=4 normalized influences, embedded textures, no cameras/lights/helpers/nude parts, identical inverse bind matrices and identity root across all four files.",
+            "Structurally verified GLBs: tangents, UVs, <=4 normalized influences, embedded textures, no cameras/lights/helpers/nude parts, identical inverse bind matrices and identity root across every component file.",
             "Armour was fitted against a merged clothed-surface proxy at final height, so faulds/tassets clear the skirt and greaves clear the boots; the proxy is not exported.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components.",
-            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male ~1.8 m, partial dark plate), each exported as head/body[/armour] components sharing one 53-joint bind skeleton plus an offline combined reference.",
-            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a future assembly runtime can start one animation group across components."
+            "A real held longsword prop (procedural blade, crossguard, leather grip, pommel) is rigidly skinned to the right hand and exported as its own component, so the sword_idle clip is honest and the reference silhouette has no empty hands.",
+            "Three distinct adults from the same pinned CC0 base: knight (plate), forest ranger (field suit + leather bracers), harbour warden (male, 1.81 m measured, partial dark plate), each exported as head/body[/armour][/sword] components sharing one 53-joint bind skeleton plus an offline combined reference.",
+            "Every component carries the identical retargeted UAL clip list (names, order, durations, phase), so a cinematic.assembly/v1 group can start one animation group across components.",
+            "Catalog-ready cinematic.asset/v1 manifests declare per-component animated envelopes (rest union every sampled clip frame), not rest bounds.",
+            "The ranger and warden garment meshes are decimated at export to a sub-120k real-time body budget (the pirate-boot and male-boot assets were the cost drivers); the published knight declares no decimation and keeps its T26 bytes."
         ],
         "notClaimed": [
             "Photorealism. The output is cinematic game quality, not scan-level: stock MakeHuman face, flat skin (no pore normal map), card-based hair shell, painted brows and approximated tucked blouse.",
-            "Simulated cloth, strand hair, facial morphs, animation/retargeting, LOD, KTX2 or a production environment/IBL.",
-            "Measured renderer metrics for external GLBs: the dashboard reports readiness but not vertex/triangle counts for external assets yet.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes.",
-            "Photorealism. The UAL clips are hand-keyed library animation, not mocap; faces remain stock MakeHuman geometry with painted brows and card hair.",
-            "Runtime assembly. T34 emits library-ready component GLBs in Temp only; no catalog promotion and no runtime changes."
+            "Simulated cloth, strand hair, facial morphs, LOD, KTX2 or a production environment/IBL.",
+            "Measured renderer metrics for external GLBs: the dashboard reports readiness but not vertex/triangle counts for external assets.",
+            "Runtime assembly. This pipeline emits library-ready component GLBs and catalog-ready assembly manifests in Temp only; no promotion and no runtime changes.",
+            "Physics-accurate armour collision. The 4 mm radial clearance probe is an approximation and still reports plate-border grazes; see the build-report warnings for the measured counts.",
+            "Mocap-quality animation. The UAL clips are hand-keyed library animation."
         ],
         "knownRisks": [
             "AlphaMode BLEND on hair/lashes can sort poorly in some real-time renderers.",
@@ -861,6 +843,11 @@
             "KnightBase_Steel",
             "KnightBase_SteelDark",
             "KnightBase_Rivet",
+            "KnightBase_BlackLeather"
+        ],
+        "sword": [
+            "KnightBase_Steel",
+            "KnightBase_SteelDark",
             "KnightBase_BlackLeather"
         ]
     },
@@ -963,20 +950,26 @@
             "harbour-warden"
         ],
         "defaultVariant": "scarlet-knight",
-        "publishedVariant": "scarlet-knight"
+        "publishedVariant": {
+            "variantId": "scarlet-knight",
+            "publicBytes": "T26 static Scarlet Knight set in public/assets/people (no animation clips, no sword component)",
+            "note": "The animated T34/T44 rebuild (clips + sword + modular manifests) stays in Temp and is NOT the published bytes."
+        }
     },
     "animation": {
         "source": {
             "artifact": "ual1-standard",
             "clipFps": 30,
             "license": "CC0-1.0",
-            "officialSource": "https://github.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender",
+            "officialSource": "https://quaternius.com/packs/universalanimationlibrary.html",
             "mirrorUrl": "https://raw.githubusercontent.com/NafisRayan/Animate-Rigged-Humanoid-No-Blender/main/Universal%20Animation%20Library%5BStandard%5D/Universal%20Animation%20Library%5BStandard%5D/Unreal-Godot/UAL1_Standard.glb",
             "notes": [
                 "Hand-keyed Universal Animation Library 1 Standard clips (not mocap); no photorealism claim.",
+                "Official project page: https://quaternius.com/packs/universalanimationlibrary.html (CC0-1.0). The GitHub mirror URL is a byte-pinned rehost, not the licence authority.",
                 "Source is a 65-joint UE-style T-pose rig at 30 fps; target is MPFB's 53-joint A-pose game_engine rig.",
                 "Retarget applies the world-space rotation delta from the source rest pose to the target rest pose, so the A/T bind-pose difference is not baked in."
-            ]
+            ],
+            "mirrorNote": "The official Quaternius page is the licence/citation authority (CC0). The download lock pins a community mirror of UAL1 Standard because the official pack is distributed as a zip without a stable per-file URL; bytes are size+SHA-256 verified."
         },
         "mapping": {
             "caseInsensitive": true,
@@ -1179,7 +1172,8 @@
             "displayName": "Scarlet Knight",
             "published": true,
             "notes": [
-                "Inherits the complete T26 base (macros, skin, blouse, skirt, boots, plate); T34 adds the four UAL clips."
+                "Inherits the complete T26 base (macros, skin, blouse, skirt, boots, plate); T34 adds the four UAL clips.",
+                "T54 VRAM: componentTextureSizes caps the body skin at 1K, the held sword at 512 and any >1K armour map at 1K (the ranger bracer set still embeds a 2K metal baseColor). The head keeps 2K because the head close-up is the hero shot; the combined debug reference keeps full resolution."
             ],
             "animation": {
                 "clips": [
@@ -1188,6 +1182,13 @@
                     "run",
                     "sword_idle"
                 ]
+            },
+            "export": {
+                "componentTextureSizes": {
+                    "body": 1024,
+                    "sword": 512,
+                    "armour": 1024
+                }
             }
         },
         {
@@ -1197,7 +1198,10 @@
             "published": false,
             "notes": [
                 "Second adult female: different macros (age/muscle/weight/race), freckled CC0 skin, auburn ponytail, olive MakeHuman field suit, brown tall boots and leather bracers.",
-                "No plate armour: the reusable armour module builds only the vambrace/wrist-cuff set in leather."
+                "No plate armour: the reusable armour module builds only the vambrace/wrist-cuff set in leather.",
+                "Body subdivision is capped at level 1 for export: MPFB baked the casual suit at render level 2 (270k of 280k body triangles); the 1 mm-certified silhouette is kept and the body lands far under the 120k real-time budget.",
+                "Export cost: the pirate-boot asset is decimated to 0.24 (254,208 -> measured in the build report) because the asset, not the suit subdivision, was the 279,860-triangle driver; the body lands under the 120k real-time budget.",
+                "T54 VRAM: componentTextureSizes caps the body skin at 1K, the held sword at 512 and any >1K armour map at 1K (the ranger bracer set still embeds a 2K metal baseColor). The head keeps 2K because the head close-up is the hero shot; the combined debug reference keeps full resolution."
             ],
             "character": {
                 "sex": "female",
@@ -1315,8 +1319,9 @@
                         "sourceLicense": "CC0-1.0",
                         "subdivLevels": 1,
                         "notes": [
-                            "Flat knee-high field boots (not the knight's heeled heroine boots), brown leather tint.",
-                            "They cover the suit's mid-calf trouser hem, which matters because MPFB's helper bake leaves the skin body without shins."
+                            "Knee-high brown leather pirate boots (heeled; female character, so the heel is intentional).",
+                            "They cover the suit's mid-calf trouser hem, which matters because MPFB's helper bake leaves the skin body without shins.",
+                            "The asset is authored at ~32k quads, so the export decimates it to 0.24 (measured in the build report)."
                         ]
                     }
                 ],
@@ -1393,7 +1398,8 @@
                     "nodeName": "Ranger_Suit",
                     "style": "olive short-sleeve top with capri trousers",
                     "pushMarginM": 0.01,
-                    "pushMinZRatio": 0.52
+                    "pushMinZRatio": 0.52,
+                    "pushMaxDepthM": 0.02
                 },
                 "boots": {
                     "kind": "stock-mhclo",
@@ -1402,7 +1408,8 @@
                     "style": "tall brown leather boots",
                     "pushMarginM": 0.003,
                     "pushOutsideOf": "Ranger_Suit",
-                    "pushOutsideMarginM": 0.004
+                    "pushOutsideMarginM": 0.004,
+                    "pushMaxDepthM": 0.02
                 }
             },
             "hair": {
@@ -1819,6 +1826,18 @@
                     "head": 16000000,
                     "body": 30000000,
                     "armour": 12000000
+                },
+                "maxSubdivLevels": 1,
+                "decimate": [
+                    {
+                        "nodeName": "Ranger_Boots",
+                        "ratio": 0.24
+                    }
+                ],
+                "maxBodyTriangles": 120000,
+                "componentTextureSizes": {
+                    "body": 1024,
+                    "armour": 1024
                 }
             },
             "animation": {
@@ -1836,8 +1855,13 @@
             "displayName": "Harbour Warden",
             "published": false,
             "notes": [
-                "Adult male at ~1.8 m: different macros (gender 1.0, taller, heavier, older), weathered dark CC0 skin, short iron-grey hair, navy work suit, dark tall boots and partial dark plate.",
-                "Body proportions differ from the knight, so the retarget's height-scaled pelvis translation and the per-variant ground correction are exercised here."
+                "Adult male: recipe body height 1.80 m, measured GLB total height 1.81 m (hair/boot soles); the roster and build report state the measured value, not a rounded claim.",
+                "Body proportions differ from the knight, so the retarget's height-scaled pelvis translation and the per-variant ground correction are exercised here.",
+                "T44 content fixes: flat male boots, brownlight iris, nail-highlight retouch on the dark skin, pushed-collar depth cap, shell-style pauldrons and a real held sword.",
+                "Export cost: boots decimated to 0.42 and the work suit to 0.8 (T44 had 0.3 / 0.6), taking the 197,700-triangle body to ~113k, under the 120k budget. The garment decimation runs before the garment push, so the push measures the shipped surface.",
+                "T50: the suit keeps the MPFB stock fit (no pushMarginM) because the push itself was the visible artefact (serrated upper-back fold); the boots still push outside the suit.",
+                "T54 VRAM: componentTextureSizes caps the body skin at 1K, the held sword at 512 and any >1K armour map at 1K (the ranger bracer set still embeds a 2K metal baseColor). The head keeps 2K because the head close-up is the hero shot; the combined debug reference keeps full resolution.",
+                "T64: nail retouch is fingers-only (toenails are under boots) and is applied in sRGB encoding so the shipped texels match #6B4A3A (see textureRetouch.nails)."
             ],
             "character": {
                 "sex": "male",
@@ -1880,7 +1904,10 @@
                         "assetType": "eyes",
                         "sourceAuthor": "makehuman_system",
                         "sourceLicense": "CC0-1.0",
-                        "subdivLevels": 1
+                        "subdivLevels": 1,
+                        "notes": [
+                            "brownlight_eye.png replaces grey_eye.png: the grey iris read as a blank white eye at head-close distance."
+                        ]
                     },
                     {
                         "slot": "teeth",
@@ -1926,7 +1953,8 @@
                         "sourceLicense": "CC0-1.0",
                         "subdivLevels": 1,
                         "notes": [
-                            "Short male hair with a normal map, tinted dark iron-grey for the weathered warden."
+                            "Short male hair with a normal map, tinted dark iron-grey for the weathered warden.",
+                            "Shipped OPAQUE: short02's diffuse alpha is a sparse strand mask, so glTF BLEND showed a see-through crown with holes at the hairline."
                         ]
                     },
                     {
@@ -1948,13 +1976,14 @@
                         "component": "body",
                         "nodeName": "Warden_Boots",
                         "sourcePack": "shoes01",
-                        "relativePath": "clothes/toigo_ankle_boots_male/toigo_ankle_boots_male.mhclo",
+                        "relativePath": "clothes/culturalibre_male_boots/culturalibre_male_boots.mhclo",
                         "assetType": "clothes",
-                        "sourceAuthor": "MargaretToigo",
+                        "sourceAuthor": "culturalibre",
                         "sourceLicense": "CC0-1.0",
                         "subdivLevels": 1,
                         "notes": [
-                            "Flat male ankle boots over the work trousers' cuff: the full-length trousers provide the leg surface, so no tall boot is needed."
+                            "Flat-soled tall male boots (no heel block) replacing toigo_ankle_boots_male, which is heeled.",
+                            "The folded cuff sits over the work trousers; the flat sole keeps both feet on the ground plane."
                         ]
                     }
                 ],
@@ -1994,17 +2023,10 @@
                         "license": "CC0-1.0",
                         "author": "makehuman_system"
                     },
-                    "hairNormal": {
-                        "source": "pack",
-                        "pack": "makehumanSystem",
-                        "relativePath": "hair/short02/short02_normal.png",
-                        "license": "CC0-1.0",
-                        "author": "makehuman_system"
-                    },
                     "eyeDiffuse": {
                         "source": "pack",
                         "pack": "makehumanSystem",
-                        "relativePath": "eyes/materials/grey_eye.png",
+                        "relativePath": "eyes/materials/brownlight_eye.png",
                         "license": "CC0-1.0",
                         "author": "makehuman_system"
                     },
@@ -2028,6 +2050,13 @@
                         "relativePath": "teeth/teeth_base/teeth.png",
                         "license": "CC0-1.0",
                         "author": "makehuman_system"
+                    },
+                    "hairNormal": {
+                        "source": "pack",
+                        "pack": "makehumanSystem",
+                        "relativePath": "hair/short02/short02_normal.png",
+                        "license": "CC0-1.0",
+                        "author": "makehuman_system"
                     }
                 }
             },
@@ -2037,8 +2066,9 @@
                     "slot": "suit",
                     "nodeName": "Warden_Suit",
                     "style": "dark navy long-sleeve work shirt with full-length trousers",
-                    "pushMarginM": 0.01,
-                    "pushMinZRatio": 0.5
+                    "notes": [
+                        "T50: no garment push. The stock male_casualsuit01 fit is already clear of the body; the inherited 10 mm push inflated the shirt and projected the collar/inner band through the outer surface, which rendered as a serrated fold across the upper back (verified by a no-push rebuild under Temp/t50/probe/ws whose back view is clean)."
+                    ]
                 },
                 "boots": {
                     "kind": "stock-mhclo",
@@ -2047,7 +2077,11 @@
                     "style": "dark tall leather boots",
                     "pushMarginM": 0.003,
                     "pushOutsideOf": "Warden_Suit",
-                    "pushOutsideMarginM": 0.004
+                    "pushOutsideMarginM": 0.004,
+                    "pushMaxDepthM": 0.02,
+                    "notes": [
+                        "T50: boot ratio 0.3 -> 0.42 and trouser ratio 0.6 -> 0.8 keep the body at ~113k triangles (budget 120k) and preserve the boot silhouette. The dark leather flap at the outer ankle is part of the stock boot mesh itself (rendered alone under Temp/t50/probe/layers/layer-boots.png), not the trouser: it is a stock fold, visible only at ~3x zoom."
+                    ]
                 }
             },
             "hair": {
@@ -2104,7 +2138,7 @@
                     "ormMap": "hairOrm",
                     "roughness": 0.6,
                     "metallic": 0.0,
-                    "alphaMode": "BLEND",
+                    "alphaMode": "OPAQUE",
                     "textureSize": 1024
                 },
                 "eyes": {
@@ -2202,6 +2236,30 @@
                     "metallic": 0.0,
                     "alphaMode": "OPAQUE",
                     "textureSize": 1024
+                },
+                "sword-steel": {
+                    "materialName": "Warden_SwordSteel",
+                    "kind": "pbr",
+                    "baseColorMap": "swordSteelColor",
+                    "baseColorTint": null,
+                    "normalMap": "steelNormal",
+                    "ormMap": "steelOrm",
+                    "roughness": 0.33,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
+                },
+                "sword-guard": {
+                    "materialName": "Warden_SwordGuard",
+                    "kind": "pbr",
+                    "baseColorMap": "swordSteelDarkColor",
+                    "baseColorTint": null,
+                    "normalMap": "steelNormal",
+                    "ormMap": "steelOrm",
+                    "roughness": 0.5,
+                    "metallic": 1.0,
+                    "alphaMode": "OPAQUE",
+                    "textureSize": 1024
                 }
             },
             "texturePipeline": {
@@ -2250,12 +2308,8 @@
                     "mode": "tint",
                     "source": "hairDiffuse",
                     "size": 1024,
-                    "tint": "#4A423C"
-                },
-                "hairNormal": {
-                    "mode": "nonColor",
-                    "source": "hairNormal",
-                    "size": 1024
+                    "tint": "#4A423C",
+                    "alpha": "opaque"
                 },
                 "hairOrm": {
                     "mode": "constantOrm",
@@ -2329,6 +2383,23 @@
                 "rivetOrm": {
                     "mode": "constantOrm",
                     "roughness": 0.22
+                },
+                "hairNormal": {
+                    "mode": "nonColor",
+                    "source": "hairNormal",
+                    "size": 1024
+                },
+                "swordSteelColor": {
+                    "mode": "tint",
+                    "source": "steelColor",
+                    "size": 1024,
+                    "tint": "#C9CCD2"
+                },
+                "swordSteelDarkColor": {
+                    "mode": "scaledColor",
+                    "from": "swordSteelColor",
+                    "size": 1024,
+                    "factor": 0.6
                 }
             },
             "nodeMaterials": {
@@ -2369,7 +2440,8 @@
                         "Warden_Armour_VambraceR",
                         "Warden_Armour_WristCuffL",
                         "Warden_Armour_WristCuffR",
-                        "Warden_Armour_Trim"
+                        "Warden_Armour_Trim",
+                        "Warden_Sword"
                     ]
                 },
                 "head": {
@@ -2409,6 +2481,12 @@
                         "Warden_Armour_WristCuffL",
                         "Warden_Armour_WristCuffR",
                         "Warden_Armour_Trim"
+                    ]
+                },
+                "sword": {
+                    "description": "held longsword prop rigidly skinned to hand_r (dark steel blade, dark-steel guard, black leather grip)",
+                    "nodes": [
+                        "Warden_Sword"
                     ]
                 }
             },
@@ -2478,7 +2556,8 @@
                         "arm_wrap_deg": 350,
                         "greave_wrap_deg": 290,
                         "gauntlet_wrap_deg": 170
-                    }
+                    },
+                    "pauldron_style": "shell"
                 },
                 "materials": {
                     "steel": "Warden_SteelDark",
@@ -2492,7 +2571,8 @@
                     "Warden_Boots"
                 ],
                 "notes": [
-                    "Partial coast-watch plate: no cuirass/fauld/tassets/gauntlets, so the suit stays visible under the harness."
+                    "Partial coast-watch plate: no cuirass/fauld/tassets/gauntlets, so the suit stays visible under the harness.",
+                    "Pauldrons use the T44 'shell' style: overlapping dome plates over the shoulder instead of a stack of bands that read as rings around the arm."
                 ]
             },
             "armourNodes": {
@@ -2506,6 +2586,11 @@
                     "Warden_SteelRim",
                     "Warden_Rivet",
                     "Warden_BlackLeather"
+                ],
+                "sword": [
+                    "Warden_SwordSteel",
+                    "Warden_SwordGuard",
+                    "Warden_BlackLeather"
                 ]
             },
             "split": {
@@ -2517,13 +2602,31 @@
                     "combined": "harbour-warden.glb",
                     "head": "harbour-warden-head.glb",
                     "body": "harbour-warden-body.glb",
-                    "armour": "harbour-warden-armour.glb"
+                    "armour": "harbour-warden-armour.glb",
+                    "sword": "harbour-warden-sword.glb"
                 },
                 "fileBudgetsBytes": {
                     "combined": 42000000,
                     "head": 16000000,
                     "body": 24000000,
-                    "armour": 18000000
+                    "armour": 18000000,
+                    "sword": 12000000
+                },
+                "decimate": [
+                    {
+                        "nodeName": "Warden_Boots",
+                        "ratio": 0.42
+                    },
+                    {
+                        "nodeName": "Warden_Suit",
+                        "ratio": 0.8
+                    }
+                ],
+                "maxBodyTriangles": 120000,
+                "componentTextureSizes": {
+                    "body": 1024,
+                    "sword": 512,
+                    "armour": 1024
                 }
             },
             "animation": {
@@ -2533,7 +2636,103 @@
                     "run",
                     "sword_idle"
                 ]
+            },
+            "sword": {
+                "enabled": true,
+                "handBone": "hand_r",
+                "nodeName": "Warden_Sword",
+                "style": "grounded arming sword held point-down in the right hand: tapered lens blade (0.55 m), straight crossguard, leather grip, faceted pommel. Blade length is sized to the UAL hand poses so the crouched sword_idle clip does not drive the tip through the floor; the public T26 combined catalog copy still says 'longsword' and describes a file that has no sword at all.",
+                "dimensions": {
+                    "bladeLengthM": 0.55,
+                    "bladeWidthM": 0.05,
+                    "bladeThicknessM": 0.009,
+                    "guardWidthM": 0.17,
+                    "guardDepthM": 0.024,
+                    "guardHeightM": 0.026,
+                    "gripLengthM": 0.17,
+                    "gripRadiusM": 0.0165,
+                    "pommelRadiusM": 0.022
+                },
+                "pose": {
+                    "outwardDeg": 12.0,
+                    "forwardDeg": 14.0,
+                    "palmRatio": 0.42,
+                    "minTipHeightM": 0.02
+                },
+                "materials": {
+                    "blade": "sword-steel",
+                    "guard": "sword-guard",
+                    "grip": "black-leather"
+                },
+                "notes": [
+                    "Built by tools/character-authoring/scripts/sword.py after grounding, so the hand transform is final.",
+                    "One mesh, three materials, rigid weight 1.0 on hand_r; exported as its own component with the full clip list.",
+                    "No external mesh or licence: generated from the variant's own steel/leather materials.",
+                    "Blade 0.55 m: a 0.78 m longsword tip hit the floor in the crouched sword_idle pose (measured 1.0 m from a 0.9 m hand)."
+                ]
+            },
+            "swordNodes": {
+                "prefix": "Warden_",
+                "count": 1
+            },
+            "textureRetouch": {
+                "nails": {
+                    "enabled": true,
+                    "map": "skinDiffuse",
+                    "textureSize": 2048,
+                    "tint": "#6B4A3A",
+                    "strength": 1.0,
+                    "luminanceThreshold": 0.42,
+                    "dilateTexels": 0,
+                    "minWeight": 0.5,
+                    "bonePatterns": [
+                        "*_03_*"
+                    ],
+                    "notes": [
+                        "T64: the mask is limited to the distal finger phalanges (*_03_*). The T54 ball_* half matched boot toe-cap UV islands; the exported skin has no ball_* faces, so those 1,211 texels were inert. Toenails are covered by the boots and are not retouched.",
+                        "T64: the tint is applied in the map stored sRGB encoding with strength 1.0 (full replacement of the pale MakeHuman nail highlight), so the shipped texels are #6B4A3A. T54 linearised the target while reading/writing sRGB and shipped #3C2218, about 1.8-2.4x darker than documented.",
+                        "T64: no mask dilation. The T54 two-texel dilation painted texels outside every skin face (inert); the mask is now exactly the distal-finger UV triangles, and the changed set is verified against the shipped skin coverage."
+                    ]
+                }
             }
         }
-    ]
+    ],
+    "sword": {
+        "enabled": true,
+        "handBone": "hand_r",
+        "nodeName": "KnightBase_Sword",
+        "style": "grounded arming sword held point-down in the right hand: tapered lens blade (0.55 m), straight crossguard, leather grip, faceted pommel. Blade length is sized to the UAL hand poses so the crouched sword_idle clip does not drive the tip through the floor; the public T26 combined catalog copy still says 'longsword' and describes a file that has no sword at all.",
+        "dimensions": {
+            "bladeLengthM": 0.55,
+            "bladeWidthM": 0.05,
+            "bladeThicknessM": 0.009,
+            "guardWidthM": 0.17,
+            "guardDepthM": 0.024,
+            "guardHeightM": 0.026,
+            "gripLengthM": 0.17,
+            "gripRadiusM": 0.0165,
+            "pommelRadiusM": 0.022
+        },
+        "pose": {
+            "outwardDeg": 12.0,
+            "forwardDeg": 14.0,
+            "palmRatio": 0.42,
+            "minTipHeightM": 0.02
+        },
+        "materials": {
+            "blade": "steel",
+            "guard": "steel-dark",
+            "grip": "black-leather"
+        },
+        "notes": [
+            "Built by tools/character-authoring/scripts/sword.py after grounding, so the hand transform is final.",
+            "One mesh, three materials, rigid weight 1.0 on hand_r; exported as its own component with the full clip list.",
+            "No external mesh or licence: generated from the variant's own steel/leather materials.",
+            "Blade 0.55 m: a 0.78 m longsword tip hit the floor in the crouched sword_idle pose (measured 1.0 m from a 0.9 m hand)."
+        ]
+    },
+    "swordNodes": {
+        "prefix": "KnightBase_",
+        "count": 1
+    }
 }

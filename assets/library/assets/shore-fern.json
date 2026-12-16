@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-fern",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-fern",
+    "group": "cinematic.environment",
+    "description": "vegetation shore-fern from fern_02.",
+    "source": {
+        "uri": "assets/environments/shore-fern.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.276,
+            0,
+            -0.3067
+        ],
+        "max": [
+            0.276,
+            0.2868,
+            0.3067
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel, Rico Cilliers",
+        "url": "https://polyhaven.com/a/fern_02",
+        "attribution": "Poly Haven CC0 1.0 — fern_02. Decimated for real-time use."
+    }
+}

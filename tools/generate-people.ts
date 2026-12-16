@@ -8,6 +8,11 @@
  * The builders live in `tools/people-model.ts` and are pure/importable; this file
  * only owns the file writes and the drift check. Never run automatically from
  * build/test commands.
+ *
+ * Output directory: `crates/core/tests/fixtures/models/people/`. T70 moved the
+ * checked-in Scarlet Knight sources out of the shipped `models/` tree into the
+ * Rust fixture tree (their only consumer is `crates/core/tests/characters.rs` via
+ * `include_str!`), so the generator writes and drift-checks there.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -17,7 +22,9 @@ import { createCharacterModels, serialize } from './people-model';
 function main(): void {
     const check = process.argv.includes('--check');
     const toolDirectory = dirname(fileURLToPath(import.meta.url));
-    const peopleDirectory = resolve(toolDirectory, '..', 'models', 'people');
+    // `tools/` sits one level under the package root, so the fixture directory is
+    // `../crates/core/tests/fixtures/models/people`.
+    const peopleDirectory = resolve(toolDirectory, '..', 'crates', 'core', 'tests', 'fixtures', 'models', 'people');
     const sources = createCharacterModels();
     let drift = false;
 

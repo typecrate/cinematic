@@ -1,13 +1,16 @@
 /**
  * Catalog discovery tests: relative path normalization, schema exclusion,
  * tolerant source metadata, deterministic grouping/search and entity matching.
- * Fixtures are inline universal JSON; no files under models/ are required.
+ * Fixtures are inline universal JSON; the shipped-fixture section pins the 13
+ * promoted `assets/assemblies` roots and the 58 hidden `assets/library/assets`
+ * component definitions (the visible `assets/catalog` channel is empty).
  */
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import {
     ASSET_CATALOG_GROUP,
     createAssetCatalog,
+    createAssemblyCatalog,
     createDashboardCatalog,
     createModelCatalog,
     filterCatalogModels,
@@ -27,9 +30,30 @@ import {
 } from './catalog';
 import type { EngineEntity } from './snapshot';
 // Shipped manifests, discovered with the same Vite eager raw glob shape the
-// dashboard uses. This pins the checked-in ids/URIs/bounds/provenance instead of
-// only the inline test copy.
+// dashboard uses. `assets/assemblies` holds the 13 user-facing promoted roots;
+// `assets/catalog` is intentionally empty (no visible single-asset rows). These
+// globs pin the checked-in ids/URIs/groups instead of only the inline test copy.
+const shippedAssemblySources = import.meta.glob('../../assets/assemblies/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
 const shippedAssetSources = import.meta.glob('../../assets/catalog/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
+// Hidden library channel: component GLBs registered as definitions only (no
+// catalog row) plus nested definitions (none shipped yet).
+const shippedLibraryAssetSources = import.meta.glob('../../assets/library/assets/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
+const shippedLibraryAssemblySources = import.meta.glob('../../assets/library/assemblies/*.json', {
     eager: true,
     query: '?raw',
     import: 'default'
@@ -528,145 +552,586 @@ describe('external asset catalog', () => {
         expect(boombox?.raw).toBe(boomboxManifestRaw);
     });
 
-    it('discovers the six shipped manifests from the real catalog files', () => {
-        expect(Object.keys(shippedAssetSources).sort()).toEqual([
-            '../../assets/catalog/boombox.json',
-            '../../assets/catalog/rigged-figure.json',
-            '../../assets/catalog/scarlet-knight-armour.json',
-            '../../assets/catalog/scarlet-knight-body.json',
-            '../../assets/catalog/scarlet-knight-head.json',
-            '../../assets/catalog/scarlet-knight.json'
+    it('discovers exactly the 13 promoted assembly roots and no visible asset rows', () => {
+        // The visible single-asset channel is empty: the 58 component manifests are
+        // hidden library definitions, not catalog rows.
+        expect(Object.keys(shippedAssetSources)).toEqual([]);
+        expect(Object.keys(shippedAssemblySources).sort()).toEqual([
+            '../../assets/assemblies/bay-horse.json',
+            '../../assets/assemblies/car.json',
+            '../../assets/assemblies/donkey.json',
+            '../../assets/assemblies/elk.json',
+            '../../assets/assemblies/forest-ranger.json',
+            '../../assets/assemblies/forest-solduc.json',
+            '../../assets/assemblies/grizzly-bear.json',
+            '../../assets/assemblies/harbour-warden.json',
+            '../../assets/assemblies/herring-gull.json',
+            '../../assets/assemblies/landscape-trecime.json',
+            '../../assets/assemblies/scarlet-knight.json',
+            '../../assets/assemblies/shore-pfeiffer.json',
+            '../../assets/assemblies/tank.json'
         ]);
-        const shipped = createAssetCatalog(shippedAssetSources);
+        const shipped = createAssemblyCatalog(shippedAssemblySources);
         expect(
             shipped.map((model) => ({
                 id: model.id,
+                title: model.title,
                 group: model.group,
                 groupLabel: model.groupLabel,
-                title: model.title,
                 sourceId: model.sourceId,
-                uri: model.asset?.uri,
+                relativePath: model.relativePath,
+                type: model.type,
+                sourceKind: model.sourceKind,
+                components: model.assembly?.components.length ?? null,
                 metrics: model.metrics,
                 parseError: model.parseError,
-                license: model.asset?.provenance?.license,
-                author: model.asset?.provenance?.author
+                cutscene: model.cutscene
             }))
         ).toEqual([
             {
-                id: 'catalog/scarlet-knight',
+                id: 'assemblies/bay-horse',
+                title: 'Bay Horse',
+                group: 'cinematic.animals',
+                groupLabel: 'CINEMATIC ANIMALS',
+                sourceId: 'cinematic.animal.bay-horse.rig',
+                relativePath: 'assemblies/bay-horse.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 1,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/donkey',
+                title: 'Donkey',
+                group: 'cinematic.animals',
+                groupLabel: 'CINEMATIC ANIMALS',
+                sourceId: 'cinematic.animal.donkey.rig',
+                relativePath: 'assemblies/donkey.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 1,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/elk',
+                title: 'Elk (Old Deer Male)',
+                group: 'cinematic.animals',
+                groupLabel: 'CINEMATIC ANIMALS',
+                sourceId: 'cinematic.animal.elk.rig',
+                relativePath: 'assemblies/elk.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 1,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/grizzly-bear',
+                title: 'Grizzly Bear',
+                group: 'cinematic.animals',
+                groupLabel: 'CINEMATIC ANIMALS',
+                sourceId: 'cinematic.animal.grizzly-bear.rig',
+                relativePath: 'assemblies/grizzly-bear.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 1,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/herring-gull',
+                title: 'Herring Gull',
+                group: 'cinematic.animals',
+                groupLabel: 'CINEMATIC ANIMALS',
+                sourceId: 'cinematic.animal.herring-gull.rig',
+                relativePath: 'assemblies/herring-gull.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 1,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/forest-solduc',
+                title: 'Forest — Sol Duc conifer slope',
+                group: 'cinematic.environment',
+                groupLabel: 'CINEMATIC ENVIRONMENT',
+                sourceId: 'cinematic.environment.forest-solduc',
+                relativePath: 'assemblies/forest-solduc.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 189,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/landscape-trecime',
+                title: 'Landscape — Dolomites alpine basin',
+                group: 'cinematic.environment',
+                groupLabel: 'CINEMATIC ENVIRONMENT',
+                sourceId: 'cinematic.environment.landscape-trecime',
+                relativePath: 'assemblies/landscape-trecime.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 146,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/shore-pfeiffer',
+                title: 'Shore — Pfeiffer Beach cliff-backed cove',
+                group: 'cinematic.environment',
+                groupLabel: 'CINEMATIC ENVIRONMENT',
+                sourceId: 'cinematic.environment.shore-pfeiffer',
+                relativePath: 'assemblies/shore-pfeiffer.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 112,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/forest-ranger',
+                title: 'Forest Ranger (modular assembly)',
                 group: 'cinematic.people',
                 groupLabel: 'CINEMATIC PEOPLE',
-                title: 'Scarlet Knight (cinematic GLB)',
+                sourceId: 'cinematic.person.forest-ranger',
+                relativePath: 'assemblies/forest-ranger.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 3,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/harbour-warden',
+                title: 'Harbour Warden (modular assembly)',
+                group: 'cinematic.people',
+                groupLabel: 'CINEMATIC PEOPLE',
+                sourceId: 'cinematic.person.harbour-warden',
+                relativePath: 'assemblies/harbour-warden.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 4,
+                metrics: null,
+                parseError: null,
+                cutscene: null
+            },
+            {
+                id: 'assemblies/scarlet-knight',
+                title: 'Scarlet Knight (modular assembly)',
+                group: 'cinematic.people',
+                groupLabel: 'CINEMATIC PEOPLE',
                 sourceId: 'cinematic.person.scarlet-knight',
-                uri: 'assets/people/scarlet-knight.glb',
+                relativePath: 'assemblies/scarlet-knight.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 4,
                 metrics: null,
                 parseError: null,
-                license: 'CC0-1.0',
-                author: 'MakeHuman/MPFB base (CC0), ambientCG + Poly Haven materials (CC0), generated armour'
+                cutscene: null
             },
             {
-                id: 'catalog/scarlet-knight-armour',
-                group: 'cinematic.people',
-                groupLabel: 'CINEMATIC PEOPLE',
-                title: 'Scarlet Knight Armour (inspect-only component)',
-                sourceId: 'cinematic.person.scarlet-knight-armour',
-                uri: 'assets/people/scarlet-knight-armour.glb',
+                id: 'assemblies/car',
+                title: 'E30-style 1980s coupe (modular, de-badged)',
+                group: 'vehicles',
+                groupLabel: 'VEHICLES',
+                sourceId: 'vehicle.car.e30-style',
+                relativePath: 'assemblies/car.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 5,
                 metrics: null,
                 parseError: null,
-                license: 'CC0-1.0',
-                author: 'Generated plate (this pipeline), ambientCG Metal009 (Lennart Demes, CC0), ambientCG Leather026 (CC0)'
+                cutscene: null
             },
             {
-                id: 'catalog/scarlet-knight-body',
-                group: 'cinematic.people',
-                groupLabel: 'CINEMATIC PEOPLE',
-                title: 'Scarlet Knight Body (inspect-only component)',
-                sourceId: 'cinematic.person.scarlet-knight-body',
-                uri: 'assets/people/scarlet-knight-body.glb',
+                id: 'assemblies/tank',
+                title: 'T-34/85-inspired tank (modular running gear, authored)',
+                group: 'vehicles',
+                groupLabel: 'VEHICLES',
+                sourceId: 'vehicle.tank.t34-85-inspired',
+                relativePath: 'assemblies/tank.json',
+                type: 'assembly',
+                sourceKind: 'assembly',
+                components: 18,
                 metrics: null,
                 parseError: null,
-                license: 'CC0-1.0',
-                author: 'MakeHuman/MPFB base (CC0), Poly Haven terlenka and ambientCG Leather026 (CC0)'
-            },
-            {
-                id: 'catalog/scarlet-knight-head',
-                group: 'cinematic.people',
-                groupLabel: 'CINEMATIC PEOPLE',
-                title: 'Scarlet Knight Head (inspect-only component)',
-                sourceId: 'cinematic.person.scarlet-knight-head',
-                uri: 'assets/people/scarlet-knight-head.glb',
-                metrics: null,
-                parseError: null,
-                license: 'CC0-1.0',
-                author: 'MakeHuman/MPFB base (CC0)'
-            },
-            {
-                id: 'catalog/boombox',
-                group: ASSET_CATALOG_GROUP,
-                groupLabel: 'TECHNICAL FIXTURES',
-                title: 'PBR BoomBox (technical rendering fixture)',
-                sourceId: 'fixture.boombox',
-                uri: 'assets/fixtures/BoomBox.glb',
-                metrics: null,
-                parseError: null,
-                license: 'CC0-1.0',
-                author: 'Microsoft'
-            },
-            {
-                id: 'catalog/rigged-figure',
-                group: ASSET_CATALOG_GROUP,
-                groupLabel: 'TECHNICAL FIXTURES',
-                title: 'Rigged Figure (technical rendering fixture)',
-                sourceId: 'fixture.rigged-figure',
-                uri: 'assets/fixtures/RiggedFigure.glb',
-                metrics: null,
-                parseError: null,
-                license: 'CC-BY-4.0',
-                author: 'Cesium'
+                cutscene: null
             }
         ]);
-        // Bounds are the declared local GLB AABB (BoomBox fixture is ~0.02 units,
-        // not the [0,1] placeholder; RiggedFigure is the full 1.25s skinned-clip
-        // envelope: 1.476 units tall, T-pose arm span, feet on y=0). The knight
-        // components share one local frame but declare their own partial extents.
-        const byId = new Map(shipped.map((model) => [model.id, model]));
-        expect(byId.get('catalog/scarlet-knight')?.asset?.bounds).toEqual({
-            min: [-0.516708, 0.0, -0.236639],
-            max: [0.516708, 1.702515, 0.321311]
-        });
-        expect(byId.get('catalog/scarlet-knight-armour')?.asset?.bounds).toEqual({
-            min: [-0.506444, 0.096395, -0.188056],
-            max: [0.506444, 1.473933, 0.260374]
-        });
-        expect(byId.get('catalog/boombox')?.asset?.bounds).toEqual({
-            min: [-0.009921154, -0.00977163, -0.0100762453],
-            max: [0.009921154, 0.00977163, 0.0100762453]
-        });
-        expect(byId.get('catalog/rigged-figure')?.asset?.bounds).toEqual({
-            min: [-0.589461, 0.0, -0.13092],
-            max: [0.589464, 1.476142, 0.239956]
-        });
-        expect(byId.get('catalog/rigged-figure')?.asset?.animation).toEqual({
-            clip: 0,
-            autoplay: true,
-            repeat: true
-        });
-        // The four knight files are one asset set: identical root placement, and
-        // only the combined actor is possessable.
-        const placements = new Set(
-            ['catalog/scarlet-knight', 'catalog/scarlet-knight-armour', 'catalog/scarlet-knight-body', 'catalog/scarlet-knight-head'].map(
-                (id) => JSON.stringify(byId.get(id)?.asset?.transform?.translation)
-            )
+        // Assembly rows are findable by their authored definition id (the engine
+        // entity id) as well as by the assets-relative path.
+        expect(findCatalogModel(shipped, 'cinematic.person.scarlet-knight')?.id).toBe(
+            'assemblies/scarlet-knight'
         );
-        expect([...placements]).toEqual([JSON.stringify([29.0, 0.0, 6.0])]);
-        expect(byId.get('catalog/scarlet-knight')?.asset?.transform?.controllable).toBe(true);
-        for (const id of [
-            'catalog/scarlet-knight-armour',
-            'catalog/scarlet-knight-body',
-            'catalog/scarlet-knight-head'
-        ]) {
-            expect(byId.get(id)?.asset?.transform?.controllable).toBe(false);
+        expect(findCatalogModel(shipped, 'assets/assemblies/car.json')?.id).toBe('assemblies/car');
+    });
+
+    it('groups the shipped assemblies in deterministic sidebar order', () => {
+        const shipped = createAssemblyCatalog(shippedAssemblySources);
+        expect(
+            groupCatalogModels(shipped).map((group) => ({
+                key: group.key,
+                label: group.label,
+                ids: group.models.map((model) => model.id)
+            }))
+        ).toEqual([
+            {
+                key: 'cinematic.animals',
+                label: 'CINEMATIC ANIMALS',
+                ids: [
+                    'assemblies/bay-horse',
+                    'assemblies/donkey',
+                    'assemblies/elk',
+                    'assemblies/grizzly-bear',
+                    'assemblies/herring-gull'
+                ]
+            },
+            {
+                key: 'cinematic.environment',
+                label: 'CINEMATIC ENVIRONMENT',
+                ids: [
+                    'assemblies/forest-solduc',
+                    'assemblies/landscape-trecime',
+                    'assemblies/shore-pfeiffer'
+                ]
+            },
+            {
+                key: 'cinematic.people',
+                label: 'CINEMATIC PEOPLE',
+                ids: [
+                    'assemblies/forest-ranger',
+                    'assemblies/harbour-warden',
+                    'assemblies/scarlet-knight'
+                ]
+            },
+            {
+                key: 'vehicles',
+                label: 'VEHICLES',
+                ids: ['assemblies/car', 'assemblies/tank']
+            }
+        ]);
+    });
+
+    it('pins the modular component and animation inventory', () => {
+        const shipped = createAssemblyCatalog(shippedAssemblySources);
+        const byId = new Map(shipped.map((model) => [model.id, model]));
+        const groups = (id: string) =>
+            byId.get(id)?.assembly?.animationGroups.map((group) => ({
+                name: group.name,
+                animation: group.animation
+            }));
+        const components = (id: string) =>
+            byId.get(id)?.assembly?.components.map((component) => ({
+                name: component.name,
+                asset: component.asset,
+                assembly: component.assembly,
+                animationGroup: component.animationGroup
+            }));
+
+        // People: one shared idle group per person; components carry the same clip
+        // index so the adapter can phase-synchronize them.
+        expect(
+            shipped
+                .filter((model) => model.group === 'cinematic.people')
+                .map((model) => [
+                    model.id,
+                    model.assembly?.components.length,
+                    groups(model.id)
+                ])
+        ).toEqual([
+            [
+                'assemblies/forest-ranger',
+                3,
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 0, play: true, repeat: true, speed: 1, time: 0 }
+                    }
+                ]
+            ],
+            [
+                'assemblies/harbour-warden',
+                4,
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 0, play: true, repeat: true, speed: 1, time: 0 }
+                    }
+                ]
+            ],
+            [
+                'assemblies/scarlet-knight',
+                4,
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 0, play: true, repeat: true, speed: 1, time: 0 }
+                    }
+                ]
+            ]
+        ]);
+        expect(components('assemblies/scarlet-knight')).toEqual([
+            {
+                name: 'head',
+                asset: 'cinematic.person.scarlet-knight-head',
+                assembly: null,
+                animationGroup: 'idle'
+            },
+            {
+                name: 'body',
+                asset: 'cinematic.person.scarlet-knight-body',
+                assembly: null,
+                animationGroup: 'idle'
+            },
+            {
+                name: 'armour',
+                asset: 'cinematic.person.scarlet-knight-armour',
+                assembly: null,
+                animationGroup: 'idle'
+            },
+            {
+                name: 'sword',
+                asset: 'cinematic.person.scarlet-knight-sword',
+                assembly: null,
+                animationGroup: 'idle'
+            }
+        ]);
+
+        // Animals: one autoplaying idle clip per body, exact authored clip index.
+        expect(
+            shipped
+                .filter((model) => model.group === 'cinematic.animals')
+                .map((model) => [model.id, groups(model.id)])
+        ).toEqual([
+            [
+                'assemblies/bay-horse',
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 2, play: true, repeat: true, speed: 1, time: null }
+                    }
+                ]
+            ],
+            [
+                'assemblies/donkey',
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 2, play: true, repeat: true, speed: 1, time: null }
+                    }
+                ]
+            ],
+            [
+                'assemblies/elk',
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 1, play: true, repeat: true, speed: 1, time: null }
+                    }
+                ]
+            ],
+            [
+                'assemblies/grizzly-bear',
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 0, play: true, repeat: true, speed: 1, time: null }
+                    }
+                ]
+            ],
+            [
+                'assemblies/herring-gull',
+                [
+                    {
+                        name: 'idle',
+                        animation: { clip: 3, play: true, repeat: true, speed: 1, time: null }
+                    }
+                ]
+            ]
+        ]);
+
+        // Vehicles: parameter-scrubbed groups (play=false) so the dashboard drives
+        // one group at a time.
+        expect(groups('assemblies/car')).toEqual([
+            {
+                name: 'wheel-front-left',
+                animation: { clip: 3, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'wheel-front-right',
+                animation: { clip: 2, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'wheel-rear-left',
+                animation: { clip: 1, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'wheel-rear-right',
+                animation: { clip: 0, play: false, repeat: true, speed: 1, time: null }
+            }
+        ]);
+        expect(components('assemblies/car')).toEqual([
+            { name: 'body', asset: 'asset.car.body', assembly: null, animationGroup: null },
+            {
+                name: 'wheel-front-left',
+                asset: 'asset.car.wheel',
+                assembly: null,
+                animationGroup: 'wheel-front-left'
+            },
+            {
+                name: 'wheel-front-right',
+                asset: 'asset.car.wheel',
+                assembly: null,
+                animationGroup: 'wheel-front-right'
+            },
+            {
+                name: 'wheel-rear-left',
+                asset: 'asset.car.wheel',
+                assembly: null,
+                animationGroup: 'wheel-rear-left'
+            },
+            {
+                name: 'wheel-rear-right',
+                asset: 'asset.car.wheel',
+                assembly: null,
+                animationGroup: 'wheel-rear-right'
+            }
+        ]);
+        expect(groups('assemblies/tank')).toEqual([
+            {
+                name: 'turret',
+                animation: { clip: 0, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'road-wheels-left',
+                animation: { clip: 1, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'road-wheels-right',
+                animation: { clip: 0, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'sprockets-left',
+                animation: { clip: 1, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'sprockets-right',
+                animation: { clip: 0, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'idlers-left',
+                animation: { clip: 1, play: false, repeat: true, speed: 1, time: null }
+            },
+            {
+                name: 'idlers-right',
+                animation: { clip: 0, play: false, repeat: true, speed: 1, time: null }
+            }
+        ]);
+        expect(components('assemblies/tank')?.length).toBe(18);
+        // Environments are static scenery: no authored animation groups and no
+        // per-leaf animation group.
+        expect(
+            shipped
+                .filter((model) => model.group === 'cinematic.environment')
+                .map((model) => [
+                    model.id,
+                    model.assembly?.animationGroups.map((group) => group.name),
+                    model.assembly?.components.some((component) => component.animationGroup !== null)
+                ])
+        ).toEqual([
+            ['assemblies/forest-solduc', [], false],
+            ['assemblies/landscape-trecime', [], false],
+            ['assemblies/shore-pfeiffer', [], false]
+        ]);
+    });
+
+    it('builds the dashboard catalog from assemblies only (empty visible asset channel)', () => {
+        expect(createAssetCatalog(shippedAssetSources)).toEqual([]);
+        const dashboard = createDashboardCatalog({}, shippedAssetSources, shippedAssemblySources);
+        expect(dashboard.map((model) => [model.id, model.sourceKind])).toEqual([
+            ['assemblies/bay-horse', 'assembly'],
+            ['assemblies/donkey', 'assembly'],
+            ['assemblies/elk', 'assembly'],
+            ['assemblies/grizzly-bear', 'assembly'],
+            ['assemblies/herring-gull', 'assembly'],
+            ['assemblies/forest-solduc', 'assembly'],
+            ['assemblies/landscape-trecime', 'assembly'],
+            ['assemblies/shore-pfeiffer', 'assembly'],
+            ['assemblies/forest-ranger', 'assembly'],
+            ['assemblies/harbour-warden', 'assembly'],
+            ['assemblies/scarlet-knight', 'assembly'],
+            ['assemblies/car', 'assembly'],
+            ['assemblies/tank', 'assembly']
+        ]);
+        // Assembly rows never fabricate source geometry estimates.
+        expect(sumSourceMetrics(dashboard)).toEqual({ vertices: 0, triangles: 0, parts: 0 });
+    });
+
+    it('ships 58 hidden component definitions that are never catalog rows', () => {
+        expect(Object.keys(shippedLibraryAssemblySources)).toEqual([]);
+        expect(Object.keys(shippedLibraryAssetSources)).toHaveLength(58);
+        interface LibraryManifest {
+            schema: string;
+            id: string;
+            group: string;
+            name: string;
+            source: { uri: string };
         }
+        const manifests = Object.values(shippedLibraryAssetSources).map(
+            (raw) => JSON.parse(raw) as LibraryManifest
+        );
+        expect(manifests.every((manifest) => manifest.schema === 'cinematic.asset/v1')).toBe(true);
+        const ids = manifests.map((manifest) => manifest.id);
+        expect(new Set(ids).size).toBe(58);
+        const uris = manifests.map((manifest) => manifest.source.uri);
+        expect(new Set(uris).size).toBe(58);
+        const familyCounts = manifests.reduce<Record<string, number>>((counts, manifest) => {
+            const family = manifest.source.uri.split('/')[1] ?? '<missing>';
+            counts[family] = (counts[family] ?? 0) + 1;
+            return counts;
+        }, {});
+        expect(familyCounts).toEqual({
+            animals: 5,
+            environments: 34,
+            people: 11,
+            vehicles: 8
+        });
+        expect(
+            manifests
+                .filter((manifest) => manifest.group === 'cinematic.people')
+                .map((manifest) => manifest.id)
+                .sort()
+        ).toEqual([
+            'cinematic.person.forest-ranger-armour',
+            'cinematic.person.forest-ranger-body',
+            'cinematic.person.forest-ranger-head',
+            'cinematic.person.harbour-warden-armour',
+            'cinematic.person.harbour-warden-body',
+            'cinematic.person.harbour-warden-head',
+            'cinematic.person.harbour-warden-sword',
+            'cinematic.person.scarlet-knight-armour',
+            'cinematic.person.scarlet-knight-body',
+            'cinematic.person.scarlet-knight-head',
+            'cinematic.person.scarlet-knight-sword'
+        ]);
+        const dashboard = createDashboardCatalog({}, shippedAssetSources, shippedAssemblySources);
+        const visibleIds = new Set(
+            dashboard.flatMap((model) => [model.id, model.sourceId].filter((value): value is string => value !== null))
+        );
+        expect(ids.filter((id) => visibleIds.has(id))).toEqual([]);
     });
 
     it('keeps the fixtures fallback group when a manifest declares no group', () => {

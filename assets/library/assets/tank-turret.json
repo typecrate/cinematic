@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "asset.tank.turret",
+  "name": "T-34/85-inspired cast turret with 85 mm-class gun (combined)",
+  "group": "vehicles",
+  "description": "Turret shell, cupola, hatches, stowage, aerial AND the gun (mantlet, recoil sleeve, barrel), the gun parented under the yaw node so traverse carries it. Clip 0 = yaw (full 360 deg traverse), clip 1 = pitch (elevation/depression). Elevation is a NEGATIVE rotation about the component +X axis (measured: muzzle highest at quaternion X -20 deg, lowest at +6 deg), because the barrel points +Z. Origin at the ring plane.",
+  "source": {
+    "uri": "assets/vehicles/tank-turret.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 0,
+      "autoplay": false,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -5.51,
+      -0.184,
+      -5.51
+    ],
+    "max": [
+      5.51,
+      2.181,
+      5.511
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "noobscript tools/vehicle-authoring (authored)",
+    "url": "https://opengameart.org/content/t-3485",
+    "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+  }
+}

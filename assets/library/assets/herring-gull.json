@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.animal.herring-gull",
+  "name": "Herring Gull",
+  "group": "cinematic.animals",
+  "description": "Herring Gull: 21,997-triangle bird with 52 joints and clips Call, Fly, Glide, Idle, Peck, Walk. Decimated, loop-sealed and ground-clamped for real-time wasm/WebGL2 (game-grade, not photoreal). Source: vinish.dev, CC BY 4.0.",
+  "source": {
+    "uri": "assets/animals/herring-gull.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 3,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.6839,
+      -0.0206,
+      -0.2882
+    ],
+    "max": [
+      0.6839,
+      0.7878,
+      0.2842
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC BY 4.0",
+    "author": "vinish.dev",
+    "url": "https://vinish.dev/free-3d-models/",
+    "attribution": "\"Herring Gull\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+  }
+}

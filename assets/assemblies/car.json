@@ -1,0 +1,164 @@
+{
+  "schema": "cinematic.assembly/v1",
+  "id": "vehicle.car.e30-style",
+  "name": "E30-style 1980s coupe (modular, de-badged)",
+  "group": "vehicles",
+  "description": "Body plus one wheel asset referenced four times. Groups are parameter-scrubbed (play=false): front-left drive-steer-reverse, front-right drive-steer, rear-left spin-reverse, rear-right spin.",
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "animation_groups": {
+    "wheel-front-left": {
+      "clip": 3,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "wheel-front-right": {
+      "clip": 2,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "wheel-rear-left": {
+      "clip": 1,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    },
+    "wheel-rear-right": {
+      "clip": 0,
+      "play": false,
+      "repeat": true,
+      "speed": 1
+    }
+  },
+  "components": [
+    {
+      "name": "body",
+      "asset": "asset.car.body",
+      "transform": {
+        "translation": [
+          0,
+          0,
+          0
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "wheel-front-left",
+      "asset": "asset.car.wheel",
+      "transform": {
+        "translation": [
+          0.697,
+          0.312,
+          1.35
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "wheel-front-left"
+    },
+    {
+      "name": "wheel-front-right",
+      "asset": "asset.car.wheel",
+      "transform": {
+        "translation": [
+          -0.697,
+          0.312,
+          1.35
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "wheel-front-right"
+    },
+    {
+      "name": "wheel-rear-left",
+      "asset": "asset.car.wheel",
+      "transform": {
+        "translation": [
+          0.709,
+          0.312,
+          -1.241
+        ],
+        "rotation_deg": [
+          0,
+          180,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "wheel-rear-left"
+    },
+    {
+      "name": "wheel-rear-right",
+      "asset": "asset.car.wheel",
+      "transform": {
+        "translation": [
+          -0.709,
+          0.312,
+          -1.241
+        ],
+        "rotation_deg": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "animation_group": "wheel-rear-right"
+    }
+  ]
+}

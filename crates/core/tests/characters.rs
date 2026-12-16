@@ -1,6 +1,8 @@
 // Modular character acceptance tests.
 //
-// The four `models/people/` documents are authored by `tools/generate-people.ts`.
+// The four `tests/fixtures/models/people/` documents are authored by
+// `tools/generate-people.ts` (T70 moved them out of the shipped `models/` tree into
+// the Rust fixture tree; the generator's output directory follows them).
 // These tests prove the generated source state, not the generator internals:
 //   * every source parses/generates within the wasm-safe caps;
 //   * the three standalone components are mesh-for-mesh identical to the matching
@@ -21,18 +23,18 @@ use cinematic_core::{
     parse_model_json,
 };
 
-const HEAD: &str = include_str!("../../../models/people/scarlet-knight-head.json");
-const BODY: &str = include_str!("../../../models/people/scarlet-knight-body.json");
-const ARMOUR: &str = include_str!("../../../models/people/scarlet-knight-armour.json");
-const COMBINED: &str = include_str!("../../../models/people/scarlet-knight.json");
+const HEAD: &str = include_str!("fixtures/models/people/scarlet-knight-head.json");
+const BODY: &str = include_str!("fixtures/models/people/scarlet-knight-body.json");
+const ARMOUR: &str = include_str!("fixtures/models/people/scarlet-knight-armour.json");
+const COMBINED: &str = include_str!("fixtures/models/people/scarlet-knight.json");
 
 // Scene sources are included only to prove the character placement is clear of
 // the existing authored scene; their own metrics stay pinned in models.rs.
-const ISLE: &str = include_str!("../../../models/landscapes/tideglass-isle.json");
-const SKIFF: &str = include_str!("../../../models/vehicles/sun-skiff.json");
-const SPIRE: &str = include_str!("../../../models/architecture/relay-spire.json");
-const GROVE: &str = include_str!("../../../models/landscapes/crystal-grove.json");
-const BEACH: &str = include_str!("../../../models/landscapes/tidebreak-cove.json");
+const ISLE: &str = include_str!("fixtures/models/landscapes/tideglass-isle.json");
+const SKIFF: &str = include_str!("fixtures/models/vehicles/sun-skiff.json");
+const SPIRE: &str = include_str!("fixtures/models/architecture/relay-spire.json");
+const GROVE: &str = include_str!("fixtures/models/landscapes/crystal-grove.json");
+const BEACH: &str = include_str!("fixtures/models/landscapes/tidebreak-cove.json");
 
 const HEAD_ID: &str = "people.scarlet-knight-head";
 const BODY_ID: &str = "people.scarlet-knight-body";

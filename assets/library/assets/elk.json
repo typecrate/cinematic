@@ -1,0 +1,54 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "cinematic.animal.elk",
+  "name": "Elk (Old Deer Male)",
+  "group": "cinematic.animals",
+  "description": "Elk (Old Deer Male): 4,924-triangle quadruped with 31 joints and clips Eat, Idle, LookAround, Run, Walk. Decimated, loop-sealed and ground-clamped for real-time wasm/WebGL2 (game-grade, not photoreal). Source: CDmir, CC0 1.0.",
+  "source": {
+    "uri": "assets/animals/elk.glb",
+    "scene": 0,
+    "animation": {
+      "clip": 1,
+      "autoplay": true,
+      "repeat": true
+    }
+  },
+  "bounds": {
+    "min": [
+      -0.7842,
+      -0.0011,
+      -1.2071
+    ],
+    "max": [
+      0.5826,
+      2.3549,
+      1.6244
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC0 1.0",
+    "author": "CDmir",
+    "url": "https://opengameart.org/content/old-deer-male",
+    "attribution": "Old Deer Male by CDmir (OpenGameArt), CC0 1.0"
+  }
+}

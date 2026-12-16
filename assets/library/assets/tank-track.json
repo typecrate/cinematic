@@ -1,0 +1,49 @@
+{
+  "schema": "cinematic.asset/v1",
+  "id": "asset.tank.track",
+  "name": "Track run (static)",
+  "group": "vehicles",
+  "description": "Static track band; track motion is a documented limitation of this asset.",
+  "source": {
+    "uri": "assets/vehicles/tank-track.glb",
+    "scene": 0
+  },
+  "bounds": {
+    "min": [
+      -0.25,
+      0,
+      -2.907
+    ],
+    "max": [
+      0.25,
+      1.063,
+      2.923
+    ]
+  },
+  "root": {
+    "transform": {
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "controllable": true
+  },
+  "provenance": {
+    "license": "CC0-1.0",
+    "author": "noobscript tools/vehicle-authoring (authored)",
+    "url": "https://opengameart.org/content/t-3485",
+    "attribution": "T-34/85-inspired modular blockout-plus authored procedurally from published dimensions; no third-party geometry copied. Released CC0 1.0. PBR materials: ambientCG Paint003 and MetalPlates013 (CC0, Lennart Demes). The CC0 OpenGameArt \"t-34/85\" blockout by Lotnik (file Rudy.blend) was consulted for proportions only."
+  }
+}

@@ -41,6 +41,8 @@ export type Recipe = {
     };
     /** Data-driven offline texture pipeline (T34): map id -> processing rule. */
     texturePipeline?: Record<string, TextureRule>;
+    /** T54: geometry-masked retouches (currently the warden's nail beds). */
+    textureRetouch?: { nails?: NailRetouch };
     garments: Record<string, Record<string, unknown>>;
     hair: Record<string, unknown>;
     teeth: Record<string, unknown>;
@@ -64,6 +66,24 @@ export type Recipe = {
         fitProxy: string[];
         notes?: string[];
     };
+    // T44 sword prop. The prop is a real skinned component: one mesh rigidly
+    // weighted 1.0 to a hand bone, exported with the same 53-joint armature and the
+    // same clip list as every other component, so a synchronised animation group
+    // moves the hand and the sword together. `materials` values are keys of
+    // `recipe.materials` (resolved to material names at generation time), matching
+    // the armour module's contract.
+    sword?: {
+        enabled: boolean;
+        handBone: string;
+        nodeName: string;
+        style?: string;
+        dimensions: Record<string, number>;
+        pose: Record<string, number>;
+        materials: Record<string, string>;
+        notes?: string[];
+    };
+    // Pinned generated-node contract for the sword component (mirrors armourNodes).
+    swordNodes?: { prefix: string; count: number };
     [key: string]: unknown;
 };
 
@@ -78,7 +98,17 @@ export type TextureSource =
  * hair tint, garment tint or a whole material family without touching Python.
  */
 export type TextureRule = {
-    mode: 'source' | 'tint' | 'nonColor' | 'constantOrm' | 'roughnessOrm' | 'aoOrm' | 'steelOrm' | 'scaledColor' | 'generatedFringe' | 'alias';
+    mode:
+        | 'source'
+        | 'tint'
+        | 'nonColor'
+        | 'constantOrm'
+        | 'roughnessOrm'
+        | 'aoOrm'
+        | 'steelOrm'
+        | 'scaledColor'
+        | 'generatedFringe'
+        | 'alias';
     source?: string;
     /** Size in pixels; `source` mode ignores it and embeds the original bytes. */
     size?: number;
@@ -96,6 +126,48 @@ export type TextureRule = {
     quality?: number;
     /** Color space for an embedded `source` map (normal/ORM maps are Non-Color). */
     colorspace?: 'sRGB' | 'Non-Color';
+    /**
+     * T44: force the diffuse alpha to 1. MakeHuman card-hair textures (short01/02) are
+     * strand-alpha masks; with glTF BLEND the crown renders see-through and the scalp
+     * shows. For a solid short haircut the honest fix is to ship it opaque.
+     */
+    alpha?: 'opaque';
+};
+
+/**
+ * T54: geometry-masked skin retouch. The T44 version was a pure luminance rule and
+ * darkened whole hand/palm/foot islands (98,087 px), so it was retired: a retouch must
+ * name the faces it may touch. `scripts/generate_character.py` rasterizes the UV
+ * triangles of the selected faces into a mask and only blends painted-pale texels
+ * INSIDE that mask.
+ *
+ * T64: only distal FINGER bones are selectable. The T54 mask also selected `ball_*`
+ * toe faces, but the warden wears boot toe caps, the exported skin has no `ball_*`
+ * faces, and those 1,211 texels were inert boot-island paint. Toenails are covered by
+ * boots and are not retouched.
+ */
+export type NailRetouch = {
+    enabled: boolean;
+    /** Texture map id the retouch rewrites (must exist in `texturePipeline`). */
+    map: string;
+    /** Square working size of the map; the retouch is applied at this resolution. */
+    textureSize?: number;
+    tint: string;
+    /**
+     * 0..1 blend toward `tint`, applied in the map's stored sRGB encoding (Blender's
+     * `Image.pixels` are sRGB-encoded bytes and `save_pixels` writes them back encoded,
+     * so both operands must stay encoded). `1.0` replaces the pale highlight exactly.
+     */
+    strength: number;
+    /** Luminance above which a masked texel counts as a painted nail highlight. */
+    luminanceThreshold: number;
+    /** Mask dilation in texels (covers antialiasing seams). */
+    dilateTexels?: number;
+    /** Minimum vertex weight to a nail bone for a face to qualify. */
+    minWeight?: number;
+    /** Distal finger bone globs, e.g. `*_03_*`. Toes are intentionally excluded. */
+    bonePatterns: string[];
+    notes?: string[];
 };
 
 export type AssetItem = {
@@ -207,7 +279,12 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
     assert(recipe.components.head.nodes.length > 0, 'head component has no meshes');
     assert(recipe.components.body.nodes.length > 0, 'body component has no meshes');
     const hasArmour = recipe.components.armour !== undefined;
-    const baseComponents = hasArmour ? ['head', 'body', 'armour'] : ['head', 'body'];
+    // T44: the sword is an optional fourth component. It is a real mesh component
+    // (one generated node) and participates in the same exact partition as
+    // head/body/armour, so combined == head + body [+ armour] [+ sword] stays a
+    // structural claim rather than a visual one.
+    const hasSword = recipe.components.sword !== undefined;
+    const baseComponents = ['head', 'body', ...(hasArmour ? ['armour'] : []), ...(hasSword ? ['sword'] : [])];
 
     // The four final files must partition one another exactly: the combined actor
     // is head + body (+ armour), and no mesh may appear in two components. This is
@@ -237,6 +314,34 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
         for (const name of recipe.components.armour.nodes) assert(name.startsWith(armourNodes.prefix), `armour node ${name} lacks prefix ${armourNodes.prefix}`);
     } else {
         assert(recipe.armour === null || recipe.armour === undefined, 'recipe declares armour config but no armour component');
+    }
+
+    // T44 sword contract: exactly the pinned generated node(s), each prefixed, and
+    // only when both the component and the `sword` config exist.
+    const swordNodes = recipe.swordNodes;
+    if (hasSword) {
+        assert(recipe.sword !== undefined && recipe.sword.enabled, 'sword component requires an enabled sword config');
+        assert(swordNodes !== undefined, 'swordNodes is required when a sword component exists');
+        assert(recipe.components.sword.nodes.length > 0, 'sword component has no meshes');
+        assert(swordNodes.count === recipe.components.sword.nodes.length, `swordNodes.count ${swordNodes.count} != ${recipe.components.sword.nodes.length}`);
+        for (const name of recipe.components.sword.nodes) assert(name.startsWith(swordNodes.prefix), `sword node ${name} lacks prefix ${swordNodes.prefix}`);
+        const swordMaterials = recipe.componentMaterials?.sword;
+        assert(swordMaterials !== undefined && swordMaterials.length > 0, 'componentMaterials.sword is required');
+        for (const materialName of swordMaterials) {
+            assert(
+                Object.values(recipe.materials).some((material) => material.materialName === materialName),
+                `componentMaterials.sword references unknown material ${materialName}`
+            );
+        }
+        for (const [slot, materialKey] of Object.entries(recipe.sword.materials)) {
+            const material = recipe.materials[materialKey];
+            assert(material !== undefined, `sword material slot ${slot} references unknown material key ${materialKey}`);
+            assert(swordMaterials.includes(material.materialName), `sword material ${material.materialName} is not in componentMaterials.sword`);
+        }
+        assert(/^[A-Za-z0-9._-]+$/.test(recipe.sword.handBone), `sword handBone ${recipe.sword.handBone} is not a bone name`);
+        assert(recipe.character.rig.jointNames.includes(recipe.sword.handBone), `sword handBone ${recipe.sword.handBone} is not a rig joint`);
+    } else {
+        assert(recipe.sword === undefined || recipe.sword === null || recipe.sword.enabled === false, 'recipe declares a sword config but no sword component');
     }
 
     const nodeMaterials = recipe.nodeMaterials;
@@ -280,7 +385,7 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
     // Every declared mesh node must be produced by either an asset item, the
     // generated skirt/fringe or the head/body split; an unmatched node would only
     // fail later inside Blender with a confusing message.
-    const generated = new Set(['Head', 'Body', 'Skirt', 'Fringe']);
+    const generated = new Set(['Head', 'Body', 'Skirt', 'Fringe', 'Sword']);
     for (const component of ['head', 'body']) {
         for (const name of recipe.components[component].nodes) {
             if (itemNames.has(name)) continue;
@@ -289,14 +394,18 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
         }
     }
 
-    // Alpha policy is a T21 workaround promoted into a hard rule: only hair,
-    // fringe and eyelashes may be BLEND; every other material must be OPAQUE.
+    // Alpha policy is a T21 workaround promoted into a rule: only hair, fringe and
+    // eyelashes may be transparent. T44 allows OPAQUE hair as well, because a card-hair
+    // texture with sparse strand alpha renders a see-through crown on the short male
+    // haircut; the choice is data (`texturePipeline.hairDiffuse.alpha: "opaque"`), never
+    // implicit.
     for (const [key, material] of Object.entries(recipe.materials)) {
         assert(material.materialName.startsWith(`${prefix}_`), `unstable material name: ${material.materialName}`);
-        const transparent = key === 'hair' || key === 'fringe' || key === 'eyelashes';
+        const transparentCapable = key === 'hair' || key === 'fringe' || key === 'eyelashes';
+        const allowed = transparentCapable ? ['BLEND', 'OPAQUE'] : ['OPAQUE'];
         assert(
-            material.alphaMode === (transparent ? 'BLEND' : 'OPAQUE'),
-            `alpha policy violation for ${key}: ${material.alphaMode}`
+            allowed.includes(material.alphaMode),
+            `alpha policy violation for ${key}: ${material.alphaMode} (allowed: ${allowed.join(', ')})`
         );
         assert(material.textureSize >= 256 && material.textureSize <= 2048, `texture size out of budget: ${key}`);
     }
@@ -312,7 +421,18 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
     // a variant cannot ship a material whose map was never generated.
     const pipeline = recipe.texturePipeline;
     if (pipeline !== undefined) {
-        const modes = new Set(['source', 'tint', 'nonColor', 'constantOrm', 'roughnessOrm', 'aoOrm', 'steelOrm', 'scaledColor', 'generatedFringe', 'alias']);
+        const modes = new Set([
+            'source',
+            'tint',
+            'nonColor',
+            'constantOrm',
+            'roughnessOrm',
+            'aoOrm',
+            'steelOrm',
+            'scaledColor',
+            'generatedFringe',
+            'alias'
+        ]);
         const textureSources = recipe.assets.textureSources;
         for (const [mapId, rule] of Object.entries(pipeline)) {
             assert(modes.has(rule.mode), `texture ${mapId} uses unknown mode ${rule.mode}`);
@@ -344,6 +464,40 @@ export function validateRecipe(recipe: Recipe, prefix = recipe.prefix ?? 'Knight
                 if (mapId === null || mapId === undefined) continue;
                 assert(pipeline[mapId] !== undefined, `material ${material.materialName} references ${mapId} missing from texturePipeline`);
             }
+        }
+    }
+
+    // T54 nail retouch: a retouch must name the map it rewrites and the faces it may
+    // touch. A tint without a bone selection is exactly the T44 global-tint bug, so it
+    // is rejected here instead of shipping as a mislabelled "nail fix".
+    const nails = recipe.textureRetouch?.nails;
+    if (nails !== undefined && nails.enabled) {
+        assert(pipeline?.[nails.map] !== undefined, `nail retouch references map ${nails.map} missing from texturePipeline`);
+        assert(typeof nails.tint === 'string' && /^#[0-9A-Fa-f]{6}$/.test(nails.tint), 'nail retouch needs a #RRGGBB tint');
+        assert(nails.strength > 0 && nails.strength <= 1, 'nail retouch needs a 0..1 strength');
+        assert(
+            nails.luminanceThreshold > 0 && nails.luminanceThreshold < 1,
+            'nail retouch needs a 0..1 luminanceThreshold'
+        );
+        assert(nails.bonePatterns.length > 0, 'nail retouch needs at least one distal bone pattern');
+        assert(
+            nails.bonePatterns.every((pattern) => pattern.length > 0),
+            'nail retouch has an empty distal bone pattern'
+        );
+    }
+
+    // T54 per-component texture caps. Only components that exist may be capped, and a
+    // cap must be a power of two that is a real reduction (a cap larger than the
+    // authoring size would silently do nothing while claiming a saving).
+    const caps = recipe.export.componentTextureSizes;
+    if (caps !== undefined) {
+        assert(typeof caps === 'object' && caps !== null, 'export.componentTextureSizes must be an object');
+        for (const [component, size] of Object.entries(caps as Record<string, unknown>)) {
+            assert(recipe.components[component] !== undefined, `texture cap for unknown component ${component}`);
+            assert(typeof size === 'number', `texture cap for ${component} is not a number`);
+            const pixels = size as number;
+            assert(pixels >= 256 && pixels <= 2048, `texture cap for ${component} is outside 256..2048`);
+            assert((pixels & (pixels - 1)) === 0, `texture cap for ${component} is not a power of two`);
         }
     }
 }

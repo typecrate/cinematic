@@ -2,16 +2,21 @@
 // binary with include_str! — no filesystem access at runtime, no external assets,
 // no parent-workspace dependency. Exact counts pin the generator contract, and the
 // catalog/engine section proves every authored root is selectable + possessable.
+//
+// The scene documents live under `tests/fixtures/models/**` (moved out of the
+// shipped `models/` tree by T70 when the visible procedural library was replaced):
+// they are engine-format fixtures now, not user-facing catalog content. The
+// `cinematic.model/v1` schema itself stays at `models/schema.json`.
 use cinematic_core::{
     EngineState, Geometry, HeightFalloff, ModelCatalog, ModelFile, ModelNode, Transform,
     generate_model, parse_model_json,
 };
 
-const ISLE: &str = include_str!("../../../models/landscapes/tideglass-isle.json");
-const SKIFF: &str = include_str!("../../../models/vehicles/sun-skiff.json");
-const SPIRE: &str = include_str!("../../../models/architecture/relay-spire.json");
-const GROVE: &str = include_str!("../../../models/landscapes/crystal-grove.json");
-const BEACH: &str = include_str!("../../../models/landscapes/tidebreak-cove.json");
+const ISLE: &str = include_str!("fixtures/models/landscapes/tideglass-isle.json");
+const SKIFF: &str = include_str!("fixtures/models/vehicles/sun-skiff.json");
+const SPIRE: &str = include_str!("fixtures/models/architecture/relay-spire.json");
+const GROVE: &str = include_str!("fixtures/models/landscapes/crystal-grove.json");
+const BEACH: &str = include_str!("fixtures/models/landscapes/tidebreak-cove.json");
 const SCHEMA: &str = include_str!("../../../models/schema.json");
 
 fn cross(a: [f32; 3], b: [f32; 3]) -> [f32; 3] {

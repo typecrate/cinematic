@@ -52,6 +52,8 @@ export interface EngineEntity {
     controllable: boolean;
     /** External-asset readiness; absent on procedural and legacy snapshots. */
     asset?: EngineAsset | null;
+    /** Assembly instance readiness/components; only for assembly rows. */
+    assembly?: EngineAssembly | null;
 }
 
 // Cutscene statuses agreed with the Rust owner (see the frozen seam in
@@ -103,6 +105,8 @@ export interface EngineModelMetrics {
     error: string | null;
     /** External-asset readiness; absent on procedural and legacy snapshots. */
     asset?: EngineAsset | null;
+    /** Assembly instance readiness/components; only for assembly rows. */
+    assembly?: EngineAssembly | null;
 }
 
 // External-asset readiness reported by the Rust `AssetSummary` (only for
@@ -118,6 +122,15 @@ export interface EngineAssetAnimation {
     repeat: boolean;
 }
 
+// Adapter-measured source facts (`cinematic.snapshot/v1` additive `measured`).
+// Core never derives these; absent means "not measured yet", never an estimate.
+export interface EngineMeasuredMetrics {
+    vertices: number;
+    triangles: number;
+    images: number;
+    textureBytes: number;
+}
+
 export interface EngineAsset {
     /** Document-base-relative GLB path as authored in the manifest. */
     uri: string;
@@ -128,6 +141,57 @@ export interface EngineAsset {
     status: AssetStatus;
     /** Sanitized adapter failure text; only present while failed. */
     error: string | null;
+    /** Measured source counts; null/absent until the renderer reports them. */
+    measured?: EngineMeasuredMetrics | null;
+}
+
+// Desired playback of one assembly leaf (or of a shared animation group when the
+// leaf belongs to one). `clip` is a glTF animation index inside the leaf's source
+// GLB; `time` is the last commanded seek target, not a live player clock.
+// `generation` increments on explicit seeks so a repeated same-second seek is
+// still observable.
+export interface EngineAssemblyAnimation {
+    clip: number | null;
+    play: boolean;
+    repeat: boolean;
+    speed: number;
+    time: number | null;
+    generation: number;
+}
+
+// One resolved asset leaf of an assembly instance.
+export interface EngineAssemblyComponent {
+    key: string;
+    assetId: string;
+    uri: string;
+    group: string | null;
+    status: AssetStatus;
+    /** Sanitized adapter failure text; only present while failed. */
+    error: string | null;
+    /**
+     * Non-terminal adapter warning for this leaf (e.g. a command-time clip the
+     * source cannot play, or an animation command on a scene with no
+     * AnimationPlayer). Readiness can still be `ready`; the warning is how a
+     * command that could not be applied stays visible instead of silently
+     * claiming success. Cleared when a later command becomes applicable.
+     */
+    warning: string | null;
+    animation: EngineAssemblyAnimation;
+    measured?: EngineMeasuredMetrics | null;
+}
+
+// Additive `assembly` row on entity/model snapshots for `cinematic.assembly/v1`
+// instances. `components` is the resolved leaf table; `measured` is present only
+// when every leaf's source has been measured (no partial totals).
+export interface EngineAssembly {
+    definitionId: string;
+    generation: number;
+    status: AssetStatus;
+    componentCount: number;
+    components: EngineAssemblyComponent[];
+    /** Distinct clip indexes referenced by the components (display/control aid). */
+    clips: number[];
+    measured?: EngineMeasuredMetrics | null;
 }
 
 // Authoritative TypeScript view of one engine snapshot. Defaults are chosen so
@@ -279,12 +343,121 @@ export function normalizeAsset(value: unknown): EngineAsset | null {
               repeat: readBoolean(readAny(animationRecord, ['repeat', 'loop'])) ?? true
           }
         : null;
+    const measured = normalizeMeasuredMetrics(readAny(record, ['measured', 'metrics']));
     return {
         uri,
         scene: readCount(readAny(record, ['scene', 'scene_index', 'sceneIndex'])) ?? 0,
         animation,
         status,
-        error: readString(readAny(record, ['error', 'message', 'detail']))
+        error: readString(readAny(record, ['error', 'message', 'detail'])),
+        // Omit the additive key when unmeasured so legacy asset snapshots stay
+        // byte-identical to earlier releases.
+        ...(measured ? { measured } : {})
+    };
+}
+
+/**
+ * Normalize the additive measured-metrics object. Counts are non-negative floors;
+// a row with no valid vertices/triangles/images key normalizes to null so the UI
+// hides "measured" instead of printing zeros that were never observed.
+ */
+export function normalizeMeasuredMetrics(value: unknown): EngineMeasuredMetrics | null {
+    const record = asRecord(value);
+    if (!record) return null;
+    const vertices = readCount(readAny(record, ['vertices', 'vertexCount', 'vertex_count']));
+    const triangles = readCount(readAny(record, ['triangles', 'triangleCount', 'triangle_count']));
+    const images = readCount(readAny(record, ['images', 'imageCount', 'image_count']));
+    const textureBytes = readCount(
+        readAny(record, ['textureBytes', 'texture_bytes', 'bytes'])
+    );
+    if (vertices === null && triangles === null && images === null && textureBytes === null) {
+        return null;
+    }
+    return {
+        vertices: vertices ?? 0,
+        triangles: triangles ?? 0,
+        images: images ?? 0,
+        textureBytes: textureBytes ?? 0
+    };
+}
+
+/**
+ * Normalize one desired-assembly-animation row. Desired playback is always fully
+ * specified by Rust; missing flags fall back to the documented neutral state
+ * (playing, looping, speed 1, no clip/time) so a partial row still renders.
+ */
+export function normalizeAssemblyAnimation(value: unknown): EngineAssemblyAnimation {
+    const record = asRecord(value);
+    return {
+        clip: readCount(readAny(record, ['clip', 'clipIndex', 'clip_index'])),
+        play: readBoolean(readAny(record, ['play', 'playing', 'autoplay'])) ?? true,
+        repeat: readBoolean(readAny(record, ['repeat', 'loop'])) ?? true,
+        speed: readNumber(readAny(record, ['speed', 'rate'])) ?? 1,
+        time: readNumber(readAny(record, ['time', 'timeSeconds', 'time_seconds'])),
+        generation: readCount(readAny(record, ['generation', 'seekGeneration', 'seek_generation'])) ?? 0
+    };
+}
+
+// Normalize one resolved assembly component row. Returns null when there is no
+// stable key: an unkeyed row cannot be addressed by animation commands, so it is
+// not a usable component.
+export function normalizeAssemblyComponent(value: unknown): EngineAssemblyComponent | null {
+    const record = asRecord(value);
+    const key = readString(readAny(record, ['key', 'path', 'component', 'name']));
+    if (!key) return null;
+    const status = normalizeAssetStatus(readAny(record, ['status', 'state'])) ?? 'pending';
+    return {
+        key,
+        assetId: readString(readAny(record, ['assetId', 'asset_id', 'asset'])) ?? '',
+        uri: readString(readAny(record, ['uri', 'source'])) ?? '',
+        group: readString(readAny(record, ['group', 'animationGroup', 'animation_group'])),
+        status,
+        error: readString(readAny(record, ['error', 'message', 'detail'])),
+        warning: readString(readAny(record, ['warning', 'adapterWarning', 'adapter_warning'])),
+        animation: normalizeAssemblyAnimation(readAny(record, ['animation', 'playback'])),
+        measured: normalizeMeasuredMetrics(readAny(record, ['measured', 'metrics']))
+    };
+}
+
+/**
+ * Normalize the additive `assembly` object. Requires a definition id (the stable
+ * instance identity) and a recognized status; malformed rows become null so a
+ * legacy snapshot and a broken new row look the same. Components keep snapshot
+ * order (resolved depth-first component order), and `clips` is derived from the
+ * normalized components so the UI never sees a divergent clip list.
+ */
+export function normalizeAssembly(value: unknown): EngineAssembly | null {
+    const record = asRecord(value);
+    if (!record) return null;
+    const definitionId = readString(
+        readAny(record, ['definitionId', 'definition_id', 'id', 'name'])
+    );
+    if (!definitionId) return null;
+    const status = normalizeAssetStatus(readAny(record, ['status', 'state', 'readiness']));
+    if (!status) return null;
+    const componentValues = readAny(record, ['components', 'parts', 'leaves']);
+    const components = Array.isArray(componentValues)
+        ? componentValues
+              .map((entry) => normalizeAssemblyComponent(entry))
+              .filter((entry): entry is EngineAssemblyComponent => entry !== null)
+        : [];
+    const clips = [
+        ...new Set(
+            components
+                .map((component) => component.animation.clip)
+                .filter((clip): clip is number => clip !== null)
+        )
+    ].sort((left, right) => left - right);
+    return {
+        definitionId,
+        generation:
+            readCount(readAny(record, ['generation', 'registration', 'instanceGeneration'])) ?? 0,
+        status,
+        componentCount:
+            readCount(readAny(record, ['componentCount', 'component_count'])) ?? components.length,
+        components,
+        clips,
+        measured: normalizeMeasuredMetrics(readAny(record, ['measured', 'metrics']))
     };
 }
 
@@ -514,6 +687,7 @@ function normalizeEntity(value: unknown, index: number): EngineEntity {
     // Omit the optional `asset` key entirely when absent/invalid so procedural and
     // legacy normalized snapshots stay byte-identical to earlier releases.
     const asset = normalizeAsset(readAny(record, ['asset', 'external_asset', 'externalAsset']));
+    const assembly = normalizeAssembly(readAny(record, ['assembly', 'instance']));
     return {
         id,
         name,
@@ -527,7 +701,8 @@ function normalizeEntity(value: unknown, index: number): EngineEntity {
         // EntitySummary gained the flag; only an explicit false is inspect-only.
         controllable:
             readBoolean(readAny(record, ['controllable', 'canControl', 'can_control'])) ?? true,
-        ...(asset ? { asset } : {})
+        ...(asset ? { asset } : {}),
+        ...(assembly ? { assembly } : {})
     };
 }
 
@@ -546,8 +721,10 @@ function normalizeModelMetrics(value: unknown, index: number): EngineModelMetric
     const vertices = readMetric(record, ['vertices', 'vertex_count', 'vertexCount']) ?? 0;
     const triangles = readMetric(record, ['triangles', 'triangle_count', 'triangleCount']) ?? 0;
     const parts = readParts(record) ?? readMetric(record, ['parts', 'part_count', 'partCount']) ?? 0;
-    // Omit `asset` when absent/invalid (procedural + legacy snapshots unchanged).
+    // Omit `asset`/`assembly` when absent/invalid (legacy/procedural snapshots
+    // stay byte-identical to earlier releases).
     const asset = normalizeAsset(readAny(record, ['asset', 'external_asset', 'externalAsset']));
+    const assembly = normalizeAssembly(readAny(record, ['assembly', 'instance']));
     return {
         id,
         name: rawName ?? rawId ?? `Model ${index + 1}`,
@@ -556,7 +733,8 @@ function normalizeModelMetrics(value: unknown, index: number): EngineModelMetric
         parts,
         loaded,
         error: readError(record),
-        ...(asset ? { asset } : {})
+        ...(asset ? { asset } : {}),
+        ...(assembly ? { assembly } : {})
     };
 }
 

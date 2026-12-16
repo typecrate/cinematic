@@ -221,6 +221,11 @@ impl AssetStatus {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetDescriptor {
+    /// Per-registration counter stamped by EngineState. A reload with the same
+    /// model id/URI gets a new generation, which is how the adapter detects a
+    /// fresh registration even when unload+load happened between two frames.
+    /// Pure generation (not authored JSON) always starts at 0.
+    pub generation: u64,
     /// Same safe relative URI that was authored (never resolved/fetched in core).
     pub uri: String,
     pub scene: u32,
@@ -448,6 +453,9 @@ pub fn generate_asset_model(file: &AssetFile) -> Result<GeneratedModel, AssetErr
         .unwrap_or_else(|| file.id.split('.').next().unwrap_or("assets").to_owned());
 
     let descriptor = AssetDescriptor {
+        // EngineState stamps the registration generation; the pure generator has
+        // no runtime identity to assign.
+        generation: 0,
         uri: file.source.uri.clone(),
         scene: file.source.scene,
         animation: file.source.animation.clone(),
@@ -482,11 +490,16 @@ pub fn generate_asset_model(file: &AssetFile) -> Result<GeneratedModel, AssetErr
         bounds,
         vertex_count: 0,
         triangle_count: 0,
+        // EngineState stamps the per-registration generation after generation.
+        registration: 0,
         // Cutscenes stay a procedural-model authoring feature in this iteration;
         // external roots are valid cutscene *track targets* through the shared
         // catalog id/bounds machinery.
         cutscene: None,
         asset: Some(descriptor),
+        // Asset records describe one GLB root; assemblies describe a modular leaf
+        // tree (assembly.rs) and are the only source of this descriptor.
+        assembly: None,
     })
 }
 

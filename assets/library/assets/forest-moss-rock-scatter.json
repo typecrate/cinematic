@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.forest-solduc.forest-moss-rock-scatter",
+    "name": "Forest — Sol Duc conifer slope — forest-moss-rock-scatter",
+    "group": "cinematic.environment",
+    "description": "vegetation forest-moss-rock-scatter from rock_moss_set_02.",
+    "source": {
+        "uri": "assets/environments/forest-moss-rock-scatter.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.8406,
+            -0.0035,
+            -0.6097
+        ],
+        "max": [
+            0.847,
+            0.7435,
+            0.6092
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Kless Gyzen",
+        "url": "https://polyhaven.com/a/rock_moss_set_02",
+        "attribution": "Poly Haven CC0 1.0 — rock_moss_set_02. Decimated for real-time use."
+    }
+}

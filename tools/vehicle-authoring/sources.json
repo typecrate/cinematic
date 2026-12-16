@@ -1,0 +1,209 @@
+{
+    "$comment": [
+        "Pinned external sources for packages/typecrate/cinematic/tools/vehicle-authoring. scripts/00-fetch-sources.ts verifies every source and every licence-evidence document against the size/sha256 pinned here before any authoring runs.",
+        "All sources are public and login-free. CC BY 4.0 grants copyright rights only and NOT trademark or design rights, which is why brand colour/lettering is removed from the car's base-colour and normal maps before export; retained badge relief (the bonnet/boot roundel) is repainted body paint, so no brand-coloured or lettered mark ships.",
+        "Target paths are repo-relative and live under Temp/t43 (scratch, git-ignored) or read-only Temp/t36 inputs; raw archives and evidence are never promoted into the repository."
+    ],
+    "sources": [
+        {
+            "id": "bmw-e30-m3-tinod2",
+            "kind": "model",
+            "page": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+            "downloadUrl": "https://drive.usercontent.google.com/download?id=1Q90hgp1deq4El61YaqiDfI7eSyEpCtjE&export=download&confirm=t&uuid=5c640988-7812-4eb7-b12f-ce1ffbb0b5fc",
+            "license": "CC-BY-4.0",
+            "author": "TinoD2",
+            "target": "Temp/t43/work/car/e30_raw.rar",
+            "expectedBytes": 144188594,
+            "expectedSha256": "5d21fb238d02fb6c9a10f53e9b790f6a9924616071c3eab90c3027505d1f0828",
+            "unpack": "./unrar/unrar x -o+ e30_raw.rar extract_e30/  (RAR5 method v6; p7zip 26.02 cannot decode it, rarlab unrar 7.30 can)",
+            "notes": "138 MiB public Drive file 'BMW E30_Final01.rar', linked from the Sketchfab model description as the author's additional-files download. Sketchfab metadata for the model (uid ac3c7013434e403e8faff87948caf422) records licence 'CC Attribution' = CC BY 4.0, author TinoD2 / Martin Trafas, faceCount 117261. The confirm=t/uuid query parameters are Drive's standard acknowledgement for public files larger than its virus-scan limit; no cookie, account, or workaround is involved."
+        },
+        {
+            "id": "t34-85-lotnik-blockout",
+            "kind": "model",
+            "page": "https://opengameart.org/content/t-3485",
+            "downloadUrl": "https://opengameart.org/sites/default/files/Rudy.blend",
+            "license": "CC0-1.0",
+            "author": "OpenGameArt contributor 'Lotnik' (CC0); archive file is named Rudy.blend",
+            "target": "Temp/t43/work/tank/rudy.blend",
+            "expectedBytes": 704628,
+            "expectedSha256": "cb7eec5d87a652119d742ed3e5ff188cb2b465446b75ba99f40baeabe7bc1d1b",
+            "unpack": "Blender 4.5 opens the 2.59-era .blend directly",
+            "notes": "Low-poly (4,113 tri) blockout used only for proportion reference: the shipped tank is authored from scratch with real T-34/85 dimensions. Its scene units are unset and it is scaled well below real size, so no geometry is copied. T51: the submission lives at /content/t-3485 by 'Lotnik' (the old /content/t-34-85 URL 404s and the author was previously mis-recorded as 'Rudy', which is only the archive's file name)."
+        },
+        {
+            "id": "ambientcg-paint003",
+            "kind": "material",
+            "page": "https://ambientcg.com/view?id=Paint003",
+            "downloadUrl": "https://ambientcg.com/get?file=Paint003_2K-JPG.zip",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes (ambientCG)",
+            "target": "Temp/t43/work/tank/materials/Paint003.zip",
+            "expectedBytes": 20986502,
+            "expectedSha256": "4fdda11bd7ef4b9a94a038ea8207c7449d0280ba6bf33d5ffa64862faf3d0d56",
+            "unpack": "7z e -y -o<Paint003> Paint003.zip",
+            "notes": "Flat green paint with reflective sheen; tinted to Soviet 4BO olive for the hull/turret/gun. 2K JPG set (Color, NormalGL, NormalDX, Roughness, AO, Displacement)."
+        },
+        {
+            "id": "ambientcg-metalplates013",
+            "kind": "material",
+            "page": "https://ambientcg.com/view?id=MetalPlates013",
+            "downloadUrl": "https://ambientcg.com/get?file=MetalPlates013_2K-JPG.zip",
+            "license": "CC0-1.0",
+            "author": "Lennart Demes (ambientCG)",
+            "target": "Temp/t43/work/tank/materials/MetalPlates013.zip",
+            "expectedBytes": 23076294,
+            "expectedSha256": "83687a9d4fe9cbba5cfa1898a47bd8c90a0e999d648543fa75e30db597c78cf1",
+            "unpack": "7z e -y -o<MetalPlates013> MetalPlates013.zip",
+            "notes": "Scratched, rust-streaked steel used for tracks, road wheels, sprockets and idlers. 2K JPG set including Metalness."
+        }
+    ],
+    "tools": [
+        {
+            "id": "blender-4.5.18-linux-x64",
+            "kind": "tool",
+            "page": "https://download.blender.org/release/Blender4.5/",
+            "downloadUrl": "https://download.blender.org/release/Blender4.5/blender-4.5.18-linux-x64.tar.xz",
+            "license": "GPL-2.0-or-later (Blender itself); used as an external authoring tool, not redistributed",
+            "author": "Blender Foundation",
+            "target": "Temp/t36/blender/",
+            "expectedBytes": 377791068,
+            "expectedSha256": "1109ac2261edee8d1074283ddefc6f150a7590e1d6c73ac00144ce64cc81ffad",
+            "notes": "Official portable build, unpacked into Temp/t36/blender and run with HOME/XDG/TMPDIR redirected into Temp/t36/env. sha256 is Blender's own published digest from blender-4.5.18.sha256 (the tarball is deleted after unpacking to save space). Also unpacks a portable rarlab unrar 7.30 into Temp/t36/unrar purely to decode the RAR5-method-v6 archive."
+        }
+    ],
+    "evidence": [
+        {
+            "id": "sketchfab-e30-model",
+            "kind": "evidence",
+            "page": "https://api.sketchfab.com/v3/models/ac3c7013434e403e8faff87948caf422",
+            "downloadUrl": "https://api.sketchfab.com/v3/models/ac3c7013434e403e8faff87948caf422",
+            "license": "CC-BY-4.0 record",
+            "author": "Sketchfab API record",
+            "target": "Temp/t43/evidence/sketchfab-e30.json",
+            "expectedBytes": 5686,
+            "expectedSha256": "df0bbedfa9dcb5fcf368b149175c43b1abddc5fc583d2225492e32a6b7f37ec4",
+            "notes": "Machine-readable licence record: license.slug 'by', license.url http://creativecommons.org/licenses/by/4.0/, user TinoD2 (Martin Trafas), isDownloadable true, description links the exact Drive archive."
+        },
+        {
+            "id": "sketchfab-e30-page",
+            "kind": "evidence",
+            "page": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+            "downloadUrl": "https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422",
+            "license": "CC-BY-4.0 record",
+            "author": "TinoD2 / Martin Trafas",
+            "target": "Temp/t43/evidence/sketchfab-page.html",
+            "expectedBytes": 117324,
+            "expectedSha256": "da5cb06603c457ba4831f3a8f0d3c30dce13579094fe4674e96a1a2b572ecadb",
+            "notes": "Public viewer page (no login required). <title> names the model and 'Martin Trafas (@TinoD2)'; the embedded metadata carries the Creative Commons Attribution licence block."
+        },
+        {
+            "id": "sketchfab-author-page",
+            "kind": "evidence",
+            "page": "https://sketchfab.com/TinoD2",
+            "downloadUrl": "https://sketchfab.com/TinoD2",
+            "license": "author credit",
+            "author": "TinoD2 / Martin Trafas",
+            "target": "Temp/t43/evidence/sketchfab-author.html",
+            "expectedBytes": 450385,
+            "expectedSha256": "1fd7dd0c4b12fcdbfcfec508453bdfe25624092bfaf5dc0358922f07d90cbbb4",
+            "notes": "Author profile page archived as the credit-of-record."
+        },
+        {
+            "id": "cc-by-4-0-deed",
+            "kind": "evidence",
+            "page": "https://creativecommons.org/licenses/by/4.0/",
+            "downloadUrl": "https://creativecommons.org/licenses/by/4.0/",
+            "license": "CC-BY-4.0",
+            "author": "Creative Commons",
+            "target": "Temp/t43/evidence/cc-by-4.0-deed.html",
+            "expectedBytes": 32708,
+            "expectedSha256": "b50a41ceeda16673bf99e5ba38b0a578a4ff8d3e72b5fd6cdc6b80155531554b",
+            "notes": "Human-readable deed for the licence named by the Sketchfab record."
+        },
+        {
+            "id": "cc-by-4-0-legalcode",
+            "kind": "evidence",
+            "page": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+            "downloadUrl": "https://creativecommons.org/licenses/by/4.0/legalcode.txt",
+            "license": "CC-BY-4.0",
+            "author": "Creative Commons",
+            "target": "Temp/t43/evidence/cc-by-4.0-legalcode.txt",
+            "expectedBytes": 18657,
+            "expectedSha256": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
+            "notes": "Full legal code (Attribution 4.0 International)."
+        },
+        {
+            "id": "opengameart-t34-85-page",
+            "kind": "evidence",
+            "page": "https://opengameart.org/content/t-3485",
+            "downloadUrl": "https://opengameart.org/content/t-3485",
+            "license": "CC0-1.0 record",
+            "author": "OpenGameArt submission 't-34/85' by Lotnik",
+            "target": "Temp/t43/evidence/opengameart-t34-85-page.html",
+            "expectedBytes": 21449,
+            "expectedSha256": "00f2b767be698fc24dad35df060aeb76a32ed445b281fceec1fd8e72a51e2863",
+            "notes": "Public submission page: 'Author: Lotnik', 'License(s): CC0', 'File(s): Rudy.blend'. The HTML is server-rendered with rotating furniture, so the archived snapshot is the byte-pinned evidence; a fresh download may differ and must be re-pinned deliberately, never silently."
+        },
+        {
+            "id": "ambientcg-paint003-page",
+            "kind": "evidence",
+            "page": "https://ambientcg.com/view?id=Paint003",
+            "downloadUrl": "https://ambientcg.com/view?id=Paint003",
+            "license": "CC0-1.0 record",
+            "author": "Lennart Demes (ambientCG)",
+            "target": "Temp/t43/evidence/ambientcg-paint003-page.html",
+            "expectedBytes": 28480,
+            "expectedSha256": "4cb0c791bdcd2b389cde7dd06c6b764aaf4809cbce9b3d2627e8e26061fe4ffc",
+            "notes": "Material page states the ambientCG library is published under the Creative Commons CC0 license."
+        },
+        {
+            "id": "ambientcg-metalplates013-page",
+            "kind": "evidence",
+            "page": "https://ambientcg.com/view?id=MetalPlates013",
+            "downloadUrl": "https://ambientcg.com/view?id=MetalPlates013",
+            "license": "CC0-1.0 record",
+            "author": "Lennart Demes (ambientCG)",
+            "target": "Temp/t43/evidence/ambientcg-metalplates013-page.html",
+            "expectedBytes": 29190,
+            "expectedSha256": "2d441f44eb9b7018c5a89aa0c58bbedb3e48c3632ff60b75741faa2823349b04",
+            "notes": "Material page states the ambientCG library is published under the Creative Commons CC0 license."
+        },
+        {
+            "id": "cc0-1-0-deed",
+            "kind": "evidence",
+            "page": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "downloadUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "license": "CC0-1.0",
+            "author": "Creative Commons",
+            "target": "Temp/t43/evidence/cc0-1.0-deed.html",
+            "expectedBytes": 31006,
+            "expectedSha256": "377a0571c14fea4b79e2f483897f7ebc7811c8274f0ac5c5687fb4aae3dba291",
+            "notes": "Human-readable CC0 1.0 deed covering the tank sources (OpenGameArt blockout, ambientCG materials)."
+        },
+        {
+            "id": "cc0-1-0-legalcode",
+            "kind": "evidence",
+            "page": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+            "downloadUrl": "https://creativecommons.org/publicdomain/zero/1.0/legalcode.txt",
+            "license": "CC0-1.0",
+            "author": "Creative Commons",
+            "target": "Temp/t43/evidence/cc0-1.0-legalcode.txt",
+            "expectedBytes": 7048,
+            "expectedSha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+            "notes": "Full CC0 1.0 Universal legal code."
+        }
+    ],
+    "outputs": {
+        "car": {
+            "license": "CC-BY-4.0",
+            "name": "E30-style 1980s coupe",
+            "note": "Derivative of the TinoD2 model; distributed under the same CC BY 4.0 with the attribution in ATTRIBUTION.md. BMW roundel colour, BMW/M3 and Brembo lettering/decals and Firestone sidewall marks are removed from both the base-colour and normal maps; the bonnet/boot roundel relief is repainted body paint rather than deleted; BMW/M3 appear only as nominative reference to the modelled car."
+        },
+        "tank": {
+            "license": "CC0-1.0",
+            "name": "T-34/85-inspired modular blockout-plus",
+            "note": "Authored from published dimensions; no third-party geometry copied. Released CC0."
+        }
+    }
+}

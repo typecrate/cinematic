@@ -13,53 +13,73 @@ guarantees core-generated meshes.
   `crates/core/src/mesh.rs` (`GeneratedModel::asset`).
 - Example: [`example.asset.json`](./example.asset.json). It is parsed by
   `crates/core/tests/assets.rs` so the docs cannot drift from the code.
-- Dashboard catalog: [`catalog/`](./catalog/). The demo runs a second eager raw
-  glob (`assets/catalog/**/*.json`) and merges these manifests into the same
-  sidebar as `models/**/*.json`. A manifest's schema-valid `group` decides the
-  sidebar group (dots render as spaces: `cinematic.people` → **CINEMATIC
-  PEOPLE**); the legacy `technical-fixtures` identifier and manifests without a
-  group stay in the fixed **TECHNICAL FIXTURES** group, which sorts after
-  ARCHITECTURE/LANDSCAPES/PEOPLE and before VEHICLES, so the default startup
-  source remains `architecture/relay-spire`. CINEMATIC PEOPLE sorts after
-  ARCHITECTURE and before LANDSCAPES, so it cannot change the startup default
-  either.
+- Dashboard catalog: the shipped app has **no visible single-asset rows**. The demo
+  eager-globs `assets/catalog/**/*.json` (empty) plus the promoted
+  `assets/assemblies/**/*.json` roots (`cinematic.assembly/v1`) and merges the two
+  channels into the same sidebar as `models/**/*.json`. Components are hidden library
+  definitions under `assets/library/assets/**` (see the hidden-library section
+  below): they are registered with the core library, never listed. A manifest's
+  schema-valid `group` decides the sidebar group (dots render as spaces:
+  `cinematic.people` → **CINEMATIC PEOPLE**); the legacy `technical-fixtures`
+  identifier and manifests without a group stay in the fixed **TECHNICAL FIXTURES**
+  group. Startup is the explicit preferred person assembly
+  `cinematic.person.scarlet-knight` (see `PREFERRED_INITIAL_MODEL_ID`), not the first
+  sorted row.
 
-**What is shipped in this iteration.** Six manifests in `catalog/`:
+**What is shipped in this iteration.** 13 assembly roots in `assemblies/` and 58
+hidden component manifests in `library/assets/`:
 
-- `scarlet-knight.json`, `scarlet-knight-head.json`, `scarlet-knight-body.json`,
-  `scarlet-knight-armour.json` — the final open-base cinematic GLB knight set
-  (group `cinematic.people`, ids `cinematic.person.scarlet-knight*`, served from
-  `public/assets/people/`). They are one source scene/rig exported as a combined
-  actor plus three inspect-only components; identical root placement
-  `(29, 0, 6)`, accurate per-file local bounds, only the combined file
-  `controllable:true`. Licences, hashes and limitations:
-  `public/assets/people/ATTRIBUTION.md` and `provenance.json`.
-- `boombox.json`, `rigged-figure.json` — provisional GLB fixtures served from
-  `public/assets/fixtures/` (`BoomBox.glb`, `RiggedFigure.glb`) that prove the
-  external-asset pipeline end to end (manifest validation, catalog grouping,
-  load/status UI, real renderer fetch). They are not final characters or terrain.
+- `assemblies/{bay-horse,donkey,elk,grizzly-bear,herring-gull}.json` — five animals,
+  group `cinematic.animals`, one body leaf each with an autoplaying idle clip.
+- `assemblies/{forest-solduc,landscape-trecime,shore-pfeiffer}.json` — three static
+  environment assemblies, group `cinematic.environment`, composing 189/146/112
+  rock/vegetation/terrain leaves from 34 environment GLBs.
+- `assemblies/{forest-ranger,harbour-warden,scarlet-knight}.json` — three modular
+  people, group `cinematic.people`, composing 3/4/4 head/body/armour/sword leaves
+  from 11 people GLBs with one shared idle group.
+- `assemblies/{car,tank}.json` — two vehicles, group `vehicles`: a coupe (body + four
+  references to one wheel GLB) and an authored T-34/85-inspired tank (18 leaves from
+  6 vehicle GLBs), both using parameter-scrubbed animation groups.
+
+`assets/catalog/` is **empty** on purpose: no single-asset row is promoted. The 58
+component manifests each declare a source URI served from
+`public/assets/{animals,environments,people,vehicles}/`; each family carries
+`ATTRIBUTION.md` + `provenance.json`. The two technical GLB fixtures
+(`public/assets/fixtures/BoomBox.glb`, `RiggedFigure.glb`) remain **internal**: they
+are loaded only by the assembly browser gate, never by a catalog row. “Internal” here
+means **uncatalogued, not unreachable**: both fixtures are still publicly served under
+`public/assets/fixtures/` and copied into `dist/` by the build.
 
 `schema.json` and `example.asset.json` are authoring/test documents and are
-deliberately outside the `catalog/` glob, so the dashboard never lists them.
+deliberately outside the catalog/assembly globs, so the dashboard never lists them.
 
 **What the dashboard does.** Checking an external row calls `load_asset_json`
-(procedural rows still call `load_model_json`); unchecking always calls
+(procedural rows still call `load_model_json`); checking an assembly row registers
+library definitions once and calls `load_assembly_json`; unchecking always calls
 `unload_model` with the exact runtime id from the synchronous load result (the
 current wasm facade returns the entity summary; its root `id` is the handle, and
 the TypeScript normalizer accepts both shapes). Registration is
 `pending`; the row shows `GLB pending`, then the Rust snapshot's additive
-`asset.status` drives `GLB ready` or `GLB failed`. A failure is terminal: the card
-shows the sanitized adapter error and a **Retry** action that performs the
+`asset.status` drives `GLB ready` or `GLB failed`. An assembly row shows the same
+readiness with per-leaf counts (`Assembly ready · 4 / 4`). A failure is terminal:
+the card shows the sanitized adapter error and a **Retry** action that performs the
 documented unload + reload. Selection, inspection and the disabled possession
-state (`controllable:false`) stay available throughout. External rows show no
-vertex/triangle metrics because core/the renderer do not report measured counts
-yet; zero metrics must never be read as an empty scene. Inspect shows the served
+state (`controllable:false`) stay available throughout. External entity/metric
+counts keep their historical zero values; measured source counts are exposed in
+the additive `asset.measured` row (see below), so zero must never be read as an
+empty scene. Assembly rows report measured instance totals in
+`assembly.measured` and in their entity/model metrics (`metrics.parts` is the
+resolved leaf count). Inspect shows the served
 URI, declared bounds, root placement, animation and provenance (license/author/
 URL/attribution) from the manifest.
 
-### Shipped fixture bounds and placement
+### Internal fixture bounds and placement (assembly-gate only)
 
-Both manifests declare the **local-space AABB the engine uses for framing and
+> These two manifests are the assembly gate's hidden fixtures. They are **not**
+> shipped catalog rows in this tree; the bounds below remain the documented fixture
+> contract used by `tools/assembly-browser-gate.ts` and its inline gate documents.
+
+Both fixture manifests declare the **local-space AABB the engine uses for framing and
 pivots** (never the placeholder `[0,1]` box):
 
 - `BoomBox.glb` — the single node applies a 180° Y rotation; the POSITION accessor
@@ -249,9 +269,16 @@ Transition rules:
 | failed | ready | `Err(EngineError::AssetStatusConflict)` |
 | unknown/procedural/unloaded id | any | `Err(EngineError::UnknownAsset)` |
 
-`failed` is terminal for that registration: a retry is `unload_model(id)` plus a new
-`load_asset_json`. Readiness never bumps `catalog_revision`, so the renderer adapter
-must not rebuild/respawn the full scene on a status change (that revision remains the
+`failed` is terminal for that registration; retry with `unload_model(id)` plus a new
+`load_asset_json`. Every load stamps a new descriptor generation and a monotonic
+`GeneratedModel::registration`, so an unload+reload that lands in **one JS tick**
+(no adapter frame in between) still counts as a fresh registration: the adapter
+re-arms the failed row and re-requests a failed source instead of inheriting the
+sticky failure. Healthy sources stay cached (exactly one fetch per URI until no
+live row/leaf/library definition references them); a failed source is retried only
+by a fresh registration, never once per frame, so a pending row cannot flap.
+Readiness never bumps `catalog_revision`, so the renderer adapter must not
+rebuild/respawn the full scene on a status change (that revision remains the
 geometry-level signal). Registration and `unload_model` *do* bump it because a
 catalog row/entity appears or disappears.
 
@@ -294,13 +321,163 @@ catalog — and is not GPU readiness. External readiness is `asset.status`.
 `kind` stays `"model"` because the record is still a model root; branch on the
 presence of `asset` to distinguish imported from procedural content.
 
+Once the renderer adapter has measured a source, the same row gains an additive
+`measured` object (`vertices`, `triangles`, `images`, `textureBytes`). It is
+omitted until measured; these are measured source facts, never estimates, and the
+entity/model `metrics` fields intentionally keep their historical values.
+
+## Modular assemblies (`cinematic.assembly/v1`)
+
+`cinematic.assembly/v1` composes already-authored GLB content into one model root
+without copying geometry: a car may reference four instances of one wheel asset,
+a person may reference body + head + armour. Core only resolves the tree; the
+renderer adapter instantiates each leaf from one URI-keyed source load, so a
+duplicate reference never causes a second fetch.
+
+```json
+{
+  "schema": "cinematic.assembly/v1",
+  "id": "cinematic.person.scarlet-knight",
+  "name": "Scarlet Knight (assembled)",
+  "group": "cinematic.people",
+  "root": { "transform": { "translation": [29, 0, 6] }, "controllable": true },
+  "animation_groups": {
+    "wardrobe": { "clip": 0, "play": true, "repeat": true, "speed": 1, "time": 0 }
+  },
+  "components": [
+    { "name": "body", "asset": "cinematic.person.scarlet-knight-body", "animation_group": "wardrobe" },
+    { "name": "head", "asset": "cinematic.person.scarlet-knight-head", "transform": { "translation": [0, 0, 0] } },
+    { "name": "armour", "asset": "cinematic.person.scarlet-knight-armour", "animation_group": "wardrobe" },
+    { "name": "left-wheel", "assembly": "vehicle.sun-skiff-wheel", "transform": { "translation": [-1, 0, 0] } }
+  ]
+}
+```
+
+Rules (enforced by `crates/core/src/assembly.rs`; the Rust types are the schema):
+
+- A component sets **exactly one** of `asset` (library asset id) or `assembly`
+  (nested definition id). Names are unique within a definition and become path
+  segments (`wheels/wheel-left`).
+- Limits: 256 components per definition, 8 definitions per resolution chain
+  (top-level included), 512 resolved leaves per instance, 64 animation groups.
+  The group cap is enforced on the **resolved instance** as well as each authored
+  map: nested definitions merge their referenced groups, so two individually legal
+  documents cannot materialize more than 64 group states. Circular references,
+  duplicate names and conflicting group declarations fail the load with a
+  descriptive error.
+- Library definitions are registered by id (`register_asset_library_json`,
+  `register_assembly_library_json`): synchronous, no I/O, **no catalog row**, and
+  they persist when an instance unloads. `load_assembly_json` accepts a library id
+  or the raw document (trimmed text starting with `{`) and creates one catalog
+  root with every leaf `pending`.
+- Bounds are derived from the eight transformed corners of each referenced asset's
+  declared local bounds: `top_root * component_chain * asset_root * local`.
+  A nested assembly's own `root` is **ignored** when it is used as a component;
+  the referencing component transform is the only placement a consumer controls.
+- `animation` overrides and `animation_group` are only allowed on asset refs. A
+  leaf `animation` object **replaces** (never merges with) that asset manifest's
+  authored default animation; without either, a static leaf has no clip. A group
+  is a shared desired state (`clip/play/repeat/speed/time`, glTF clip index per
+  source GLB); grouped leaves ignore leaf overrides and synchronized components
+  should share the clip layout. Runtime commands use `animation_command_json` with
+  `{"action":"set_animation","target":"<instance id>","group"|"component":"...",
+  "clip"?, "play"?, "repeat"?, "speed"?, "time"?}`. Exactly one of `group` or
+  `component` is required; targeting the `component` path of a leaf that belongs
+  to a group is a **convenience alias for its group** (the shared state is never
+  forked per leaf), and unknown fields are rejected (a typo such as `"timee"` is
+  an error, not a silent partial update).
+- Shared groups are **phase-synchronized by the adapter**, not merely
+  desired-state matched: every frame it compares members of an actively playing
+  group against the lowest-key leader's measured
+  `AnimationPlayer::animation(node).seek_time()` and seeks any follower further
+  than 0.03 s away. That repairs staggered source readiness (body/armour GLBs
+  resolving on different frames) and accumulated drift. Snapshot `time` remains
+  the last commanded seek target, never a fabricated live clock.
+- A command that cannot be applied does not claim success. A command-time clip
+  index outside that leaf source's clip table leaves the previous clip playing,
+  and a clip command on a scene with no `AnimationPlayer` cannot apply either;
+  both set the leaf's non-terminal `warning` (readiness stays `ready`, snapshot
+  `warning` carries the text) which a later applicable command clears. This holds
+  for commands issued **before readiness** too: commands are preserved in desired
+  state while the source loads, and once the scene spawns they apply with the same
+  warning semantics. Spawn-time validation only examines the AUTHORED clip (group
+  declaration, component override or asset manifest default); an authored clip the
+  source cannot play, or an authored animation on a scene with no
+  `AnimationPlayer`, still fails the leaf terminally. Per-source clip layout must
+  match the authored indices.
+- Loading a **raw document** is atomic: resolution runs against a candidate
+  library and the definition is committed only after the instance registers. A
+  failed resolution leaves no definition behind, no catalog row and no revision
+  bump, so a corrected document with the same id can be loaded afterwards.
+  Repeated registration of a successful identical document stays idempotent.
+- Snapshots add an optional `assembly` object on the entity/model row:
+  `definitionId`, `generation`, aggregate `status`, `componentCount`, a per-leaf
+  `components[]` table (`key`, `assetId`, `uri`, `group`, `status`, `error`,
+  optional non-terminal `warning`, desired `animation`, optional `measured`) and
+  instance `measured` metrics that appear only when every leaf's source has been
+  measured. Instance totals count duplicate references per leaf (four wheels =
+  4x wheel source counts); they are not unique-GPU-memory numbers. The renderer
+  still shares one source load/GPU asset set per URI.
+- Assembly rows set `kind: "assembly"` (asset rows keep `kind: "model"`). Their
+  entity/model `metrics.parts` is the resolved `componentCount`, and
+  `metrics.vertices`/`metrics.triangles` are the measured instance totals above
+  (0 until measured) — unlike legacy asset rows, whose historical metric fields
+  intentionally stay 0 and only expose the additive `asset.measured` object.
+- Failure is per leaf and terminal until unload + reload; the whole instance is
+  `failed` if any leaf is, `ready` only when all are. Library definitions survive
+  unload, so a reload reuses healthy renderer source handles (no extra fetch) and
+  re-requests only a source that had failed.
+
+Assembly manifests live under `assets/assemblies/**` for user-facing roots, with
+hidden component/nested definitions under `assets/library/**` (next section). This
+tree promotes **13 roots**: five animals, three environments, three modular people
+and two vehicles (see "What is shipped in this iteration" above). The browser gate
+additionally builds hidden test assemblies from the BoomBox/RiggedFigure fixtures,
+plus gate-local delayed / one-shot-404 URLs that stream the same RiggedFigure bytes
+(no shipped asset or catalog manifest is modified).
+
+## Hidden library channel (`assets/library/`)
+
+Reusable definitions are authored outside the visible catalog so component
+manifests cannot flood the sidebar:
+
+| Directory | Kind | Dashboard visibility |
+|---|---|---|
+| `assets/library/assets/**/*.json` | `cinematic.asset/v1` component GLBs | **hidden** library definition |
+| `assets/library/assemblies/**/*.json` | `cinematic.assembly/v1` nested assemblies | **hidden** library definition |
+| `assets/assemblies/**/*.json` | `cinematic.assembly/v1` user-facing roots | one catalog row per file |
+| `assets/catalog/**/*.json` | `cinematic.asset/v1` single-asset rows | one catalog row per file |
+
+`demo/src/main.ts` eager-globs both library directories as raw strings and passes
+them to `mountCinematicDashboard` as `libraryAssetSources` /
+`libraryAssemblySources`. `demo/src/app.ts` keeps them out of
+`createDashboardCatalog`: they create no catalog row, count, search hit, runtime
+state or load. `registerCatalogLibraries` registers them into the core library
+registry (hidden assets first, then hidden nested assemblies) immediately after
+the visible catalog rows and before the first `load_assembly_json`, with the same
+per-entry error isolation as visible rows. A malformed hidden definition is
+ignored there; the targeted assembly load reports the missing id.
+
+Both globs are populated in this tree: `library/assets` holds exactly 58 component
+manifests and `library/assemblies` is empty (a missing/empty directory behaves
+exactly like an empty glob). **Promotion** is a file
+move, not a format change: move an asset manifest into `assets/catalog/` or an
+assembly root into `assets/assemblies/` to give it a visible row; the file may
+leave `assets/library/` at that point (a promoted assembly row is itself
+registered as a library document, so other assemblies can still reference it).
+
 ## Out of scope in this iteration
 
-Measured renderer vertex/triangle reporting for external GLBs, a general animation
-transport UI, cross-document cutscene composition, animation/morph/LOD/KTX2 and a
-production IBL environment remain future work. The renderer adapter owns GLB
-fetch/decode/spawn and readiness reporting; core intentionally stops at validated
-descriptors + readiness state so the renderer adopts them without another schema
-change. Photorealism is **not** certified: the cinematic knight set is game
-cinematic quality with documented art gaps (see its ATTRIBUTION.md), and the two
-technical fixtures are loader/attribution probes, not an asset library.
+Measured renderer metrics for external GLBs are reported in the additive
+`asset.measured`/`assembly.measured` rows (entity-level procedural metrics are
+unchanged), a general animation transport UI beyond the assembly inspector,
+cross-document cutscene composition, morph/LOD/KTX2 and a production IBL
+environment remain future work. The renderer adapter owns GLB fetch/decode/spawn
+and readiness reporting; core intentionally stops at validated descriptors +
+readiness state so the renderer adopts them without another schema change.
+Photorealism is **not** certified: the promoted library is game-cinematic quality
+with documented art gaps (see each family's `ATTRIBUTION.md`), and the two
+technical fixtures are loader/attribution probes, not an asset library. The
+environment assemblies use analytic lighting with no IBL, card-based tree canopies,
+no LOD/texture streaming, no collision shapes, and no runtime water; the tank tracks
+are static.

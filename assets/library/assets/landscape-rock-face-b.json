@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.landscape-trecime.landscape-rock-face-b",
+    "name": "Landscape — Dolomites alpine basin — landscape-rock-face-b",
+    "group": "cinematic.environment",
+    "description": "prop landscape-rock-face-b from rock_face_02.",
+    "source": {
+        "uri": "assets/environments/landscape-rock-face-b.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.3556,
+            0,
+            -1.0634
+        ],
+        "max": [
+            1.3556,
+            2.472,
+            1.0634
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Dario Barresi, Rico Cilliers",
+        "url": "https://polyhaven.com/a/rock_face_02",
+        "attribution": "Poly Haven CC0 1.0 — rock_face_02. Decimated for real-time use."
+    }
+}

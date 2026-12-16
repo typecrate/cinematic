@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.shore-pfeiffer.shore-driftwood",
+    "name": "Shore — Pfeiffer Beach cliff-backed cove — shore-driftwood",
+    "group": "cinematic.environment",
+    "description": "prop shore-driftwood from dead_tree_trunk.",
+    "source": {
+        "uri": "assets/environments/shore-driftwood.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -1.5256,
+            0.0003,
+            -0.1381
+        ],
+        "max": [
+            1.5248,
+            0.2898,
+            0.1385
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rob Tuytel",
+        "url": "https://polyhaven.com/a/dead_tree_trunk",
+        "attribution": "Poly Haven CC0 1.0 — dead_tree_trunk. Decimated for real-time use."
+    }
+}

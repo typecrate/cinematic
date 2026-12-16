@@ -12,13 +12,15 @@
  * folder path), the snapshot catalog contains only currently loaded roots, and
  * unload_model removes the root synchronously.
  */
+/// <reference types="vite/client" />
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createModelCatalog } from '../../src/tools/catalog';
+import { createDashboardCatalog, createModelCatalog } from '../../src/tools/catalog';
 import type { CinematicEngineApi, LoadedEngine } from '../../src/tools/engine';
 import { ASSET_LOADER_REBUILD_MESSAGE } from '../../src/tools/engine';
 import { safeJsonStringify } from '../../src/tools/json';
 import {
     DEFAULT_INITIAL_MODEL_COUNT,
+    PREFERRED_INITIAL_MODEL_ID,
     mountCinematicDashboard,
     selectInitialModels,
     type DashboardHandle
@@ -93,6 +95,57 @@ const filmSources: Record<string, string> = {
     '../../models/vehicles/car.json': carRaw
 };
 const schemaRaw = '{"$id":"schema","version":1}';
+
+// Shipped assembly manifests, discovered with the same eager raw glob shape the
+// dashboard uses. The startup-policy test below pins the real promoted library,
+// not an inline lookalike.
+const shippedAssemblySources = import.meta.glob('../../assets/assemblies/*.json', {
+    eager: true,
+    query: '?raw',
+    import: 'default'
+}) as Record<string, string>;
+
+// Startup-preference fixtures: an animal assembly sorts first (CINEMATIC ANIMALS),
+// so only the explicit preferred id can make the person assembly the default.
+const animalAssemblyRaw = JSON.stringify({
+    schema: 'cinematic.assembly/v1',
+    id: 'cinematic.animal.bay-horse.rig',
+    name: 'Bay Horse',
+    group: 'cinematic.animals',
+    components: [{ name: 'body', asset: 'cinematic.animal.bay-horse' }]
+});
+const preferredAssemblyRaw = JSON.stringify({
+    schema: 'cinematic.assembly/v1',
+    id: 'cinematic.person.scarlet-knight',
+    name: 'Scarlet Knight',
+    group: 'cinematic.people',
+    components: [{ name: 'body', asset: 'cinematic.person.scarlet-knight-body' }]
+});
+
+// Hidden library channel fixtures (`assets/library/**`): distinctive ids/names
+// make any accidental catalog leak visible in row ids, counts or search.
+const hiddenLibraryAssetRaw = JSON.stringify({
+    schema: 'cinematic.asset/v1',
+    id: 'library.hiddendef',
+    name: 'Hidden Definition Asset',
+    source: { uri: 'assets/fixtures/BoomBox.glb' },
+    bounds: { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] },
+    root: {}
+});
+const hiddenLibraryAssemblyRaw = JSON.stringify({
+    schema: 'cinematic.assembly/v1',
+    id: 'robot.hiddendef',
+    name: 'Hidden Definition Assembly',
+    components: [{ name: 'arm', asset: 'library.hiddendef' }]
+});
+const libraryOptions = {
+    libraryAssetSources: {
+        '../../assets/library/assets/hiddendef.json': hiddenLibraryAssetRaw
+    },
+    libraryAssemblySources: {
+        '../../assets/library/assemblies/hiddendef.json': hiddenLibraryAssemblyRaw
+    }
+};
 
 const activeHandles: DashboardHandle[] = [];
 
@@ -679,7 +732,7 @@ function liveEngine() {
 }
 
 describe('startup policy', () => {
-    it('selects exactly the first parseable sorted source', () => {
+    it('falls back to the first parseable sorted source without the preferred id', () => {
         // "A-BROKEN" sorts before LANDSCAPES and VEHICLES; invalid JSON is skipped
         // so startup never feeds an unparseable source to Rust.
         const catalog = createModelCatalog({
@@ -697,6 +750,48 @@ describe('startup policy', () => {
         // No catalog / no parseable source is an empty scene, not a fatal error.
         expect(selectInitialModels([])).toEqual([]);
         expect(selectInitialModels(catalog, 0)).toEqual([]);
+    });
+
+    it('prefers the authored person assembly over the alphabetically first row', () => {
+        expect(PREFERRED_INITIAL_MODEL_ID).toBe('cinematic.person.scarlet-knight');
+        const catalog = createDashboardCatalog(sources, {}, {
+            '../../assets/assemblies/bay-horse.json': animalAssemblyRaw,
+            '../../assets/assemblies/scarlet-knight.json': preferredAssemblyRaw
+        });
+        // Sort order alone would pick the animal row (CINEMATIC ANIMALS sorts
+        // before CINEMATIC PEOPLE, which sorts before LANDSCAPES/VEHICLES).
+        expect(catalog[0]?.id).toBe('assemblies/bay-horse');
+        expect(selectInitialModels(catalog).map((model) => model.id)).toEqual([
+            'assemblies/scarlet-knight'
+        ]);
+        // The preference owns the first slot only; additional slots keep catalog
+        // order and never repeat the preferred row.
+        expect(selectInitialModels(catalog, 2).map((model) => model.id)).toEqual([
+            'assemblies/scarlet-knight',
+            'assemblies/bay-horse'
+        ]);
+        // Count is still a hard cap and a non-positive count stays empty.
+        expect(selectInitialModels(catalog, 0)).toEqual([]);
+    });
+
+    it('ignores an unparseable preferred row and falls back to the first parseable source', () => {
+        const catalog = createDashboardCatalog(sources, {}, {
+            '../../assets/assemblies/scarlet-knight.json': '{'
+        });
+        expect(catalog.find((model) => model.id === 'assemblies/scarlet-knight')?.parseError).not.toBeNull();
+        expect(selectInitialModels(catalog).map((model) => model.id)).toEqual([
+            'landscapes/castle'
+        ]);
+    });
+
+    it('picks the shipped preferred person assembly from the real assembly glob', () => {
+        const catalog = createDashboardCatalog({}, {}, shippedAssemblySources);
+        expect(catalog).toHaveLength(13);
+        // The deterministic catalog order starts with an animal; startup must not.
+        expect(catalog[0]?.id).toBe('assemblies/bay-horse');
+        const startup = selectInitialModels(catalog);
+        expect(startup.map((model) => model.id)).toEqual(['assemblies/scarlet-knight']);
+        expect(startup[0]?.sourceId).toBe(PREFERRED_INITIAL_MODEL_ID);
     });
 });
 
@@ -804,6 +899,39 @@ describe('static dashboard', () => {
         expect(
             requireElement<HTMLElement>(container, '[data-role="scene-details"]').textContent
         ).toContain('Engine controlled');
+    });
+
+    it('keeps catalog counts/search/header unchanged by hidden library definitions', async () => {
+        const { container, handle } = mount({ sources, pollIntervalMs: 0, ...libraryOptions });
+        await handle.ready;
+
+        // Hidden definitions must not add rows, weight, counts or header totals.
+        expect(requireElement(container, '[data-role="catalog-count"]').textContent).toBe(
+            '3 sources · 0 / 3 loaded'
+        );
+        expect(requireElement(container, '[data-role="header-models"]').textContent).toBe('0 / 3');
+        expect(requireElement(container, '[data-role="header-triangles"]').textContent).toBe('~3');
+        expect(catalogIds(container)).toEqual([
+            'landscapes/castle',
+            'vehicles/car',
+            'vehicles/unsafe'
+        ]);
+
+        // Search never reaches hidden ids/names/description/title, and visible
+        // search behavior stays exactly the same.
+        const search = requireElement<HTMLInputElement>(container, '[data-role="catalog-search"]');
+        search.value = 'hiddendef';
+        search.dispatchEvent(new window.Event('input', { bubbles: true }));
+        expect(catalogIds(container)).toEqual([]);
+        expect(requireElement(container, '[data-role="catalog-list"]').textContent).toBe(
+            'No assets match “hiddendef”.'
+        );
+        search.value = 'hidden definition';
+        search.dispatchEvent(new window.Event('input', { bubbles: true }));
+        expect(catalogIds(container)).toEqual([]);
+        search.value = 'coupe';
+        search.dispatchEvent(new window.Event('input', { bubbles: true }));
+        expect(catalogIds(container)).toEqual(['vehicles/car']);
     });
 
     it('disposes global listeners and simulated shortcuts', async () => {

@@ -1,0 +1,49 @@
+{
+    "schema": "cinematic.asset/v1",
+    "id": "cinematic.environment.landscape-trecime.landscape-boulder",
+    "name": "Landscape — Dolomites alpine basin — landscape-boulder",
+    "group": "cinematic.environment",
+    "description": "hero landscape-boulder from boulder_01.",
+    "source": {
+        "uri": "assets/environments/landscape-boulder.glb",
+        "scene": 0
+    },
+    "bounds": {
+        "min": [
+            -0.6392,
+            -0.0041,
+            -0.9151
+        ],
+        "max": [
+            0.6361,
+            1.0057,
+            0.9226
+        ]
+    },
+    "root": {
+        "transform": {
+            "translation": [
+                0,
+                0,
+                0
+            ],
+            "rotation_deg": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ]
+        },
+        "controllable": true
+    },
+    "provenance": {
+        "license": "CC0-1.0",
+        "author": "Rico Cilliers",
+        "url": "https://polyhaven.com/a/boulder_01",
+        "attribution": "Poly Haven CC0 1.0 — boulder_01. Decimated for real-time use."
+    }
+}
