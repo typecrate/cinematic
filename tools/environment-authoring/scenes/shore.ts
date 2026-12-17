@@ -135,7 +135,7 @@ export const shoreScene: SceneRecipe = {
         resolution: '4k',
         sunAzimuthDeg: 235,
         sunElevationDeg: 32,
-        note: 'Coastal afternoon sun from the south-west. Authored 235°/32° vs measured HDRI 231.11°/31.94° = 3.89° azimuth / 0.06° elevation, inside the 5° gate. Evidence renders light the scene with this HDRI; the runtime ships analytic gradient + SH/sun only.'
+        note: 'Coastal afternoon sun from the south-west. Authored 235°/32° vs measured HDRI 231.11°/31.94° = 3.89° azimuth / 0.06° elevation, inside the 5° gate. Evidence renders light the scene with this HDRI; the runtime applies one shared prefiltered studio IBL pair with an analytic gradient fallback, not this scene\'s HDRI, plus the authored sun/SH values.'
     },
     assets: [
         {

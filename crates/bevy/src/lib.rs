@@ -26,10 +26,11 @@
 use std::collections::{HashMap, hash_map::Entry};
 
 use bevy::{
-    asset::{AssetMetaCheck, AssetPlugin, RenderAssetUsages},
+    asset::{AssetMetaCheck, AssetPlugin, LoadState, RenderAssetUsages},
     camera::{Exposure, Hdr, visibility::NoFrustumCulling},
     color::LinearRgba,
     mesh::{Indices, VertexAttributeValues},
+    post_process::bloom::{Bloom, BloomCompositeMode, BloomPrefilter},
     prelude::*,
     render::{
         render_resource::PrimitiveTopology,
@@ -62,6 +63,171 @@ struct MainCamera;
 
 #[derive(Resource, Debug)]
 struct CameraRig(Entity);
+
+// Real prefiltered studio IBL (CC0 Studio Small 08 HDR, prefiltered offline to
+// KTX2 in the separate HDRI asset pipeline; see public/assets/ibl/ATTRIBUTION.md).
+// Bevy 0.20.1's raw `.hdr` loader produces only a 2D equirect `Image`, which
+// cannot drive `EnvironmentMapLight`, so the renderer consumes the prefiltered
+// diffuse/specular cubemap pair instead. Both URIs are document-base-relative and
+// include the authored `assets/` segment, matching `AssetPlugin::file_path`:
+// wasm `""` fetches `/assets/ibl/...` from Vite's public root, native `"public"`
+// resolves `public/assets/ibl/...`.
+const IBL_DIFFUSE_PATH: &str = "assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2";
+const IBL_SPECULAR_PATH: &str = "assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2";
+
+// Intensity of the prefiltered pair. Bevy IBL examples commonly use 1000-2000 for
+// a bright sky HDR. This scene already runs a 15,000 key / 5,000 rim directional
+// rig plus AmbientLight 180 and the analytic gradient fallback at 120, so 300 is
+// a deliberately conservative starting point: it adds real studio diffuse
+// radiance + specular reflections without overpowering the authored light
+// balance. Tune visually later; nothing else depends on this number.
+const IBL_INTENSITY: f32 = 300.0;
+
+// Intensity of the analytic hemispherical gradient fallback used while the KTX2
+// pair is loading (and permanently if either load fails). Unchanged from the
+// pre-IBL renderer so pending/failed loads keep the previous deterministic look.
+const FALLBACK_ENVIRONMENT_INTENSITY: f32 = 120.0;
+
+// Spatially conservative, thresholded HDR bloom on top of the existing Hdr +
+// TonyMcMapface camera. The NATURAL preset's `low_frequency_boost: 0.7` gave the
+// broadest mip ~0.63 extra blend weight on top of intensity (Bevy 0.20.1
+// `compute_blend_factor`), so a moving HDR figure bled a 1/255 red delta into the
+// paused figure's half of the frame and broke exact independent-animation pixel
+// gates. This configuration keeps bloom nonzero but confines it to strong HDR
+// sources and tight radii, using Bevy 0.20.1 semantics:
+//   * `intensity: 0.10` (below NATURAL's 0.15) stays subtle.
+//   * `low_frequency_boost: 0.0` removes the low-shelf boost on the widest mips.
+//   * `high_pass_frequency: 0.5` caps maximum scattering angle at 45° (docs:
+//     0 = 0°, 1 = 90°); `compute_blend_factor` linearly fades the normalized mip
+//     range above 0.5 to zero, suppressing the bottom half of the 512px pyramid
+//     (the broad low-frequency bleed).
+//   * `prefilter: threshold 1.0, softness 0.5` keeps only scene-linear HDR values
+//     above white (with a smooth knee from ~0.5) as emitters; Bevy's docs require
+//     `BloomCompositeMode::Additive` for a non-default prefilter, which also
+//     avoids dimming the base image. Inherited NATURAL values: curvature 0.95
+//     (inert with boost 0), max_mip_dimension 512, scale Vec2::ONE.
+// No ColorGrading / vignette / DOF / motion blur / SSAO / SSR / TAA: those are
+// either unsupported on WebGL2 or non-deterministic under paused/static gates.
+const BLOOM_INTENSITY: f32 = 0.10;
+const BLOOM_LOW_FREQUENCY_BOOST: f32 = 0.0;
+const BLOOM_HIGH_PASS_FREQUENCY: f32 = 0.5;
+const BLOOM_PREFILTER_THRESHOLD: f32 = 1.0;
+const BLOOM_PREFILTER_SOFTNESS: f32 = 0.5;
+
+/// Build the conservative thresholded bloom component from the `Bloom::NATURAL`
+/// base. Kept as a helper so the unit test pins every inherited field GPU-free.
+fn cinematic_bloom() -> Bloom {
+    Bloom {
+        intensity: BLOOM_INTENSITY,
+        low_frequency_boost: BLOOM_LOW_FREQUENCY_BOOST,
+        high_pass_frequency: BLOOM_HIGH_PASS_FREQUENCY,
+        prefilter: BloomPrefilter {
+            threshold: BLOOM_PREFILTER_THRESHOLD,
+            threshold_softness: BLOOM_PREFILTER_SOFTNESS,
+        },
+        composite_mode: BloomCompositeMode::Additive,
+        ..Bloom::NATURAL
+    }
+}
+
+/// GPU-free classification of one `AssetServer` load state for the IBL pair.
+/// `None` (entry not registered yet), `NotLoaded`, and `Loading` are all pending:
+/// a handle requested in Startup can briefly report `None`/`NotLoaded` before the
+/// load task first touches the entry. `Failed` is terminal for this renderer
+/// because the handles are requested exactly once and never reloaded.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IblLoadStatus {
+    Pending,
+    Ready,
+    Failed,
+}
+
+fn classify_ibl_load_state(state: Option<&LoadState>) -> IblLoadStatus {
+    match state {
+        Some(LoadState::Loaded) => IblLoadStatus::Ready,
+        Some(LoadState::Failed(_)) => IblLoadStatus::Failed,
+        Some(LoadState::NotLoaded | LoadState::Loading) | None => IblLoadStatus::Pending,
+    }
+}
+
+/// Lifecycle of the camera's environment map.
+///   * `Loading`: analytic gradient fallback stays on the camera; poll `LoadState`.
+///   * `Ready`: both KTX2 maps reported `Loaded` on an earlier Update. The
+///     analytic fallback deliberately stays for that full frame so Bevy's render
+///     schedule has one frame to prepare `RenderAssets<GpuImage>` from the
+///     main-world `Image`s before the camera references them (avoiding an
+///     extracted frame with neither fallback nor real environment). The next
+///     Update swaps the component and settles on `Applied`.
+///   * `Applied` / `Fallback`: sticky settled states. Once the real pair is
+///     applied a later state change can never bring the fallback back; a failed
+///     pair settles permanently on the analytic gradient with no retries/reloads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum EnvironmentPhase {
+    Loading,
+    Ready,
+    Applied,
+    Fallback,
+}
+
+/// Pure transition function for the staged/sticky environment lifecycle (tested
+/// without GPU/App). Any failed map settles on `Fallback`; both ready enters the
+/// one-frame `Ready` staging state (no swap yet); `Ready` then settles on
+/// `Applied` once the system has installed the component on the camera.
+fn next_environment_phase(
+    phase: EnvironmentPhase,
+    diffuse: IblLoadStatus,
+    specular: IblLoadStatus,
+) -> EnvironmentPhase {
+    match phase {
+        // Terminal phases are sticky. In particular, a healthy loaded pair is
+        // never replaced by the fallback on a later frame.
+        EnvironmentPhase::Applied | EnvironmentPhase::Fallback => phase,
+        EnvironmentPhase::Loading => {
+            if diffuse == IblLoadStatus::Failed || specular == IblLoadStatus::Failed {
+                EnvironmentPhase::Fallback
+            } else if diffuse == IblLoadStatus::Ready && specular == IblLoadStatus::Ready {
+                // Staged handoff: keep the analytic fallback on the camera for
+                // this Update and swap on a subsequent one (see `Ready` docs).
+                EnvironmentPhase::Ready
+            } else {
+                EnvironmentPhase::Loading
+            }
+        }
+        // Load states were both Ready when this phase was entered; the next
+        // Update installs the real component and records the settle. If the
+        // camera is missing the system skips this transition and stays `Ready`.
+        EnvironmentPhase::Ready => EnvironmentPhase::Applied,
+    }
+}
+
+/// Build the camera's real-pair `EnvironmentMapLight`: prefiltered diffuse +
+/// specular maps at the documented conservative intensity, identity rotation,
+/// and default lightmap-diffuse behavior. No skybox component is added (IBL only).
+fn prefiltered_environment(
+    diffuse_map: Handle<Image>,
+    specular_map: Handle<Image>,
+) -> EnvironmentMapLight {
+    EnvironmentMapLight {
+        diffuse_map,
+        specular_map,
+        intensity: IBL_INTENSITY,
+        rotation: Quat::IDENTITY,
+        affects_lightmapped_mesh_diffuse: true,
+    }
+}
+
+/// Strong handles to the one-time IBL KTX2 requests plus the lifecycle phase.
+/// Requested in `setup_camera_and_lights` once; the poll system only reads
+/// `LoadState` while `Loading` (at most one Readiness probe per frame before the
+/// staged handoff) and never polls after settling on `Applied`/`Fallback`, so
+/// there is no per-frame reload, handle churn, or blocking wait, and no change to
+/// engine readiness/snapshot semantics.
+#[derive(Resource, Debug)]
+struct EnvironmentIbl {
+    diffuse_map: Handle<Image>,
+    specular_map: Handle<Image>,
+    phase: EnvironmentPhase,
+}
 
 /// Animated water (or any wave-bearing heightfield) part. This component keeps the
 /// mesh handle plus immutable base positions and base normals and normalized
@@ -144,6 +310,9 @@ impl Plugin for BevyCinematicPlugin {
                     animate_waves,
                     apply_root_transforms,
                     apply_camera_transform,
+                    // Environment poll runs after the camera transform write; it
+                    // only swaps EnvironmentMapLight once, when both KTX2 maps load.
+                    apply_environment_map_light,
                 )
                     .chain(),
             )
@@ -251,6 +420,7 @@ fn setup_camera_and_lights(
     mut commands: Commands,
     shared: Res<CinematicBridge>,
     mut images: ResMut<Assets<Image>>,
+    asset_server: Res<AssetServer>,
 ) {
     let camera = shared
         .0
@@ -264,18 +434,28 @@ fn setup_camera_and_lights(
             distance: 26.0,
         });
 
-    // Analytic environment lighting: Bevy 0.20 builds a 1x1x6 Rgba16Float gradient
-    // cubemap in memory, so no prefiltered/licensed IBL asset is needed and no
-    // runtime IBL compute pass runs on WebGL2. This is basic ambient/specular
-    // context for PBR, not a photometric studio environment; intensity stays low so
-    // the existing key/rim/ambient balance is preserved.
+    // Analytic environment lighting fallback: Bevy 0.20 builds a 1x1x6 Rgba16Float
+    // gradient cubemap in memory, so even with the KTX2 pair pending/failed there
+    // is deterministic ambient/specular context and no runtime IBL compute pass on
+    // WebGL2. Intensity stays low so the existing key/rim/ambient balance holds.
     let environment = EnvironmentMapLight::hemispherical_gradient(
         &mut images,
         Color::srgb(0.42, 0.52, 0.72),
         Color::srgb(0.28, 0.32, 0.40),
         Color::srgb(0.10, 0.085, 0.07),
     )
-    .with_intensity(120.0);
+    .with_intensity(FALLBACK_ENVIRONMENT_INTENSITY);
+
+    // Request the prefiltered studio IBL pair exactly once at startup. The handles
+    // are retained in the resource (strong handles keep the loads alive); the
+    // first Update poll swaps the camera component only after both maps are Loaded.
+    let diffuse_map = asset_server.load::<Image>(IBL_DIFFUSE_PATH);
+    let specular_map = asset_server.load::<Image>(IBL_SPECULAR_PATH);
+    commands.insert_resource(EnvironmentIbl {
+        diffuse_map,
+        specular_map,
+        phase: EnvironmentPhase::Loading,
+    });
 
     let camera_entity = commands
         .spawn((
@@ -283,11 +463,13 @@ fn setup_camera_and_lights(
             // First-stage cinematic PBR stack (proven by the T13 spike on
             // wasm/WebGL2): HDR view target, a LUT tonemapper compiled in through
             // `tonemapping_luts`, explicit exposure (BLENDER calibration default)
-            // and camera-scoped 4x MSAA. No TAA/SSAO/SSR/DOF.
+            // and camera-scoped 4x MSAA. No TAA/SSAO/SSR/DOF. Subtle energy-
+            // conserving HDR bloom is layered on top (WebGL2-safe post subset).
             Hdr,
             Tonemapping::TonyMcMapface,
             Exposure::default(),
             Msaa::Sample4,
+            cinematic_bloom(),
             environment,
             Projection::Perspective(PerspectiveProjection {
                 near: CAMERA_NEAR,
@@ -338,6 +520,64 @@ fn setup_camera_and_lights(
         },
         Transform::from_xyz(0.0, 10.0, 0.0),
     ));
+}
+
+/// Poll the one-time KTX2 IBL loads and swap the main camera's
+/// `EnvironmentMapLight` from the analytic gradient fallback to the real
+/// prefiltered diffuse/specular pair once both maps are `Loaded`.
+///
+/// SCHEDULING: main-world `LoadState::Loaded` (observed in `Update`) can precede
+/// the render schedule's preparation of `RenderAssets<GpuImage>` for the KTX2
+/// images. Swapping in that same Update could therefore produce an extracted
+/// frame with neither fallback nor real environment. The transition is staged:
+/// the first Update with both maps `Loaded` marks `Ready` and leaves the analytic
+/// component in place; a subsequent Update swaps in the real pair and settles
+/// `Applied`. This assumes at least one full Update/render frame elapses between
+/// the two, so the GPU image preparation for that frame completes before the
+/// camera references the handles.
+///
+/// Non-blocking: reads `AssetServer::get_load_state` only while `Loading`; `Ready`
+/// only attempts the component swap, and `Applied`/`Fallback` return immediately
+/// (sticky, no per-frame polling after settlement). A missing camera never
+/// settles the phase (stays `Ready` and retries next Update). Readiness and
+/// snapshot semantics are untouched (core never observes this system).
+fn apply_environment_map_light(
+    asset_server: Res<AssetServer>,
+    mut state: ResMut<EnvironmentIbl>,
+    rig: Res<CameraRig>,
+    mut environments: Query<&mut EnvironmentMapLight, With<MainCamera>>,
+) {
+    match state.phase {
+        // Settled states: sticky and no asset polling.
+        EnvironmentPhase::Applied | EnvironmentPhase::Fallback => return,
+        EnvironmentPhase::Ready => {
+            // Staged swap: both maps reported Loaded on an earlier Update, so the
+            // render schedule has had one full frame to prepare GpuImage. Only
+            // settle after the component is actually installed; a missing camera
+            // keeps `Ready` so a later Update can retry instead of prematurely
+            // settling.
+            let Ok(mut environment) = environments.get_mut(rig.0) else {
+                return;
+            };
+            *environment =
+                prefiltered_environment(state.diffuse_map.clone(), state.specular_map.clone());
+            state.phase = next_environment_phase(
+                EnvironmentPhase::Ready,
+                IblLoadStatus::Ready,
+                IblLoadStatus::Ready,
+            );
+            return;
+        }
+        EnvironmentPhase::Loading => {}
+    }
+    // `Loading` only: classify the one-time KTX2 load states. Both Loaded enters
+    // the staged `Ready` phase without swapping this frame; Failed settles
+    // `Fallback` (sticky, keeps the analytic gradient, no reload).
+    let diffuse_state = asset_server.get_load_state(&state.diffuse_map);
+    let specular_state = asset_server.get_load_state(&state.specular_map);
+    let diffuse = classify_ibl_load_state(diffuse_state.as_ref());
+    let specular = classify_ibl_load_state(specular_state.as_ref());
+    state.phase = next_environment_phase(state.phase, diffuse, specular);
 }
 
 /// Per-registration generation for a model (procedural included). EngineState
@@ -800,6 +1040,7 @@ pub fn with_engine<R>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bevy::asset::{AssetLoadError, AssetPath};
 
     // T39 finding 7: procedural models used to report no generation, so a same-id
     // unload+reload in ONE JS tick kept the stale renderer root (old meshes stayed
@@ -912,6 +1153,128 @@ mod tests {
         assert_eq!(uvs.len(), 3);
         let indices = mesh.indices().expect("indices must survive wave updates");
         assert_eq!(indices.len(), 3);
+    }
+
+    // IBL contract: the renderer requests the exact published prefiltered pair
+    // paths and the conservative documented intensity; no runtime path synthesis.
+    #[test]
+    fn ibl_paths_and_intensity_match_the_documented_contract() {
+        assert_eq!(
+            IBL_DIFFUSE_PATH,
+            "assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2"
+        );
+        assert_eq!(
+            IBL_SPECULAR_PATH,
+            "assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2"
+        );
+        assert_eq!(IBL_INTENSITY, 300.0);
+        assert_eq!(FALLBACK_ENVIRONMENT_INTENSITY, 120.0);
+    }
+
+    // Bloom must stay the spatially conservative, thresholded HDR configuration:
+    // subtle additive intensity, no low-frequency boost, 45° scattering cap
+    // (high_pass_frequency 0.5), prefilter threshold 1.0 / softness 0.5, and the
+    // inherited NATURAL constants pinned to concrete Bevy 0.20.1 values rather
+    // than re-reading `Bloom::NATURAL`.
+    #[test]
+    fn bloom_is_subtle_thresholded_and_spatially_conservative() {
+        let bloom = cinematic_bloom();
+        assert_eq!(bloom.intensity, 0.10);
+        assert_eq!(bloom.composite_mode, BloomCompositeMode::Additive);
+        assert_eq!(bloom.low_frequency_boost, 0.0);
+        assert_eq!(bloom.low_frequency_boost_curvature, 0.95);
+        assert_eq!(bloom.high_pass_frequency, 0.5);
+        assert_eq!(bloom.prefilter.threshold, 1.0);
+        assert_eq!(bloom.prefilter.threshold_softness, 0.5);
+        assert_eq!(bloom.max_mip_dimension, 512);
+        assert_eq!(bloom.scale, Vec2::ONE);
+    }
+
+    // GPU-free mapping of AssetServer load states: a handle requested in Startup
+    // can report None/NotLoaded before the loader touches it, so those and Loading
+    // all keep the fallback active; only Loaded is ready and Failed is terminal.
+    #[test]
+    fn ibl_load_state_mapping_treats_missing_and_in_progress_as_pending() {
+        let failed = LoadState::Failed(std::sync::Arc::new(AssetLoadError::EmptyPath(
+            AssetPath::from(""),
+        )));
+        assert_eq!(classify_ibl_load_state(None), IblLoadStatus::Pending);
+        assert_eq!(
+            classify_ibl_load_state(Some(&LoadState::NotLoaded)),
+            IblLoadStatus::Pending
+        );
+        assert_eq!(
+            classify_ibl_load_state(Some(&LoadState::Loading)),
+            IblLoadStatus::Pending
+        );
+        assert_eq!(
+            classify_ibl_load_state(Some(&LoadState::Loaded)),
+            IblLoadStatus::Ready
+        );
+        assert_eq!(
+            classify_ibl_load_state(Some(&failed)),
+            IblLoadStatus::Failed
+        );
+    }
+
+    // The real pair is staged only when BOTH KTX2 maps are Loaded: the first
+    // Loaded Update enters Ready (analytic fallback stays for that full frame),
+    // and the following Update settles Applied. A failed map (including both
+    // failed) settles permanently on the analytic fallback (no retry/reload).
+    #[test]
+    fn environment_phase_waits_then_stages_only_a_both_ready_pair() {
+        use EnvironmentPhase::{Fallback, Loading, Ready};
+        use IblLoadStatus::Ready as Loaded;
+        use IblLoadStatus::{Failed, Pending};
+        assert_eq!(next_environment_phase(Loading, Pending, Pending), Loading);
+        assert_eq!(next_environment_phase(Loading, Loaded, Pending), Loading);
+        assert_eq!(next_environment_phase(Loading, Pending, Loaded), Loading);
+        // Both Loaded does NOT swap in the same Update; it enters the staged
+        // Ready state so the GPU image has one full frame to prepare.
+        assert_eq!(next_environment_phase(Loading, Loaded, Loaded), Ready);
+        assert_eq!(next_environment_phase(Loading, Failed, Loaded), Fallback);
+        assert_eq!(next_environment_phase(Loading, Loaded, Failed), Fallback);
+        assert_eq!(next_environment_phase(Loading, Failed, Pending), Fallback);
+        assert_eq!(next_environment_phase(Loading, Failed, Failed), Fallback);
+    }
+
+    // The Ready staging state settles on Applied on the subsequent Update; both
+    // applied and fallback remain sticky so no later load state can revive the
+    // fallback over a healthy pair or retry a failed pair.
+    #[test]
+    fn ready_phase_settles_and_settled_phases_are_sticky() {
+        use EnvironmentPhase::{Applied, Fallback, Ready};
+        use IblLoadStatus::Ready as Loaded;
+        use IblLoadStatus::{Failed, Pending};
+        assert_eq!(next_environment_phase(Ready, Loaded, Loaded), Applied);
+        for state in [Pending, Loaded, Failed] {
+            assert_eq!(next_environment_phase(Applied, state, state), Applied);
+            assert_eq!(next_environment_phase(Fallback, state, state), Fallback);
+        }
+        assert_eq!(next_environment_phase(Applied, Failed, Loaded), Applied);
+        assert_eq!(next_environment_phase(Applied, Loaded, Failed), Applied);
+        assert_eq!(next_environment_phase(Fallback, Loaded, Loaded), Fallback);
+        assert_eq!(next_environment_phase(Fallback, Failed, Failed), Fallback);
+    }
+
+    // The constructed prefiltered EnvironmentMapLight keeps the exact handles and
+    // conservative constant contract, independent of any GPU/app. Distinct valid
+    // image handles prove diffuse/specular cannot be cross-wired.
+    #[test]
+    fn prefiltered_environment_uses_handles_intensity_and_default_lightmap_flag() {
+        let mut images = Assets::<Image>::default();
+        let diffuse = images.add(Image::default());
+        let specular = images.add(Image::default());
+        assert_ne!(diffuse.id(), specular.id());
+        let environment = prefiltered_environment(diffuse.clone(), specular.clone());
+        assert_eq!(environment.diffuse_map.id(), diffuse.id());
+        assert_eq!(environment.specular_map.id(), specular.id());
+        assert_ne!(environment.diffuse_map.id(), specular.id());
+        assert_ne!(environment.specular_map.id(), diffuse.id());
+        assert_ne!(environment.diffuse_map.id(), environment.specular_map.id());
+        assert_eq!(environment.intensity, IBL_INTENSITY);
+        assert_eq!(environment.rotation, Quat::IDENTITY);
+        assert!(environment.affects_lightmapped_mesh_diffuse);
     }
 
     fn wave_positions(mesh: &mut Mesh) -> Vec<[f32; 3]> {

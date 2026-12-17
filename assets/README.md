@@ -471,13 +471,22 @@ registered as a library document, so other assemblies can still reference it).
 Measured renderer metrics for external GLBs are reported in the additive
 `asset.measured`/`assembly.measured` rows (entity-level procedural metrics are
 unchanged), a general animation transport UI beyond the assembly inspector,
-cross-document cutscene composition, morph/LOD/KTX2 and a production IBL
-environment remain future work. The renderer adapter owns GLB fetch/decode/spawn
-and readiness reporting; core intentionally stops at validated descriptors +
-readiness state so the renderer adopts them without another schema change.
-Photorealism is **not** certified: the promoted library is game-cinematic quality
-with documented art gaps (see each family's `ATTRIBUTION.md`), and the two
-technical fixtures are loader/attribution probes, not an asset library. The
-environment assemblies use analytic lighting with no IBL, card-based tree canopies,
-no LOD/texture streaming, no collision shapes, and no runtime water; the tank tracks
-are static.
+cross-document cutscene composition, morph/LOD, a general KTX2 texture pipeline beyond
+the shared prefiltered IBL cubemaps, and per-scene authored IBL environments remain
+future work. The renderer adapter owns GLB fetch/decode/spawn and readiness
+reporting; core intentionally stops at validated descriptors + readiness state so the
+renderer adopts them without another schema change. The renderer loads one global
+prefiltered HDRI/IBL pair (local CC0 Studio Small 08 source under
+`public/assets/ibl/`, with attribution/provenance and the optional
+`tools/ibl-authoring/` regeneration pipeline) and applies conservative thresholded
+HDR Bloom (`Bloom::NATURAL` base with intensity `0.10`, low-frequency boost `0.0`,
+high-pass frequency `0.5`, prefilter threshold `1.0` / softness `0.5`, additive
+composite), with the analytic gradient kept as loading/failure fallback; this is a
+shared studio environment, not per-scene HDRIs (the environment source HDRIs are
+evidence-render references only and are not redistributed). Photorealism is **not**
+certified: the promoted library is game-cinematic quality with documented art gaps (see each
+family's `ATTRIBUTION.md`), and the two technical fixtures are loader/attribution
+probes, not an asset library. SSAO, SSR, DOF and TAA remain unavailable on Bevy
+0.20.1 WebGL2 and are not silently enabled. The environment assemblies still use
+card-based tree canopies, no LOD/texture streaming, no collision shapes, and no
+runtime water; the tank tracks are static.

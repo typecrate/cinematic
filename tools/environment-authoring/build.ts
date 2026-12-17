@@ -12,8 +12,9 @@
  *   5. `--mesh-terrain`  heightmap → metric terrain GLB (upward-only band fringe +
  *                        dither, charted planar UVs, COLOR_0 macro variation,
  *                        skirt) + the T57c band/seam geometry gates
- *   6. `--ibl`           HDRI photometry + L2 SH irradiance; KTX2 prefiltering is
- *                        explicitly deferred (the runtime has no KHR_texture_basisu)
+ *   6. `--ibl`           HDRI photometry + L2 SH irradiance; per-scene KTX2
+ *                        prefiltering stays deferred (the runtime loads one shared
+ *                        Studio Small 08 pair from public/assets/ibl/)
  *   7. `--assets`        canonical `cinematic.asset/v1` per GLB + one
  *                        `cinematic.assembly/v1` per scene (terrain FIRST, identity)
  *                        + `environment-evidence/v1`
@@ -855,7 +856,7 @@ async function stageAssets(workspace: string, scenes: SceneRecipe[], log: Return
             lighting: {
                 mode: 'analytic',
                 disclosure:
-                    'The runtime lights this scene with its analytic gradient environment plus the sun/SH values recorded here. No IBL textures ship: the evidence renders use the CC0 HDRI, the shipped GLBs do not contain one.',
+                    'The runtime applies one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, with an analytic gradient fallback) plus the authored sun/SH values recorded here. The scene-specific CC0 HDRIs are evidence-render references only and are not redistributed; the shipped GLBs do not contain one, and no per-scene IBL textures ship.',
                 sun: { azimuthDeg: scene.ibl.sunAzimuthDeg, elevationDeg: scene.ibl.sunElevationDeg },
                 sunMeasured: { azimuthDeg: round(ibl.analysis.sunAzimuthDeg, 2), elevationDeg: round(ibl.analysis.sunElevationDeg, 2) },
                 sunAligned: { azimuthDeg: sunDeltaAzimuth, elevationDeg: sunDeltaElevation, toleranceDeg: 5 },
@@ -870,7 +871,7 @@ async function stageAssets(workspace: string, scenes: SceneRecipe[], log: Return
             ibl: {
                 status: 'deferred',
                 reason:
-                    'The runtime has no KHR_texture_basisu support, so prefiltered KTX2 inside a GLB would not load; RGB9E5+zstd KTX2 also needs the Khronos glTF-IBL-Sampler build (no CMake here). Lighting ships as analytic gradient + SH/sun values instead.',
+                    'Per-scene IBL stays deferred: this pipeline does not embed prefiltered KTX2 in a GLB, and the scene HDRIs are evidence-render references only. The runtime instead applies one shared prefiltered Studio Small 08 IBL pair under public/assets/ibl/ with an analytic gradient fallback.',
                 followUpCommands: ibl.followUp?.commands ?? []
             },
             provenance: {
@@ -1860,7 +1861,7 @@ async function stageSummary(workspace: string, scenes: SceneRecipe[], log: Retur
         limitations: [
             'Canopy cards replace needle geometry: measured evidence shows collapse removes the needles at 60 k and 200 k, so hero conifers keep their complete scanned woody subset (~110–113 k) and use baked MASK cards for the canopy (150–200 k of real needle geometry is not present in the source).',
             `Terrain UVs are charted planar (T69): one top-down flat chart plus up to eight steep-normal sector charts per band, with vertices split at chart boundaries. The gate measures max UV edge / (max world edge / tiling) and requires zero faces over 10x in every non-skirt band; measured: ${uvText}.`,
-            `Lighting ships as analytic gradient + SH/sun. No IBL textures: the runtime has no KHR_texture_basisu and no prefiltered RGB9E5 pipeline ran here. The evidence stills are lit by the CC0 HDRI recorded in render.json. The runtime sun stays inside the 5° gate; full authored-minus-measured azimuth/elevation errors: ${sunText}.`,
+            `Lighting ships as the authored sun/SH values plus one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, analytic gradient fallback); the scene-specific CC0 HDRIs remain evidence-render references only and are not redistributed. The evidence stills are lit by the CC0 HDRI recorded in render.json. The runtime sun stays inside the 5° gate; full authored-minus-measured azimuth/elevation errors: ${sunText}.`,
             'Terrain has no ambient-occlusion texture (the Blender exporter path does not emit ARM red); roughness/metallic come from ARM green/blue.',
             'DEM posts are ~5 m (zoom 15); detail below that is procedural and disclosed per scene.',
             'Texture dedup is per GLB: glTF embeds images and the runtime loads one URI per component, so an image shared by two components is two uploads. Duplicate uploads are counted AND gated per scene. Forest reduced 4 → 3 (22.37 → 12.00 MiB) by moving the sapling to a 512 tier; the residue is the fir/pine hero scans carrying identical trunk_a diffuse/normal bytes (2 × 5.33 MiB) plus the sapling/pine-card 512 bark ARM (1.33 MiB). Downscaling the hero bark would trade close-up detail for VRAM, so the remainder is declared.',

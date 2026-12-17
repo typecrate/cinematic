@@ -1,0 +1,348 @@
+{
+  "schema": "typecrate.cinematic.ibl.provenance/v1",
+  "note": "Machine provenance for the bundled CC0 Studio Small 08 HDRI source and the two derived runtime RGB9E5+Zstd KTX2 cubemaps. Raw source and derived artifacts were verified (size, hashes, KTX2 headers, ktx validate) on 2026-12-17; the final built browser app loaded both derived cubemaps over same-origin HTTP 200 in the 2026-12-17 smoke run, and the assembly gate/visual inspection are recorded under derivation.validation.browserValidation. Photorealism is not certified.",
+  "package": "packages/typecrate/cinematic",
+  "attribution": "public/assets/ibl/ATTRIBUTION.md",
+  "sourceVsRuntime": {
+    "rawSource": "public/assets/ibl/studio_small_08_1k.hdr is the unmodified CC0 Radiance HDR equirectangular panorama (1024x512, 1,508,872 bytes, SHA-256 f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba). It is preserved byte-identically as the authoring input and is NOT a prefiltered cubemap.",
+    "runtimeCubemaps": "The renderer consumes only the derived prefiltered KTX2 cubemaps listed in derivedAssets: studio_small_08_diffuse_rgb9e5_zstd.ktx2 (32x32, 1 level) and studio_small_08_specular_rgb9e5_zstd.ktx2 (256x256, 8 levels), both VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 + KTX_SS_ZSTD (not Basis), generated offline from the raw HDR above."
+  },
+  "assets": [
+    {
+      "assetId": "studio_small_08_1k",
+      "role": "raw-source-hdri",
+      "title": "Studio Small 08",
+      "description": "neutral studio lighting",
+      "file": "public/assets/ibl/studio_small_08_1k.hdr",
+      "uri": "assets/ibl/studio_small_08_1k.hdr",
+      "use": "raw CC0 authoring source for offline prefiltering; not a prefiltered runtime cubemap",
+      "bytes": 1508872,
+      "md5": "de3ba64222895aca876b1d1c2e0cf81a",
+      "sha256": "f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba",
+      "format": {
+        "container": "Radiance HDR",
+        "pixelFormat": "32-bit_rle_rgbe",
+        "width": 1024,
+        "height": 512,
+        "resolutionLine": "-Y 512 +X 1024"
+      },
+      "redistribution": {
+        "unmodified": true,
+        "localPath": "public/assets/ibl/studio_small_08_1k.hdr",
+        "servedAt": "assets/ibl/studio_small_08_1k.hdr"
+      },
+      "provenance": {
+        "author": "Sergej Majboroda",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "providerLicenseUrl": "https://polyhaven.com/license",
+        "pageUrl": "https://polyhaven.com/a/studio_small_08",
+        "downloadUrl": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_08_1k.hdr",
+        "retrieved": "2026-12-17",
+        "officialMd5": "de3ba64222895aca876b1d1c2e0cf81a",
+        "officialBytes": 1508872
+      }
+    }
+  ],
+  "derivedAssets": [
+    {
+      "assetId": "studio_small_08_diffuse",
+      "role": "runtime-ibl-diffuse",
+      "title": "Studio Small 08 — diffuse irradiance cubemap",
+      "description": "Lambertian-prefiltered diffuse irradiance cubemap derived from studio_small_08_1k.hdr",
+      "file": "public/assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2",
+      "uri": "assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2",
+      "use": "runtime image-based lighting — diffuse irradiance",
+      "derivedFrom": "studio_small_08_1k",
+      "bytes": 19720,
+      "sha256": "bc4004ee7d45efbad2475fdfb23ebedfb9d89ea5c01a44768fdb1a8feeeb2d29",
+      "format": {
+        "container": "KTX2",
+        "cubemap": true,
+        "vkFormat": 123,
+        "vkFormatName": "VK_FORMAT_E5B9G9R9_UFLOAT_PACK32",
+        "encoding": "RGB9E5 shared-exponent unsigned float + Zstandard supercompression (not Basis)",
+        "typeSize": 4,
+        "faceCount": 6,
+        "faceOrder": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+        "layerCount": 0,
+        "pixelDepth": 0,
+        "pixelWidth": 32,
+        "pixelHeight": 32,
+        "levelCount": 1,
+        "supercompressionScheme": 2,
+        "supercompressionSchemeName": "KTX_SS_ZSTD",
+        "zstdLevel": 3,
+        "dfdByteLength": 124,
+        "levels": [
+          {
+            "level": 0,
+            "side": 32,
+            "byteLength": 19412,
+            "uncompressedByteLength": 24576
+          }
+        ],
+        "keyValue": {
+          "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+          "KTXwriterScParams": "--zstd 3"
+        }
+      },
+      "provenance": {
+        "derivedFrom": "public/assets/ibl/studio_small_08_1k.hdr",
+        "sourceSha256": "f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba",
+        "author": "Sergej Majboroda",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "pageUrl": "https://polyhaven.com/a/studio_small_08",
+        "conversion": "see derivation.conversions.diffuse"
+      }
+    },
+    {
+      "assetId": "studio_small_08_specular",
+      "role": "runtime-ibl-specular",
+      "title": "Studio Small 08 — prefiltered specular cubemap",
+      "description": "GGX-prefiltered specular roughness mip chain derived from studio_small_08_1k.hdr",
+      "file": "public/assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2",
+      "uri": "assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2",
+      "use": "runtime image-based lighting — specular reflections",
+      "derivedFrom": "studio_small_08_1k",
+      "bytes": 1600037,
+      "sha256": "6c4ebcce439580e280991d46b26fc2fe375e6c581b1148f5d57362dd7ab3b49e",
+      "format": {
+        "container": "KTX2",
+        "cubemap": true,
+        "vkFormat": 123,
+        "vkFormatName": "VK_FORMAT_E5B9G9R9_UFLOAT_PACK32",
+        "encoding": "RGB9E5 shared-exponent unsigned float + Zstandard supercompression (not Basis)",
+        "typeSize": 4,
+        "faceCount": 6,
+        "faceOrder": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+        "layerCount": 0,
+        "pixelDepth": 0,
+        "pixelWidth": 256,
+        "pixelHeight": 256,
+        "levelCount": 8,
+        "supercompressionScheme": 2,
+        "supercompressionSchemeName": "KTX_SS_ZSTD",
+        "zstdLevel": 3,
+        "dfdByteLength": 124,
+        "levels": [
+          {
+            "level": 0,
+            "side": 256,
+            "byteLength": 1200970,
+            "uncompressedByteLength": 1572864
+          },
+          {
+            "level": 1,
+            "side": 128,
+            "byteLength": 284452,
+            "uncompressedByteLength": 393216
+          },
+          {
+            "level": 2,
+            "side": 64,
+            "byteLength": 84207,
+            "uncompressedByteLength": 98304
+          },
+          {
+            "level": 3,
+            "side": 32,
+            "byteLength": 22302,
+            "uncompressedByteLength": 24576
+          },
+          {
+            "level": 4,
+            "side": 16,
+            "byteLength": 5651,
+            "uncompressedByteLength": 6144
+          },
+          {
+            "level": 5,
+            "side": 8,
+            "byteLength": 1480,
+            "uncompressedByteLength": 1536
+          },
+          {
+            "level": 6,
+            "side": 4,
+            "byteLength": 394,
+            "uncompressedByteLength": 384
+          },
+          {
+            "level": 7,
+            "side": 2,
+            "byteLength": 105,
+            "uncompressedByteLength": 96
+          }
+        ],
+        "keyValue": {
+          "KTXwriter": "ktx create v4.4.2 / libktx v4.4.2",
+          "KTXwriterScParams": "--zstd 3"
+        }
+      },
+      "provenance": {
+        "derivedFrom": "public/assets/ibl/studio_small_08_1k.hdr",
+        "sourceSha256": "f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba",
+        "author": "Sergej Majboroda",
+        "license": "CC0-1.0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "pageUrl": "https://polyhaven.com/a/studio_small_08",
+        "conversion": "see derivation.conversions.specular"
+      }
+    }
+  ],
+  "derivation": {
+    "script": "tools/ibl-authoring/build.ts",
+    "validator": "tools/ibl-authoring/validate.ts",
+    "lock": "tools/ibl-authoring/lock.json",
+    "readme": "tools/ibl-authoring/README.md",
+    "authoringOnly": true,
+    "integratedIntoDefaultBuildTestOrCi": false,
+    "generatedOn": "2026-12-17",
+    "workDirUsed": "packages/typecrate/cinematic/Temp/t8 (git-ignored; downloads, builds, EXRs, intermediates and logs stay there)",
+    "tools": {
+      "sampler": {
+        "name": "Khronos glTF-IBL-Sampler",
+        "repository": "https://github.com/KhronosGroup/glTF-IBL-Sampler",
+        "commit": "bd32f8a9ae502df5797ad18c705312eda247dbfd",
+        "license": "Apache-2.0",
+        "purpose": "Vulkan GPU prefiltering of the HDR equirectangular source into RGBA16F diffuse/specular KTX2 cubemaps",
+        "submodules": {
+          "thirdparty/stb": "af1a5bc352164740c1cc1354942b1c6b72eacb8a",
+          "thirdparty/glslang": "9bb8cfffb0eed010e07132282c41d73064a7a609",
+          "thirdparty/KTX-Software": "d1a25c8a20607a432b2d910a7a761d663c907e8e"
+        }
+      },
+      "ktxSoftware": {
+        "name": "Khronos KTX-Software",
+        "version": "4.4.2",
+        "url": "https://github.com/KhronosGroup/KTX-Software/releases/download/v4.4.2/KTX-Software-4.4.2-Linux-x86_64.tar.bz2",
+        "archiveBytes": 7030325,
+        "archiveSha1": "c6b08c817f8c8dd299deccae4f2fbb8d55e9acd2",
+        "archiveSha256": "a8781bad05f9624edbf910b7f258cd0a4ba7d3e63b49ecc0a0ab440bf6a0a245",
+        "purpose": "ktx extract --all (RGBA16F KTX2 -> linear EXR), ktx create (RGB9E5 + --zstd 3), ktx validate"
+      },
+      "buildToolchain": {
+        "cmake": {
+          "version": "3.31.6",
+          "url": "https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-linux-x86_64.tar.gz",
+          "archiveBytes": 55010959,
+          "sha256": "5a1133ff103c71eb5120e2cc3de922733e7d8a26a98ae716397e8676adb367bf"
+        },
+        "vulkanHeaders": {
+          "version": "1.3.296",
+          "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.3.296.tar.gz",
+          "archiveBytes": 2358613,
+          "sha256": "e204e0b3c19f622d197df945737f5db913d6621830999b8578d34e80a7c90585"
+        },
+        "systemVulkanLoader": "/usr/lib/x86_64-linux-gnu/libvulkan.so.1 (loader instance 1.4.357; symlinked into Temp as libvulkan.so for CMake FindVulkan)",
+        "systemVulkanDevice": "NVIDIA GeForce RTX 5070 Laptop GPU (sampler reports API 1.4.312, driverVersion 2435908032; nvidia-smi driver 580.196.07)",
+        "compiler": "g++ (Ubuntu 15.3.0-4ubuntu1) 15.3.0"
+      }
+    },
+    "conversions": {
+      "diffuse": {
+        "samplerIntermediate": "Temp/t8/work/studio_small_08_diffuse_rgba16f.ktx2 (RGBA16F, 32x32, 1 level)",
+        "samplerArgs": [
+          "-distribution",
+          "Lambertian",
+          "-cubeMapResolution",
+          "32",
+          "-sampleCount",
+          "1024",
+          "-targetFormat",
+          "R16G16B16A16_SFLOAT"
+        ],
+        "samplerSideOutput": "-outLUT Temp/t8/work/studio_small_08_diffuse_brdf_lut.png (not promoted)",
+        "ktxExtract": "ktx extract --all <intermediate> . (6 linear EXR faces output_face0..5.exr)",
+        "ktxCreate": "ktx create --format E5B9G9R9_UFLOAT_PACK32 --cubemap --zstd 3 <6 EXR level0 faces +X,-X,+Y,-Y,+Z,-Z> public/assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2",
+        "faceOrder": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+        "inputOrder": "level-major",
+        "outputFormat": "VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 (KTX2 vkFormat 123), typeSize 4, KTX_SS_ZSTD (scheme 2), --zstd 3; not Basis",
+        "output": "public/assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2",
+        "bytes": 19720,
+        "sha256": "bc4004ee7d45efbad2475fdfb23ebedfb9d89ea5c01a44768fdb1a8feeeb2d29"
+      },
+      "specular": {
+        "samplerIntermediate": "Temp/t8/work/studio_small_08_specular_rgba16f.ktx2 (RGBA16F, 256x256, 8 levels)",
+        "samplerArgs": [
+          "-distribution",
+          "GGX",
+          "-cubeMapResolution",
+          "256",
+          "-mipLevelCount",
+          "8",
+          "-sampleCount",
+          "1024",
+          "-lodBias",
+          "0",
+          "-targetFormat",
+          "R16G16B16A16_SFLOAT"
+        ],
+        "samplerSideOutput": "-outLUT Temp/t8/work/studio_small_08_specular_brdf_lut.png (not promoted)",
+        "ktxExtract": "ktx extract --all <intermediate> . (48 linear EXR images output_level0..7_face0..5.exr)",
+        "ktxCreate": "ktx create --format E5B9G9R9_UFLOAT_PACK32 --cubemap --levels 8 --zstd 3 <48 EXR level-major: level0 faces +X,-X,+Y,-Y,+Z,-Z, then level1..level7> public/assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2",
+        "faceOrder": ["+X", "-X", "+Y", "-Y", "+Z", "-Z"],
+        "inputOrder": "level-major",
+        "mipLevels": [256, 128, 64, 32, 16, 8, 4, 2],
+        "outputFormat": "VK_FORMAT_E5B9G9R9_UFLOAT_PACK32 (KTX2 vkFormat 123), typeSize 4, KTX_SS_ZSTD (scheme 2), --zstd 3; not Basis",
+        "output": "public/assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2",
+        "bytes": 1600037,
+        "sha256": "6c4ebcce439580e280991d46b26fc2fe375e6c581b1148f5d57362dd7ab3b49e"
+      }
+    },
+    "validation": {
+      "performedOn": "2026-12-17",
+      "commands": [
+        "yarn vite-node tools/ibl-authoring/build.ts --validate-only --work-dir Temp/t8 (source HDR size/SHA-256, ktx validate, independent header parser, lock byte/SHA-256 check)",
+        "ktx validate public/assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2 (KTX-Software v4.4.2, exit 0)",
+        "ktx validate public/assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2 (KTX-Software v4.4.2, exit 0)",
+        "yarn vite-node tools/ibl-authoring/build.ts --work-dir Temp/t8 --output-dir Temp/t8/repro-script/out (full re-run reproduced identical output bytes/SHA-256)"
+      ],
+      "sourceHdrVerifiedUnchanged": true,
+      "ktxValidate": {
+        "diffuse": "passed (exit 0)",
+        "specular": "passed (exit 0)"
+      },
+      "independentHeaderParser": {
+        "diffuse": "passed: magic KTX2, vkFormat 123, typeSize 4, faceCount 6, supercompressionScheme 2, dfdByteLength 124, 32x32, 1 level, level0 uncompressedByteLength 24576 = 32*32*6*4",
+        "specular": "passed: magic KTX2, vkFormat 123, typeSize 4, faceCount 6, supercompressionScheme 2, dfdByteLength 124, 256x256, 8 levels, uncompressedByteLengths 1572864/393216/98304/24576/6144/1536/384/96 = side*side*6*4"
+      },
+      "repeatability": "Second full sampler->extract->create run in the same recorded environment reproduced both output files byte-identically (same SHA-256).",
+      "samplerExecution": "Actual Khronos glTF-IBL-Sampler commit bd32f8a9ae502df5797ad18c705312eda247dbfd built and ran successfully on the Vulkan NVIDIA GeForce RTX 5070 Laptop GPU; both intermediate KTX2 files were produced by the sampler.",
+      "browserValidation": {
+        "performedOn": "2026-12-17",
+        "status": "passed",
+        "smoke": {
+          "command": "CINEMATIC_SMOKE_TEMP=Temp/t12/smoke yarn smoke:browser --timeout 600000",
+          "result": "pass: all 13 assemblies; dist/assets/ibl copies byte-identical to public/assets/ibl; real page requested both KTX2 URIs same-origin with HTTP 200; people/animal/car motion, static environment exact 0 changed pixels, startup person/control",
+          "evidence": "Temp/t12/smoke/ (screenshots), Temp/t12/smoke-browser-final.log"
+        },
+        "assemblyGate": {
+          "command": "yarn gate:assembly",
+          "result": "pass on the final configuration twice; paused 0/518400, independent leftPaused 0/259200, rightPaused 0/259200, sharedPairVsSolo 0/518400, seek halves 0, moving/seek diffs present, with prefiltered IBL and conservative thresholded Bloom active",
+          "evidence": "Temp/t12/gate-final/gate-report.json, 15 PNGs, Temp/t12/gate-assembly-final.log (prior same-config run in Temp/t12/gate-config1/)"
+        },
+        "visualInspection": {
+          "evidence": "Temp/t12/smoke/cinematic-browser.png",
+          "assessment": "startup Scarlet Knight lit/detailed with readable specular highlights and no pink/black/fallback canvas; earlier T11 assessment called exposure moody/dim but clearly lit",
+          "renderer": "headless Chromium SwiftShader WebGL2"
+        },
+        "environmentNote": "Initial T11 browser attempts SIGTRAPed when Chromium TMPDIR was on /run/media; final browser gate and smoke used the pre-approved browser-only TMPDIR=/tmp/opencode workaround with all evidence under package Temp/.",
+        "limitations": [
+          "visual output is not certified photorealism; no external photoreal reference comparison",
+          "character-authoring --browser mode was not run (generated per-variant workspace/cache inputs absent; static serving change typechecked/linted; main smoke covers actual IBL requests)",
+          "screenshots are headless SwiftShader captures; GPU-specific visual differences are out of scope",
+          "no SSAO, SSR, DOF or TAA on Bevy 0.20.1 WebGL2"
+        ]
+      },
+      "notPerformed": [
+        "character-authoring --browser mode (generated per-variant workspace/cache inputs absent; would require the ~950 MB character-pack generation flow)",
+        "cross-GPU/cross-driver hash reproduction (only the recorded environment was tested)",
+        "external photoreal reference comparison or photorealism certification (headless SwiftShader screenshot assessment only; one global studio environment)",
+        "any use of Bevy pisa IBL assets (redistribution license unresolved)"
+      ]
+    }
+  }
+}

@@ -34,6 +34,9 @@
  * - Verifies the built public tree carries every one of the 58 component GLBs the
  *   58 hidden library manifests reference (plus the two internal technical
  *   fixtures the assembly gate needs).
+ * - Requires both prefiltered IBL KTX2 cubemaps in `dist/assets/ibl/` to be
+ *   byte-identical to `public/assets/ibl/`, and proves the real page requested both
+ *   cubemap URIs with HTTP 200 (same-origin, no failed requests).
  * - Captures the animation/static frame pairs and one final full-page screenshot
  *   under Temp/ (or $CINEMATIC_SMOKE_TEMP) as evidence.
  *
@@ -59,6 +62,7 @@
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { preview, type PreviewServer } from 'vite';
 import { createServer } from 'node:net';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +71,18 @@ const packageRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const distDir = join(packageRoot, 'dist');
 const publicDir = join(packageRoot, 'public');
 const libraryDir = join(packageRoot, 'assets', 'library', 'assets');
+// Prefiltered studio IBL cubemaps the wasm runtime requests unconditionally at
+// startup (crates/bevy/src/lib.rs IBL_DIFFUSE_PATH / IBL_SPECULAR_PATH, provenance in
+// public/assets/ibl/ATTRIBUTION.md). The build must copy both from public/ to
+// dist/ byte-identically and the live page must fetch both same-origin HTTP 200.
+const IBL_FILES = [
+    'studio_small_08_diffuse_rgb9e5_zstd.ktx2',
+    'studio_small_08_specular_rgb9e5_zstd.ktx2'
+] as const;
+// Bound on waiting for the two response events after runtime ready. The local
+// ~1.6 MB KTX2 fetch is issued during wasm startup, so this is generous while
+// keeping an unfetched/missing map from waiting the whole suite timeout.
+const IBL_RESPONSE_GRACE_MS = 30_000;
 // Task-scoped evidence directory. The default keeps the historical Temp/ paths;
 // CINEMATIC_SMOKE_TEMP lets a review keep its captures in e.g. Temp/t71/smoke
 // instead of overwriting another task's screenshots.
@@ -335,6 +351,13 @@ interface SmokeOptions {
     timeoutMs: number;
 }
 
+interface IblResponse {
+    url: string;
+    file: (typeof IBL_FILES)[number];
+    status: number;
+    contentType: string;
+}
+
 interface CatalogCard {
     modelId: string;
     title: string;
@@ -413,6 +436,8 @@ function assertBuildArtifacts(): void {
         join(distDir, 'index.html'),
         join(distDir, 'pkg', 'cinematic_engine.js'),
         join(distDir, 'pkg', 'cinematic_engine_bg.wasm'),
+        join(distDir, 'assets', 'ibl', IBL_FILES[0]),
+        join(distDir, 'assets', 'ibl', IBL_FILES[1]),
         join(distDir, 'assets', 'fixtures', 'BoomBox.glb'),
         join(distDir, 'assets', 'fixtures', 'RiggedFigure.glb'),
         join(distDir, 'assets', 'people', 'scarlet-knight-body.glb'),
@@ -425,6 +450,21 @@ function assertBuildArtifacts(): void {
         missing.length === 0,
         `Built dashboard is incomplete; run \`yarn build\` first. Missing: ${missing.join(', ')}`
     );
+    // Hash-compare both built IBL cubemaps against their checked-in public source
+    // so a stale or partial dist/ copy cannot silently fall back to analytic light
+    // before Chromium runs.
+    for (const file of IBL_FILES) {
+        const sourcePath = join(publicDir, 'assets', 'ibl', file);
+        const builtPath = join(distDir, 'assets', 'ibl', file);
+        assert(existsSync(sourcePath), `Missing checked-in IBL source public/assets/ibl/${file}`);
+        const sourceHash = createHash('sha256').update(readFileSync(sourcePath)).digest('hex');
+        const builtHash = createHash('sha256').update(readFileSync(builtPath)).digest('hex');
+        assert(
+            sourceHash === builtHash,
+            `Built IBL cubemap dist/assets/ibl/${file} does not match public/assets/ibl/${file} ` +
+                `(${builtHash} != ${sourceHash}); stale dist/ copy`
+        );
+    }
     assert(existsSync(libraryDir), `Missing hidden library directory ${libraryDir}`);
     const manifests = readdirSync(libraryDir).filter((file) => file.endsWith('.json'));
     assert(
@@ -467,6 +507,49 @@ function assertBuildArtifacts(): void {
     );
     const assets = existsSync(join(distDir, 'assets')) ? readdirSync(join(distDir, 'assets')) : [];
     assert(assets.length > 0, 'dist/assets is empty; run `yarn build`');
+}
+
+/**
+ * Prove the live page requested both prefiltered IBL cubemaps and got HTTP 200
+ * same-origin. Response events are collected from the real page; the fetch is
+ * issued during wasm startup, before the runtime's first `ready` snapshot, but
+ * the response event can trail it by a tick.
+ */
+async function assertIblResponses(
+    page: Page,
+    responses: readonly IblResponse[],
+    baseOrigin: string
+): Promise<void> {
+    const deadline = Date.now() + IBL_RESPONSE_GRACE_MS;
+    while (
+        IBL_FILES.some((file) => !responses.some((entry) => entry.file === file)) &&
+        Date.now() < deadline
+    ) {
+        await page.waitForTimeout(100);
+    }
+    for (const file of IBL_FILES) {
+        const matches = responses.filter((entry) => entry.file === file);
+        assert(
+            matches.length > 0,
+            `Prefiltered IBL map was not requested: /assets/ibl/${file} ` +
+                `(observed: ${JSON.stringify(responses)})`
+        );
+        const ok = matches.find((entry) => entry.status === 200);
+        assert(
+            ok !== undefined,
+            `Prefiltered IBL map ${file} did not return HTTP 200: ${JSON.stringify(matches)}`
+        );
+        assert(
+            new URL(ok.url).origin === baseOrigin,
+            `Prefiltered IBL map ${file} was not same-origin: ${ok.url}`
+        );
+    }
+    console.log(
+        `[smoke] served IBL cubemaps: ${IBL_FILES.map((file) => {
+            const match = responses.find((entry) => entry.file === file && entry.status === 200);
+            return `${match?.url} (${match?.contentType}, HTTP ${match?.status})`;
+        }).join(', ')}`
+    );
 }
 
 async function readDetail(page: Page, label: string): Promise<string | null> {
@@ -1196,6 +1279,7 @@ async function main(): Promise<void> {
     const consoleErrors: string[] = [];
     const consoleWarnings: string[] = [];
     const wasmResponses: { url: string; status: number; contentType: string }[] = [];
+    const iblResponses: IblResponse[] = [];
     const failedResponses: string[] = [];
     const externalRequests: string[] = [];
     const failedRequests: string[] = [];
@@ -1260,6 +1344,18 @@ async function main(): Promise<void> {
                     contentType: response.headers()['content-type'] ?? ''
                 });
             }
+            // Record each requested prefiltered IBL cubemap URI (same-origin and
+            // failure checks are global below).
+            for (const file of IBL_FILES) {
+                if (new URL(url).pathname.endsWith(`/assets/ibl/${file}`)) {
+                    iblResponses.push({
+                        url,
+                        file,
+                        status,
+                        contentType: response.headers()['content-type'] ?? ''
+                    });
+                }
+            }
         });
         page.on('requestfailed', (request) => {
             failedRequests.push(`${request.failure()?.errorText ?? 'failed'} ${request.url()}`);
@@ -1295,6 +1391,7 @@ async function main(): Promise<void> {
         console.log(
             `[smoke] served ${wasmResponse.url} (${wasmResponse.contentType}, HTTP ${wasmResponse.status})`
         );
+        await assertIblResponses(page, iblResponses, new URL(baseUrl).origin);
 
         await waitForText(page, '[data-role="catalog-count"]', EXPECTED_CATALOG_COUNT, options.timeoutMs);
         await waitForText(page, '[data-role="header-models"]', EXPECTED_MODELS_COUNT, options.timeoutMs);
@@ -1515,7 +1612,8 @@ async function main(): Promise<void> {
             '[smoke] PASS: live wasm, 13 promoted assemblies only, preferred person startup 1/13, ' +
                 '13 sequential load/ready/unload passes with exact measured totals, people+animal idle ' +
                 'motion, driven car wheel motion, static environment baseline, one-root possession/movement, ' +
-                '58 served component GLBs, real WebGL2 pixels, startup-person screenshot'
+                '58 served component GLBs, both prefiltered IBL KTX2 cubemaps served, real WebGL2 pixels, ' +
+                'startup-person screenshot'
         );
     } finally {
         clearTimeout(watchdog);

@@ -111,7 +111,7 @@ export const forestScene: SceneRecipe = {
         // landscape). `--validate` gates authored-vs-measured to 5°.
         sunAzimuthDeg: 216.3,
         sunElevationDeg: 41.2,
-        note: 'Forest-slope HDRI: low-contrast green bounce light with a high canopy sun. Authored 216.3°/41.2° vs measured HDRI 216.34°/41.15° = -0.04° azimuth / 0.05° elevation, inside the 5° gate; the runtime ships no IBL textures.'
+        note: 'Forest-slope HDRI: low-contrast green bounce light with a high canopy sun. Authored 216.3°/41.2° vs measured HDRI 216.34°/41.15° = -0.04° azimuth / 0.05° elevation, inside the 5° gate; the runtime applies one shared prefiltered studio IBL pair, not this scene\'s HDRI.'
     },
     assets: [
         {

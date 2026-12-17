@@ -107,6 +107,7 @@ build is the deployed target; native linking is only used for tests/tooling.
 ├── public/
 │   ├── pkg/                    # generated wasm glue (git-ignored except .gitkeep)
 │   └── assets/
+│       ├── ibl/                # CC0 Studio Small 08 HDR + prefiltered diffuse/specular KTX2 + ATTRIBUTION/provenance
 │       ├── animals/            # 5 animal GLBs + ATTRIBUTION/provenance
 │       ├── environments/       # 34 environment GLBs + ATTRIBUTION/provenance
 │       ├── people/             # 11 people GLBs + ATTRIBUTION/provenance
@@ -117,6 +118,7 @@ build is the deployed target; native linking is only used for tests/tooling.
 │   └── tools/                  # catalog, snapshot normalizer, input helpers, loader
 ├── demo/                       # standalone Vite dashboard (plain DOM)
 ├── tools/                      # build/smoke automation + animal/vehicle/environment/character authoring pipelines
+│   └── ibl-authoring/          # optional offline CC0 HDR → prefiltered KTX2 pipeline (not in build/test/CI)
 ├── dist/                       # dashboard build output (git-ignored)
 ├── Temp/                       # scratch, logs, screenshot (git-ignored)
 └── .github/workflows/ci.yml    # test → build wasm/app → real browser smoke → Pages
@@ -339,13 +341,24 @@ their parts.
   inaccessible over HTTP: both fixtures stay publicly served from
   `public/assets/fixtures/` and are copied into `dist/` like every other public asset.
 - **Quality claim and honest limits:** the library is coherent, textured,
-  animation-ready game-cinematic content, not certified photorealism. Known gaps:
-  baked/analytic environment lighting with no IBL; card-based tree canopies; no LOD,
-  morph targets, KTX2 or promise of texture streaming; no collision shapes/colliders;
-  no runtime water or authored cutscene in the shipped environments; static tank
-  tracks; measured counts are instance totals (four wheels count the wheel source four
-  times, not unique GPU memory); people keep the stock MakeHuman face/skin resolution
-  and card-shell accessories. The prior single-knight art notes (plate wobble, painted
+  animation-ready game-cinematic content, not certified photorealism. The renderer
+  now applies real prefiltered HDRI/IBL: a local CC0 Studio Small 08 source
+  (`public/assets/ibl/`, with attribution/provenance) prefiltered offline to diffuse
+  and specular RGB9E5+Zstd KTX2 cubemaps, staged in after GPU-ready load over a
+  deterministic analytic hemispherical-gradient fallback, plus conservative
+  thresholded HDR Bloom (settings in
+  [Renderer and browser constraints](#renderer-and-browser-constraints)). That is one
+  global studio environment, not per-scene HDRI lighting; optional regeneration is
+  documented in
+  [`tools/ibl-authoring/README.md`](./tools/ibl-authoring/README.md) and is not part
+  of the default build/test/CI. Known gaps: SSAO, SSR, DOF and TAA remain unavailable
+  on Bevy 0.20.1 WebGL2 and are not silently enabled; card-based tree canopies; no
+  LOD, morph targets, no general KTX2 texture pipeline beyond the shared IBL
+  cubemaps, and no promise of texture streaming; no collision shapes/colliders; no
+  runtime water or authored cutscene in the shipped environments; static tank tracks;
+  measured counts are instance totals (four wheels count the wheel source four times,
+  not unique GPU memory); people keep the stock MakeHuman face/skin resolution and
+  card-shell accessories. The prior single-knight art notes (plate wobble, painted
   brows, approximated blouse, flat tasset cards, scene lighting making vertical
   surfaces read grey) still apply to the knight components.
 - **Build (authoring, repeatable, cache-only inputs except one pinned archive, all raw
@@ -384,6 +397,25 @@ yarn vite-node tools/character-authoring/build.ts --bundle --workspace Temp/t54 
   `--no-typescript`, `--out-name cinematic_engine`. `public/pkg/` is git-ignored (the
   `.gitkeep` placeholder is the only committed file), and Vite copies it into `dist/`
   for deployment.
+- **Lighting stack:** the runtime loads a prefiltered studio IBL pair at startup from
+  `assets/ibl/studio_small_08_diffuse_rgb9e5_zstd.ktx2` and
+  `assets/ibl/studio_small_08_specular_rgb9e5_zstd.ktx2` (derived from the local CC0
+  Studio Small 08 source `public/assets/ibl/studio_small_08_1k.hdr`;
+  `public/assets/ibl/ATTRIBUTION.md` and `provenance.json` record the source and
+  pins). The analytic hemispherical-gradient environment stays as the deterministic
+  fallback while the maps load or if either fails, and the camera swaps to the real
+  `EnvironmentMapLight` only after both GPU-ready images exist. HDR Bloom uses the
+  `Bloom::NATURAL` base with conservative overrides: intensity `0.10`,
+  `low_frequency_boost: 0.0`, `high_pass_frequency: 0.5`, prefilter threshold `1.0` /
+  softness `0.5`, and `BloomCompositeMode::Additive`, inheriting NATURAL curvature
+  `0.95`, max mip `512` and scale `1`. Plain `Bloom::NATURAL` was rejected after the
+  browser gate exposed 91 ±1-red cross-half pixels; these overrides keep bloom visible
+  only on strong HDR emitters while it remains visibly active. SSAO, SSR, DOF and TAA
+  remain unavailable on Bevy 0.20.1 WebGL2 and are not silently enabled; photorealism is
+  **not certified**. Regeneration is optional and authoring-only: see
+  [`tools/ibl-authoring/README.md`](./tools/ibl-authoring/README.md) (for example
+  `yarn vite-node tools/ibl-authoring/build.ts --work-dir Temp/t8` from this package
+  directory); it is never run by `yarn build`, tests, or CI.
 
 ---
 
@@ -587,6 +619,10 @@ yarn gate:assembly                   # real-wasm assembly gate (hidden fixtures)
 `yarn vite-node tools/generate-people.ts --check` verifies the procedural character
 fixtures under `crates/core/tests/fixtures/models/people/` have not drifted; it is a
 deliberate authoring check, never part of `yarn build` or the test commands.
+Optional IBL regeneration is likewise authoring-only and documented in
+[`tools/ibl-authoring/README.md`](./tools/ibl-authoring/README.md)
+(`yarn vite-node tools/ibl-authoring/build.ts --work-dir Temp/t8` from this package
+directory); it is not part of `yarn build`, tests, or CI.
 
 `yarn build:wasm` asks `cargo metadata --format-version 1 --no-deps` for the effective
 `target_directory` instead of hardcoding a path: in the monorepo the root Cargo config
@@ -624,7 +660,9 @@ live selection/control/unload.
 port, launches full Playwright Chromium with
 `--no-sandbox --disable-dev-shm-usage --use-angle=swiftshader
 --enable-unsafe-swiftshader`, asserts the generated `dist/pkg/*.wasm` responses are
-actually served, then:
+actually served, requires both `dist/assets/ibl/studio_small_08_{diffuse,specular}_rgb9e5_zstd.ktx2`
+outputs byte-identical to their `public/assets/ibl/` sources, proves the real page
+requested both URIs with HTTP 200 (same-origin, no failures), then:
 - requires startup to load exactly `cinematic.person.scarlet-knight` (`1 / 13`) and
   verifies the other twelve assembly rows are visible but unloaded with no fabricated
   metrics/status, the exact 13-title/group thumbprint, and zero legacy FILM badges;
@@ -685,15 +723,67 @@ package-relative as written.
 
 ## Verification evidence
 
-> **Current state (T70/T71).** The shipped catalog is the **13-assembly / 58-component
+> **Current state (2026-12-17).** The shipped catalog is the **13-assembly / 58-component
 > GLB library** and nothing else; startup is the explicit preferred person assembly
-> (`13 sources · 1 / 13 loaded`). The T25/T41/T46/T48 and earlier sections below are
+> (`13 sources · 1 / 13 loaded`), with prefiltered studio IBL and conservative
+> thresholded HDR Bloom. The T70/T71 section below records the promoted-library
+> baseline before the IBL/Bloom pass, and the T25/T41/T46/T48 and earlier sections are
 > kept as **historical** evidence for the iterations that built them (their `1 / 15`
 > and `1 / 11` counts describe those trees, not this one). Photorealism remains **not
 > certified**; see the limitation list in
 > [Modular assembly library](#modular-assembly-library-13-assemblies--58-components).
 
-### Promoted library + dashboard/smoke integration (T70/T71)
+### 2026-12-17 IBL/Bloom verification
+
+Final production state verified in this tree on 2026-12-17 from
+`packages/typecrate/cinematic`:
+
+- **Look stack:** prefiltered Studio Small 08 diffuse/specular RGB9E5+Zstd KTX2 IBL
+  (raw HDR 1,508,872 B SHA-256
+  `f6a989f89432eb4eee3191364a9c1ceed195c4ec3544173a3c04fd96cb91d0ba`; diffuse 19,720 B
+  SHA-256 `bc4004ee7d45efbad2475fdfb23ebedfb9d89ea5c01a44768fdb1a8feeeb2d29`;
+  specular 1,600,037 B SHA-256
+  `6c4ebcce439580e280991d46b26fc2fe375e6c581b1148f5d57362dd7ab3b49e`),
+  staged over the deterministic analytic hemispherical-gradient fallback, on the
+  HDR + TonyMcMapface + MSAA4 camera. Bloom is the conservative thresholded config in
+  `crates/bevy/src/lib.rs` (`cinematic_bloom`): intensity `0.10`,
+  `low_frequency_boost: 0.0`, `high_pass_frequency: 0.5`, prefilter threshold `1.0`,
+  softness `0.5`, `BloomCompositeMode::Additive`, inheriting NATURAL curvature `0.95`,
+  max mip `512`, scale one. It replaced plain `Bloom::NATURAL` after a real gate
+  exposed 91 ±1-red cross-half pixels; final Bloom remains visibly active (diagnostic
+  BoomBox bloom halo), while exact paused/independent/shared-group frames pass.
+
+| Command | Outcome |
+|---|---|
+| `cargo fmt --all -- --check` | pass |
+| `cargo test --workspace --locked` | pass — **145 tests** (24 bevy + 121 core/integration), 0 failed |
+| `cargo clippy --workspace --all-targets --locked -- -D warnings` | pass |
+| `cargo check --workspace --locked` | pass |
+| `cargo check -p cinematic-bevy --target wasm32-unknown-unknown --locked` | pass |
+| `yarn typecheck` | pass |
+| `yarn lint:strict` | pass |
+| `yarn vitest run` | pass — **142 tests / 8 files** |
+| `yarn build` | pass — final wasm **33,226,156 B**, SHA-256 `fb89789df9916ca043d99da61269553c90c690508436f730f9c6ef054ad2fcea`; `public/pkg` and `dist/pkg` identical; dashboard 456.63 kB JS / 27.82 kB CSS |
+| `yarn gate:assembly` | pass on final configuration twice (`Temp/t12/gate-config1/`, `Temp/t12/gate-final/`): paused **0 / 518400**; independent leftPaused **0 / 259200**, rightPaused **0 / 259200**; sharedPairVsSolo **0 / 518400**; seek halves **0**; moving/seek diffs present. Evidence: `Temp/t12/gate-final/gate-report.json`, 15 PNGs, `Temp/t12/gate-assembly-final.log` |
+| `CINEMATIC_SMOKE_TEMP=Temp/t12/smoke yarn smoke:browser --timeout 600000` | pass — all 13 assemblies, both KTX2 dist hash checks + actual same-origin HTTP 200 requests, people/animal/car motion, static environment exact 0 changed, startup person/control. Evidence: `Temp/t12/smoke/`, `Temp/t12/smoke-browser-final.log` |
+
+- **Visual inspection:** `Temp/t12/smoke/cinematic-browser.png` shows the startup
+  Scarlet Knight lit and detailed with readable specular highlights and no
+  pink/black/fallback canvas. The earlier T11 visual assessment called the exposure
+  moody/dim but clearly lit; photorealism remains **not certified**.
+- **Environmental disclosure:** initial T11 browser attempts SIGTRAPed when Chromium's
+  TMPDIR was on `/run/media`; the final browser gate and smoke ran with a browser-only
+  `TMPDIR=/tmp/opencode` workaround (pre-approved), with all evidence remaining under
+  the package `Temp/`.
+- **Verification gaps:** character-authoring `--browser` mode was **not run**: its
+  generated per-variant workspace/cache inputs were absent and running it would
+  require the ~950 MB character-pack generation flow; its static serving change was
+  typechecked/linted, and the main smoke covers the actual IBL requests. SSAO, SSR,
+  DOF and TAA remain unavailable on Bevy 0.20.1 WebGL2 and are not silently enabled;
+  no external photoreal reference comparison was performed, screenshots are headless
+  SwiftShader captures, and photorealism remains **uncertified**.
+
+### Promoted library + dashboard/smoke integration (T70/T71, historical baseline)
 
 Verified in this tree on 2026-12-16 against the promoted library (58 GLBs, 13
 assemblies) and the rebuilt release wasm. Commands run from
@@ -750,9 +840,12 @@ glob picking the person assembly even though the sorted catalog starts with Bay 
 proves startup registers/loads only that assembly (never the first sorted procedural
 row).
 
-Not verified / honest gaps: no external photoreal reference comparison (the library is
-game-cinematic quality, not certified photoreal); analytic lighting without IBL, card
-canopies, no LOD/KTX2, static tank tracks, no runtime water; the assembly gate remains
+Not verified / honest gaps (this recorded run predates the shared prefiltered IBL +
+subtle Bloom pass described in
+[Renderer and browser constraints](#renderer-and-browser-constraints)): no external
+photoreal reference comparison (the library is game-cinematic quality, not certified
+photoreal); card canopies, no LOD or general KTX2 texture pipeline beyond the shared
+IBL cubemaps, static tank tracks, no runtime water; the assembly gate remains
 the animation-transport authority, and this smoke drives only the car's
 `wheel-front-left` group — the tank's turret and running-gear groups are structurally
 pinned in the inspector but not pixel-driven; and the screenshots are headless

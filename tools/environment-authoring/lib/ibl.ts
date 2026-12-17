@@ -1,11 +1,11 @@
 /**
  * Lighting/IBL stage for the environment pipeline (T45).
  *
- * What ships: **no IBL textures**. The runtime has no `KHR_texture_basisu`, so a
- * prefiltered KTX2 pair inside a GLB would not load, and the RGB9E5+zstd layout the
- * Bevy tooling expects needs the Khronos `glTF-IBL-Sampler` build (no CMake here).
- * The scene is lit at runtime by the engine's analytic gradient environment plus the
- * sun direction and the SH irradiance measured here.
+ * Per-scene IBL textures stay deferred: this stage produces no scene-specific KTX2
+ * and embeds no IBL in a GLB; the scene HDRIs are evidence-render references only.
+ * The runtime instead applies one shared prefiltered Studio Small 08 IBL pair
+ * (`public/assets/ibl/`, see `tools/ibl-authoring/`) with the analytic gradient as
+ * loading/failure fallback, plus the sun direction and SH irradiance measured here.
  *
  * What this stage really produces, from the real CC0 HDRI:
  *   1. decoded header, dimensions and SHA-256 (provenance),
@@ -104,17 +104,17 @@ export async function prepareIbl(request: IblRequest): Promise<IblResult> {
         runtimeLighting: {
             mode: 'analytic',
             sun: { azimuthDeg: analysis.sunAzimuthDeg, elevationDeg: analysis.sunElevationDeg },
-            note: 'Ship the analytic gradient environment + these sun/SH values. No IBL texture is produced or embedded.'
+            note: 'Ship these authored sun/SH values; the analytic gradient remains the loading/failure fallback. No per-scene IBL texture is produced or embedded here (the runtime applies one shared prefiltered Studio Small 08 pair from public/assets/ibl/).'
         },
         evidenceRenderHdri: { path: relativeHdri, note: 'Blender loads this exact file for evidence renders; the loaded path is recorded in render.json.' },
         followUp: {
             blockedOn: [
                 ...(cmake === null ? ['cmake is not installed (glTF-IBL-Sampler needs a CMake build)'] : []),
                 ...(sampler === null ? ['gltf-ibl-sampler binary not found (no Linux release archive)'] : []),
-                'runtime has no KHR_texture_basisu / RGB9E5+zstd KTX2 loader, so IBL textures cannot ship yet'
+                'per-scene IBL textures remain deferred; the runtime loads one shared prefiltered Studio Small 08 KTX2 pair from public/assets/ibl/ instead'
             ],
             commands: [
-                '# Deferred until the runtime supports KHR_texture_basisu. Inputs and hashes are pinned.',
+                '# Per-scene IBL remains deferred (the runtime loads one shared Studio Small 08 pair instead). Inputs and hashes are pinned.',
                 `git clone --depth 1 --branch v1.0.0 https://github.com/KhronosGroup/glTF-IBL-Sampler.git ${request.workspace}/env/gltf-ibl-sampler`,
                 `cmake -S ${request.workspace}/env/gltf-ibl-sampler -B ${request.workspace}/env/gltf-ibl-sampler/build -DCMAKE_BUILD_TYPE=Release`,
                 `cmake --build ${request.workspace}/env/gltf-ibl-sampler/build --parallel`,

@@ -254,7 +254,7 @@ def main():
             # "aligned to measured photometry" claim is checkable from render.json.
             "sun": spec["ibl"]["sun"],
             "sunNote": "sun lamp uses the authored direction, which --validate gates to the HDRI photometry within 5°",
-            "note": "evidence renders use the CC0 HDRI; the runtime ships analytic gradient + SH/sun, not IBL textures"
+            "note": "evidence renders use the CC0 HDRI; the runtime applies one shared prefiltered studio IBL pair with an analytic gradient fallback, not this scene's HDRI"
         },
         "views": [{"label": view["label"], "kind": view.get("kind", "orbit"), "position": view["position"], "target": view["target"], "eyeMeters": view.get("eyeMeters"), "distanceMeters": view.get("distanceMeters")} for view in spec["views"]],
         # T57c blocker 6: preview water is a Blender-only surface, never shipped. The

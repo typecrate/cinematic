@@ -135,7 +135,7 @@ export const landscapeScene: SceneRecipe = {
         // blocker 7). `--validate` gates authored-vs-measured to 5°.
         sunAzimuthDeg: 216.2,
         sunElevationDeg: 42.9,
-        note: 'Clear-sky HDRI (pure sky): hard sun plus blue sky dome. Authored 216.2°/42.9° vs measured HDRI 216.16°/42.92° = 0.04° azimuth / -0.02° elevation, inside the 5° gate; the runtime ships no IBL textures.'
+        note: 'Clear-sky HDRI (pure sky): hard sun plus blue sky dome. Authored 216.2°/42.9° vs measured HDRI 216.16°/42.92° = 0.04° azimuth / -0.02° elevation, inside the 5° gate; the runtime applies one shared prefiltered studio IBL pair, not this scene\'s HDRI.'
     },
     assets: [
         {

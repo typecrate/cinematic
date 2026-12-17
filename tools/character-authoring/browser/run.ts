@@ -23,7 +23,8 @@ import { createServer as createPortProbe } from 'node:net';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { assert, ensureDir, readJson } from '../lib/util';
 import { inspectGlb } from '../lib/glb';
 import type { Recipe } from '../lib/config';
@@ -98,6 +99,12 @@ const CHROMIUM_TMP = 'browser/chromium-tmp';
 // workspace tmp through a short /tmp/opencode symlink. The bytes still live under
 // Temp/<task>; the link is deleted after the browser closes.
 const SHORT_TMP = join(existsSync('/tmp/opencode') ? '/tmp/opencode' : tmpdir(), 'cinematic-authoring-tmp');
+// The production wasm runtime unconditionally requests the package's shared
+// prefiltered IBL cubemaps (`assets/ibl/studio_small_08_*.ktx2`) at startup.
+// This harness's Temp public dir carries only pkg/ + this variant's people GLBs,
+// so serve those same-origin IBL paths from the package `public/` tree (see
+// public/assets/ibl/ATTRIBUTION.md) instead of copying them per variant.
+const PACKAGE_PUBLIC_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../public');
 
 function parseInput(): BrowserInput {
     const args = process.argv.slice(2);
@@ -139,13 +146,18 @@ function startStaticServer(root: string, port: number): Promise<Server> {
         '.png': 'image/png',
         '.jpg': 'image/jpeg',
         '.css': 'text/css; charset=utf-8',
-        '.json': 'application/json'
+        '.json': 'application/json',
+        '.ktx2': 'application/octet-stream'
     };
     const server = createHttpServer((request, response) => {
         const requestPath = decodeURIComponent((request.url ?? '/').split('?')[0] ?? '/');
         const relative = requestPath === '/' ? 'index.html' : requestPath.replace(/^\/+/, '');
-        const file = resolve(root, relative);
-        if (!file.startsWith(resolve(root))) {
+        // Shared IBL maps resolve from the package public tree at the same
+        // `assets/ibl/...` URI the production dashboard uses; everything else
+        // resolves from the harness dist root.
+        const fileRoot = relative.startsWith('assets/ibl/') ? PACKAGE_PUBLIC_ROOT : root;
+        const file = resolve(fileRoot, relative);
+        if (!file.startsWith(resolve(fileRoot))) {
             response.writeHead(403).end('forbidden');
             return;
         }

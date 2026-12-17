@@ -3462,7 +3462,7 @@
             },
             "lighting": {
                 "mode": "analytic",
-                "disclosure": "The runtime lights this scene with its analytic gradient environment plus the sun/SH values recorded here. No IBL textures ship: the evidence renders use the CC0 HDRI, the shipped GLBs do not contain one.",
+                "disclosure": "The runtime applies one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, with an analytic gradient fallback) plus the authored sun/SH values recorded here. The scene-specific CC0 HDRIs are evidence-render references only and are not redistributed; the shipped GLBs do not contain one, and no per-scene IBL textures ship.",
                 "sun": {
                     "azimuthDeg": 235,
                     "elevationDeg": 32
@@ -4726,7 +4726,7 @@
             },
             "lighting": {
                 "mode": "analytic",
-                "disclosure": "The runtime lights this scene with its analytic gradient environment plus the sun/SH values recorded here. No IBL textures ship: the evidence renders use the CC0 HDRI, the shipped GLBs do not contain one.",
+                "disclosure": "The runtime applies one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, with an analytic gradient fallback) plus the authored sun/SH values recorded here. The scene-specific CC0 HDRIs are evidence-render references only and are not redistributed; the shipped GLBs do not contain one, and no per-scene IBL textures ship.",
                 "sun": {
                     "azimuthDeg": 216.3,
                     "elevationDeg": 41.2
@@ -6325,7 +6325,7 @@
             },
             "lighting": {
                 "mode": "analytic",
-                "disclosure": "The runtime lights this scene with its analytic gradient environment plus the sun/SH values recorded here. No IBL textures ship: the evidence renders use the CC0 HDRI, the shipped GLBs do not contain one.",
+                "disclosure": "The runtime applies one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, with an analytic gradient fallback) plus the authored sun/SH values recorded here. The scene-specific CC0 HDRIs are evidence-render references only and are not redistributed; the shipped GLBs do not contain one, and no per-scene IBL textures ship.",
                 "sun": {
                     "azimuthDeg": 216.2,
                     "elevationDeg": 42.9
@@ -7119,7 +7119,7 @@
     "limitations": [
         "Canopy cards replace needle geometry: measured evidence shows collapse removes the needles at 60 k and 200 k, so hero conifers keep their complete scanned woody subset (~110–113 k) and use baked MASK cards for the canopy (150–200 k of real needle geometry is not present in the source).",
         "Terrain UVs are charted planar (T69): one top-down flat chart plus up to eight steep-normal sector charts per band, with vertices split at chart boundaries. The gate measures max UV edge / (max world edge / tiling) and requires zero faces over 10x in every non-skirt band; measured: shore-pfeiffer: non-skirt 0, skirt 0 [shore-rock-skirt 0/4096 (worst 1.001x)]; forest-solduc: non-skirt 0, skirt 0 [forest-rock-skirt 0/2048 (worst 1.003x)]; landscape-trecime: non-skirt 0, skirt 0 [landscape-limestone-skirt 0/4096 (worst 1.004x)].",
-        "Lighting ships as analytic gradient + SH/sun. No IBL textures: the runtime has no KHR_texture_basisu and no prefiltered RGB9E5 pipeline ran here. The evidence stills are lit by the CC0 HDRI recorded in render.json. The runtime sun stays inside the 5° gate; full authored-minus-measured azimuth/elevation errors: shore-pfeiffer 3.89°/0.06°, forest-solduc -0.04°/0.05°, landscape-trecime 0.04°/-0.02°.",
+        "Lighting ships as the authored sun/SH values plus one global prefiltered Studio Small 08 IBL pair (public/assets/ibl/, analytic gradient fallback); the scene-specific CC0 HDRIs remain evidence-render references only and are not redistributed. The evidence stills are lit by the CC0 HDRI recorded in render.json. The runtime sun stays inside the 5° gate; full authored-minus-measured azimuth/elevation errors: shore-pfeiffer 3.89°/0.06°, forest-solduc -0.04°/0.05°, landscape-trecime 0.04°/-0.02°.",
         "Terrain has no ambient-occlusion texture (the Blender exporter path does not emit ARM red); roughness/metallic come from ARM green/blue.",
         "DEM posts are ~5 m (zoom 15); detail below that is procedural and disclosed per scene.",
         "Texture dedup is per GLB: glTF embeds images and the runtime loads one URI per component, so an image shared by two components is two uploads. Duplicate uploads are counted AND gated per scene. Forest reduced 4 → 3 (22.37 → 12.00 MiB) by moving the sapling to a 512 tier; the residue is the fir/pine hero scans carrying identical trunk_a diffuse/normal bytes (2 × 5.33 MiB) plus the sapling/pine-card 512 bark ARM (1.33 MiB). Downscaling the hero bark would trade close-up detail for VRAM, so the remainder is declared.",

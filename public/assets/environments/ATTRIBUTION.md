@@ -143,7 +143,11 @@ Blender Blender 4.5.17 LTS (hash 2f5ec98689b8 built 2026-11-24 01:31:29) (SHA-25
 
 No NonCommercial, NoDerivatives or account-gated content is included. Every source
 is a public, no-login download pinned in the lock file; the raw source files
-stay in the Temp authoring workspace and are not redistributed.
+stay in the Temp authoring workspace and are not redistributed. In particular, the
+three scene-specific environment evidence HDRIs listed above are not redistributed
+with this bundle; the separate global runtime Studio Small 08 IBL source and its
+derived KTX2 cubemaps are redistributed under `public/assets/ibl/` (see that
+directory's `ATTRIBUTION.md`).
 
 ## Modification statements
 
@@ -153,7 +157,7 @@ geometry:
 - Poly Haven model scans were decimated to per-tier triangle budgets, their images downscaled to 512/1024 px tiers, normal maps dropped below 1024 px, and foliage converted to alpha-MASK materials. Four near conifers were rebuilt as baked canopy cards (the source needle subset is baked to an alpha atlas and applied to crossed quads); the surrounding trunks/branches are scanned geometry.
 - Terrain is generated from the DEM (bilinear resampling, datum shift) plus disclosed procedural micro-relief; it uses per-band Poly Haven texture sets, charted planar UVs (one fixed basis per flat/steep-sector chart with vertices split at chart boundaries), upward-only band fringes with a coherent dither, a COLOR_0 macro-variation tint and a border skirt. The shore additionally uses an authored water-domain cut, a dry-beach lift and a dropped edge; no water surface geometry ships.
 - All placements are authored against the sampled source-workspace heightmap; waterline props use absolute Y. The assembly root and the terrain component are identity transforms; prop transforms are scene-frame translations/yaw/scale.
-- The evidence stills are lit by the CC0 HDRI recorded per scene; the runtime ships only analytic gradient + SH/sun values. The shore stills contain a Blender-only preview water plane that is not shipped geometry.
+- The evidence stills are lit by the CC0 HDRI recorded per scene; the runtime uses the authored SH/sun values plus one global prefiltered Studio Small 08 IBL pair under `public/assets/ibl/` (not these scene-specific HDRIs), with the analytic gradient as fallback. The shore stills contain a Blender-only preview water plane that is not shipped geometry.
 
 Per-scene authored composition:
 
@@ -191,7 +195,7 @@ Per-scene authored composition:
 ## Quality claim and remaining limitations
 
 - Game-grade environment assets from CC0 scans/DEMs; no scan/photoreal or surveyed-accuracy claim is made.
-- Lighting is analytic gradient + SH/sun only. No IBL textures ship (the runtime has no KHR_texture_basisu); evidence stills use the recorded CC0 HDRIs. The runtime sun is inside the 5° gate; full authored-minus-measured azimuth/elevation errors:
+- Lighting is the authored sun/SH values plus one global prefiltered Studio Small 08 IBL pair (`public/assets/ibl/`, analytic gradient fallback); the scene-specific CC0 HDRIs are evidence-render references only and are not redistributed, and no per-scene IBL textures ship. Evidence stills use the recorded CC0 HDRIs. The runtime sun is inside the 5° gate; full authored-minus-measured azimuth/elevation errors:
   - shore-pfeiffer: 3.89° azimuth / 0.06° elevation.
   - forest-solduc: -0.04° azimuth / 0.05° elevation.
   - landscape-trecime: 0.04° azimuth / -0.02° elevation.
