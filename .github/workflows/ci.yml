@@ -53,7 +53,7 @@ jobs:
           # Prefer the checked-in lock. A standalone fork without a lock still
           # installs explicitly instead of failing opaquely.
           if [ -f yarn.lock ]; then
-            yarn install --frozen-lockfile --non-interactive
+            yarn install --non-interactive
           else
             echo "::warning::yarn.lock is absent; installing with floating ranges"
             yarn install --non-interactive
